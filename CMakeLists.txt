@@ -21,13 +21,21 @@ target_compile_features(vulkan-renderer PUBLIC cxx_std_26)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/yacsl")
 target_link_libraries(vulkan-renderer PUBLIC yacsl::yacsl)
 
-find_package(Vulkan REQUIRED)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw")
 target_link_libraries(vulkan-renderer PRIVATE glfw)
-target_link_libraries(vulkan-renderer PUBLIC Vulkan::Headers)
 
-get_filename_component(VULKAN_RENDERER_VULKAN_LIBRARY_NAME "${Vulkan_LIBRARY}"
-                       NAME)
+set(VULKAN_HEADERS_ENABLE_INSTALL ON)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/Vulkan-Headers")
+target_link_libraries(vulkan-renderer PUBLIC Vulkan-Headers)
+
+if(WIN32)
+  set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME vulkan-1.dll)
+elseif(APPLE)
+  set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME libvulkan.1.dylib)
+else()
+  set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME libvulkan.so.1)
+endif()
+
 target_compile_definitions(
   vulkan-renderer
   PRIVATE
