@@ -2,6 +2,8 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/context.hpp"
+#include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
@@ -13,9 +15,10 @@ public:
   ~CmdBuffer() noexcept VULKAN_RENDERER_API;
 
   struct SubmitInfo {
-    VkSemaphore wait_semaphore;
-    VkSemaphore signal_semaphore;
-    VkFence     signal_fence;
+    yacsl::ranges::Slice<const VkSemaphore, yacsl::u32> wait_semaphores;
+    VkSemaphore                                         signal_semaphore;
+
+    VkFence signal_fence;
   };
 
   void begin(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;

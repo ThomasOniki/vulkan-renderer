@@ -40,8 +40,8 @@ void CmdBuffer::submit(this CmdBuffer& self, SubmitInfo submit_info) noexcept {
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
   VkSubmitInfo info = {
       .sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-      .waitSemaphoreCount   = 1,
-      .pWaitSemaphores      = &submit_info.wait_semaphore,
+      .waitSemaphoreCount   = submit_info.wait_semaphores.len(),
+      .pWaitSemaphores      = submit_info.wait_semaphores.data(),
       .pWaitDstStageMask    = &wait_stages,
       .commandBufferCount   = 1,
       .pCommandBuffers      = &self.cmd_buf_,

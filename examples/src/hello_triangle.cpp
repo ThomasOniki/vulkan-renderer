@@ -90,7 +90,7 @@ int main() {
     render_pass.end();
 
     cmd_bufs[image_index].submit({
-        .wait_semaphore   = image_available_semaphore,
+        .wait_semaphores  = {image_available_semaphore},
         .signal_semaphore = swapchain.render_finished_semaphore(image_index),
         .signal_fence     = swapchain.render_finished_fence(),
     });
