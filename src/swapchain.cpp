@@ -17,11 +17,13 @@ namespace vulkan_renderer {
 static VkFormat pick_format(VkPhysicalDevice physical_device,
                             VkSurfaceKHR     surface) noexcept {
   u32 count = 0;
-  vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &count,
-                                       nullptr);
+  assert_eq(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface,
+                                                 &count, nullptr),
+            VK_SUCCESS);
   auto formats = Vector<VkSurfaceFormatKHR>(count);
-  vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &count,
-                                       formats.data());
+  assert_eq(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface,
+                                                 &count, formats.data()),
+            VK_SUCCESS);
   for (auto format : formats) {
     if (format.format == VK_FORMAT_B8G8R8A8_SRGB &&
         format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
@@ -34,11 +36,13 @@ static VkFormat pick_format(VkPhysicalDevice physical_device,
 static VkPresentModeKHR pick_present_mode(VkPhysicalDevice physical_device,
                                           VkSurfaceKHR     surface) noexcept {
   u32 count = 0;
-  vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &count,
-                                            nullptr);
+  assert_eq(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface,
+                                                      &count, nullptr),
+            VK_SUCCESS);
   auto modes = Vector<VkPresentModeKHR>(count);
-  vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &count,
-                                            modes.data());
+  assert_eq(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface,
+                                                      &count, modes.data()),
+            VK_SUCCESS);
   for (auto mode : modes) {
     if (mode == VK_PRESENT_MODE_MAILBOX_KHR) {
       return mode;

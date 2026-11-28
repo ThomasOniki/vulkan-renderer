@@ -55,8 +55,9 @@ GPUBuffer::~GPUBuffer() noexcept {
 
 void GPUBuffer::map(this GPUBuffer&                    self,
                     yacsl::ranges::IntegerRange<usize> range) noexcept {
-  vkMapMemory(self.context_->device(), self.memory_, range.begin(),
-              range.end() - range.begin(), 0, &self.mapped_);
+  assert_eq(vkMapMemory(self.context_->device(), self.memory_, range.begin(),
+                        range.end() - range.begin(), 0, &self.mapped_),
+            VK_SUCCESS);
 }
 void GPUBuffer::unmap(this GPUBuffer& self) noexcept {
   vkUnmapMemory(self.context_->device(), self.memory_);

@@ -95,7 +95,8 @@ void Context::create_instance(this Context& self) noexcept {
   u32          glfw_extension_count = 0;
   char const** glfw_extensions =
       glfwGetRequiredInstanceExtensions(&glfw_extension_count);
-  assert_(glfw_extensions != nullptr);
+  assert_(glfw_extensions != nullptr,
+          "glfwGetRequiredInstanceExtensions() failed!");
 
   for (u32 i = 0; i < glfw_extension_count; ++i) {
     extensions.push(glfw_extensions[i]);
@@ -109,10 +110,9 @@ void Context::create_instance(this Context& self) noexcept {
       .enabledExtensionCount   = extensions.len(),
       .ppEnabledExtensionNames = extensions.data(),
   };
-  VkResult result =
-      vkCreateInstance(&info, &self.vk_cpu_alloc_callbacks_, &self.instance_);
-
-  assert_eq(result, VK_SUCCESS);
+  assert_eq(
+      vkCreateInstance(&info, &self.vk_cpu_alloc_callbacks_, &self.instance_),
+      VK_SUCCESS);
 
   detail::glfw_release();
 }
@@ -178,13 +178,16 @@ void Context::create_device(this Context& self) noexcept {
   };
 
   u32 supported_extension_count = 0;
-  vkEnumerateDeviceExtensionProperties(self.physical_device_, nullptr,
-                                       &supported_extension_count, nullptr);
+  assert_eq(vkEnumerateDeviceExtensionProperties(self.physical_device_, nullptr,
+                                                 &supported_extension_count,
+                                                 nullptr),
+            VK_SUCCESS);
   auto extension_properties =
       Vector<VkExtensionProperties>(supported_extension_count);
-  vkEnumerateDeviceExtensionProperties(self.physical_device_, nullptr,
-                                       &supported_extension_count,
-                                       extension_properties.data());
+  assert_eq(vkEnumerateDeviceExtensionProperties(self.physical_device_, nullptr,
+                                                 &supported_extension_count,
+                                                 extension_properties.data()),
+            VK_SUCCESS);
 
   for (auto const& properties : extension_properties) {
     if (strcmp(properties.extensionName, "VK_KHR_portability_subset") == 0) {
