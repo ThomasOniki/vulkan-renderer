@@ -4,6 +4,12 @@ project(vulkan-renderer LANGUAGES CXX C)
 include(
   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cmake-helpers/cmake-helpers.cmake")
 
+option(VULKAN_RENDERER_PCH "Use a precompiled header." ON)
+option(VULKAN_RENDERER_WERROR "Treat warnings as errors." ON)
+option(VULKAN_RENDERER_NO_LIBCPP "Don't link with the c++ standard library."
+       OFF)
+option(VULKAN_RENDERER_VALIDATION_LAYERS "Enable vulkan validation layers." OFF)
+
 add_library(vulkan-renderer)
 add_library(vulkan-renderer::vulkan-renderer ALIAS vulkan-renderer)
 
@@ -18,6 +24,9 @@ set_hidden_visibility(vulkan-renderer)
 link_threads(vulkan-renderer)
 target_compile_features(vulkan-renderer PUBLIC cxx_std_26)
 
+set(YACSL_PCH "${VULKAN_RENDERER_PCH}")
+set(YACSL_WERROR OFF)
+set(YACSL_NO_LIBCPP "${VULKAN_RENDERER_NO_LIBCPP}")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/yacsl")
 target_link_libraries(vulkan-renderer PUBLIC yacsl::yacsl)
 
@@ -41,12 +50,6 @@ target_compile_definitions(
   PRIVATE
     VULKAN_RENDERER_VULKAN_LIBRARY_NAME="${VULKAN_RENDERER_VULKAN_LIBRARY_NAME}"
 )
-
-option(VULKAN_RENDERER_PCH "Use a precompiled header." ON)
-option(VULKAN_RENDERER_WERROR "Treat warnings as errors." ON)
-option(VULKAN_RENDERER_NO_LIBCPP "Don't link with the c++ standard library."
-       OFF)
-option(VULKAN_RENDERER_VALIDATION_LAYERS "Enable vulkan validation layers." OFF)
 
 set_target_properties(vulkan-renderer PROPERTIES COMPILE_WARNING_AS_ERROR
                                                  ${VULKAN_RENDERER_WERROR})
