@@ -42,6 +42,7 @@ target_compile_definitions(
     VULKAN_RENDERER_VULKAN_LIBRARY_NAME="${VULKAN_RENDERER_VULKAN_LIBRARY_NAME}"
 )
 
+option(VULKAN_RENDERER_PCH "Use a precompiled header." ON)
 option(VULKAN_RENDERER_WERROR "Treat warnings as errors." ON)
 option(VULKAN_RENDERER_NO_LIBCPP "Don't link with the c++ standard library."
        OFF)
@@ -64,8 +65,10 @@ if(VULKAN_RENDERER_VALIDATION_LAYERS)
                              PRIVATE VULKAN_RENDERER_VALIDATION_LAYERS)
 endif()
 
-target_precompile_headers(vulkan-renderer PUBLIC
-                          "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.hpp")
+if(VULKAN_RENDERER_PCH)
+  target_precompile_headers(vulkan-renderer PUBLIC
+                            "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.hpp")
+endif()
 
 if(PROJECT_IS_TOP_LEVEL)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/examples")
