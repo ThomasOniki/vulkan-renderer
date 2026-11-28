@@ -44,6 +44,10 @@ public:
   CmdBuffer& operator=(this CmdBuffer&, CmdBuffer&&)      = delete;
   CmdBuffer& operator=(this CmdBuffer&, CmdBuffer const&) = delete;
 
+  Context const& context(this CmdBuffer const& self) noexcept {
+    return *self.context_;
+  }
+
 private:
   Context*        context_;
   VkCommandBuffer cmd_buf_ = VK_NULL_HANDLE;

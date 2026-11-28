@@ -24,7 +24,15 @@ target_link_libraries(vulkan-renderer PUBLIC yacsl::yacsl)
 find_package(Vulkan REQUIRED)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw")
 target_link_libraries(vulkan-renderer PRIVATE glfw)
-target_link_libraries(vulkan-renderer PUBLIC Vulkan::Vulkan)
+target_link_libraries(vulkan-renderer PUBLIC Vulkan::Headers)
+
+get_filename_component(VULKAN_RENDERER_VULKAN_LIBRARY_NAME "${Vulkan_LIBRARY}"
+                       NAME)
+target_compile_definitions(
+  vulkan-renderer
+  PRIVATE
+    VULKAN_RENDERER_VULKAN_LIBRARY_NAME="${VULKAN_RENDERER_VULKAN_LIBRARY_NAME}"
+)
 
 option(VULKAN_RENDERER_WERROR "Treat warnings as errors." ON)
 option(VULKAN_RENDERER_NO_LIBCPP "Don't link with the c++ standard library."

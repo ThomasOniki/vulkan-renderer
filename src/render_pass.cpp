@@ -23,12 +23,12 @@ RenderPass::RenderPass(CmdBuffer& cmd_buf, RenderTarget const& target) noexcept
       .pClearValues    = &clear_value,
   };
 
-  vkCmdBeginRenderPass(cmd_buf.handle(), &begin_info,
-                       VK_SUBPASS_CONTENTS_INLINE);
+  cmd_buf.context().vk().CmdBeginRenderPass(cmd_buf.handle(), &begin_info,
+                                            VK_SUBPASS_CONTENTS_INLINE);
 } // namespace vulkan_renderer
 
 void RenderPass::end(this RenderPass& self) noexcept {
-  vkCmdEndRenderPass(self.cmd_buf_->handle());
+  self.cmd_buf_->context().vk().CmdEndRenderPass(self.cmd_buf_->handle());
 }
 
 } // namespace vulkan_renderer

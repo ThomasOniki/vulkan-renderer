@@ -9,6 +9,12 @@
 #include <string.h>
 #include <vulkan/vulkan_core.h>
 
+#ifdef _WIN32
+#include <libloaderapi.h>
+#else
+#include <dlfcn.h>
+#endif
+
 namespace vulkan_renderer {
 
 using yacsl::u32, yacsl::usize;
@@ -67,15 +73,15 @@ void Context::create_instance(this Context& self) noexcept {
   VkInstanceCreateFlags flags = 0;
 
   u32 supported_extension_count = 0;
-  assert_eq(vkEnumerateInstanceExtensionProperties(
+  assert_eq(self.vk_.EnumerateInstanceExtensionProperties(
                 nullptr, &supported_extension_count, nullptr),
             VK_SUCCESS);
   auto extension_properties =
       Vector<VkExtensionProperties>(supported_extension_count);
-  assert_eq(vkEnumerateInstanceExtensionProperties(nullptr,
-                                                   &supported_extension_count,
-                                                   extension_properties.data()),
-            VK_SUCCESS);
+  assert_eq(
+      self.vk_.EnumerateInstanceExtensionProperties(
+          nullptr, &supported_extension_count, extension_properties.data()),
+      VK_SUCCESS);
 
   for (auto const& properties : extension_properties) {
     if (strcmp(properties.extensionName, "VK_KHR_portability_enumeration") ==
@@ -110,31 +116,32 @@ void Context::create_instance(this Context& self) noexcept {
       .enabledExtensionCount   = extensions.len(),
       .ppEnabledExtensionNames = extensions.data(),
   };
-  assert_eq(
-      vkCreateInstance(&info, &self.vk_cpu_alloc_callbacks_, &self.instance_),
-      VK_SUCCESS);
+  assert_eq(self.vk_.CreateInstance(&info, &self.vk_cpu_alloc_callbacks_,
+                                    &self.instance_),
+            VK_SUCCESS);
 
   detail::glfw_release();
 }
 
 void Context::pick_physical_device(this Context& self) noexcept {
   u32 count = 0;
-  assert_eq(vkEnumeratePhysicalDevices(self.instance_, &count, nullptr),
+  assert_eq(self.vk_.EnumeratePhysicalDevices(self.instance_, &count, nullptr),
             VK_SUCCESS);
   auto devices = yacsl::containers::Vector<VkPhysicalDevice, 4>(count);
-  assert_eq(vkEnumeratePhysicalDevices(self.instance_, &count, devices.data()),
-            VK_SUCCESS);
+  assert_eq(
+      self.vk_.EnumeratePhysicalDevices(self.instance_, &count, devices.data()),
+      VK_SUCCESS);
   self.physical_device_ = devices[0];
 }
 
 void Context::find_queue_family_index(this Context& self) noexcept {
   u32 count = 0;
-  vkGetPhysicalDeviceQueueFamilyProperties(self.physical_device_, &count,
-                                           nullptr);
+  self.vk_.GetPhysicalDeviceQueueFamilyProperties(self.physical_device_, &count,
+                                                  nullptr);
   auto properties_vec = Vector<VkQueueFamilyProperties, 4,
                                yacsl::memory::MainArenaAllocator, u32>(count);
-  vkGetPhysicalDeviceQueueFamilyProperties(self.physical_device_, &count,
-                                           properties_vec.data());
+  self.vk_.GetPhysicalDeviceQueueFamilyProperties(self.physical_device_, &count,
+                                                  properties_vec.data());
 
   bool found = false;
 
@@ -150,7 +157,7 @@ void Context::find_queue_family_index(this Context& self) noexcept {
 
 void Context::find_memory_type_indices(this Context& self) noexcept {
   VkPhysicalDeviceMemoryProperties mem_props;
-  vkGetPhysicalDeviceMemoryProperties(self.physical_device_, &mem_props);
+  self.vk_.GetPhysicalDeviceMemoryProperties(self.physical_device_, &mem_props);
 
   for (u32 i = 0; i < mem_props.memoryTypeCount; ++i) {
     bool const host_visible = (mem_props.memoryTypes[i].propertyFlags &
@@ -178,15 +185,15 @@ void Context::create_device(this Context& self) noexcept {
   };
 
   u32 supported_extension_count = 0;
-  assert_eq(vkEnumerateDeviceExtensionProperties(self.physical_device_, nullptr,
-                                                 &supported_extension_count,
-                                                 nullptr),
-            VK_SUCCESS);
+  assert_eq(
+      self.vk_.EnumerateDeviceExtensionProperties(
+          self.physical_device_, nullptr, &supported_extension_count, nullptr),
+      VK_SUCCESS);
   auto extension_properties =
       Vector<VkExtensionProperties>(supported_extension_count);
-  assert_eq(vkEnumerateDeviceExtensionProperties(self.physical_device_, nullptr,
-                                                 &supported_extension_count,
-                                                 extension_properties.data()),
+  assert_eq(self.vk_.EnumerateDeviceExtensionProperties(
+                self.physical_device_, nullptr, &supported_extension_count,
+                extension_properties.data()),
             VK_SUCCESS);
 
   for (auto const& properties : extension_properties) {
@@ -212,8 +219,8 @@ void Context::create_device(this Context& self) noexcept {
       .enabledExtensionCount   = extensions.len(),
       .ppEnabledExtensionNames = extensions.data(),
   };
-  assert_eq(vkCreateDevice(self.physical_device_, &info,
-                           &self.vk_cpu_alloc_callbacks_, &self.device_),
+  assert_eq(self.vk_.CreateDevice(self.physical_device_, &info,
+                                  &self.vk_cpu_alloc_callbacks_, &self.device_),
             VK_SUCCESS);
 }
 
@@ -223,8 +230,9 @@ void Context::create_cmd_pool(this Context& self) noexcept {
       .flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
       .queueFamilyIndex = self.device_info_.queue_family_index,
   };
-  assert_eq(vkCreateCommandPool(self.device_, &info,
-                                &self.vk_cpu_alloc_callbacks_, &self.cmd_pool_),
+  assert_eq(self.vk_.CreateCommandPool(self.device_, &info,
+                                       &self.vk_cpu_alloc_callbacks_,
+                                       &self.cmd_pool_),
             VK_SUCCESS);
 }
 
@@ -237,19 +245,133 @@ Context::Context() noexcept
           .pfnInternalAllocation = VulkanCPUAllocCallbacks::internal_alloc,
           .pfnInternalFree       = VulkanCPUAllocCallbacks::internal_free,
       } {
+  load_global_functions();
   create_instance();
+  load_instance_functions();
   pick_physical_device();
   find_queue_family_index();
   find_memory_type_indices();
   create_device();
-  vkGetDeviceQueue(device_, device_info_.queue_family_index, 0, &queue_);
+  load_device_functions();
+  vk_.GetDeviceQueue(device_, device_info_.queue_family_index, 0, &queue_);
   create_cmd_pool();
 }
 
 Context::~Context() noexcept {
-  vkDestroyCommandPool(device_, cmd_pool_, &vk_cpu_alloc_callbacks_);
-  vkDestroyDevice(device_, &vk_cpu_alloc_callbacks_);
-  vkDestroyInstance(instance_, &vk_cpu_alloc_callbacks_);
+  vk_.DestroyCommandPool(device_, cmd_pool_, &vk_cpu_alloc_callbacks_);
+  vk_.DestroyDevice(device_, &vk_cpu_alloc_callbacks_);
+  vk_.DestroyInstance(instance_, &vk_cpu_alloc_callbacks_);
+
+#ifdef _WIN32
+  FreeLibrary(static_cast<HMODULE>(vulkan_lib_));
+#else
+  dlclose(vulkan_lib_);
+#endif
+}
+
+void Context::load_global_functions(this Context& self) noexcept {
+#ifdef _WIN32
+  self.vulkan_lib_ = LoadLibraryA(VULKAN_RENDERER_VULKAN_LIBRARY_NAME);
+#else
+  self.vulkan_lib_ =
+      dlopen(VULKAN_RENDERER_VULKAN_LIBRARY_NAME, RTLD_LAZY | RTLD_LOCAL);
+#endif
+
+  assert_(self.vulkan_lib_ != nullptr,
+          "Failed to load " VULKAN_RENDERER_VULKAN_LIBRARY_NAME "!");
+
+#ifdef _WIN32
+  self.vk_.GetInstanceProcAddr =
+      reinterpret_cast<PFN_vkGetInstanceProcAddr>(GetProcAddress(
+          static_cast<HMODULE>(self.vulkan_lib_), "vkGetInstanceProcAddr"));
+#else
+  self.vk_.GetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
+      dlsym(self.vulkan_lib_, "vkGetInstanceProcAddr"));
+#endif
+  assert_(self.vulkan_lib_ != nullptr, "Failed to load vkGetInstanceProcAddr!");
+
+  auto load = [&self]<typename F>(F& fptr, char const* name) {
+    fptr = reinterpret_cast<F>(self.vk_.GetInstanceProcAddr(nullptr, name));
+    assert_(fptr != nullptr, "Failed to load {}!", name);
+  };
+
+  auto& table = self.vk_;
+  // clang-format off
+  load(table.EnumerateInstanceExtensionProperties, "vkEnumerateInstanceExtensionProperties");
+  load(table.CreateInstance,                       "vkCreateInstance");
+  // clang-format on
+}
+
+void Context::load_instance_functions(this Context& self) noexcept {
+  auto load = [&self]<typename F>(F& fptr, char const* name) {
+    fptr =
+        reinterpret_cast<F>(self.vk_.GetInstanceProcAddr(self.instance_, name));
+    assert_(fptr != nullptr, "Failed to load {}!", name);
+  };
+
+  auto& table = self.vk_;
+  // clang-format off
+  load(table.DestroyInstance,                          "vkDestroyInstance");
+  load(table.EnumeratePhysicalDevices,                 "vkEnumeratePhysicalDevices");
+  load(table.GetPhysicalDeviceQueueFamilyProperties,   "vkGetPhysicalDeviceQueueFamilyProperties");
+  load(table.GetPhysicalDeviceMemoryProperties,        "vkGetPhysicalDeviceMemoryProperties");
+  load(table.EnumerateDeviceExtensionProperties,       "vkEnumerateDeviceExtensionProperties");
+  load(table.GetPhysicalDeviceSurfaceFormatsKHR,       "vkGetPhysicalDeviceSurfaceFormatsKHR");
+  load(table.GetPhysicalDeviceSurfacePresentModesKHR,  "vkGetPhysicalDeviceSurfacePresentModesKHR");
+  load(table.GetPhysicalDeviceSurfaceCapabilitiesKHR,  "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+  load(table.CreateDevice,                             "vkCreateDevice");
+  load(table.DestroySurfaceKHR,                        "vkDestroySurfaceKHR");
+  // clang-format on
+
+  load(table.GetDeviceProcAddr, "vkGetDeviceProcAddr");
+}
+
+void Context::load_device_functions(this Context& self) noexcept {
+  auto load = [&self]<typename F>(F& fptr, char const* name) {
+    fptr = reinterpret_cast<F>(self.vk_.GetDeviceProcAddr(self.device_, name));
+    assert_(fptr != nullptr, "Failed to load {}!", name);
+  };
+
+  auto& table = self.vk_;
+  // clang-format off
+  load(table.GetDeviceProcAddr,        "vkGetDeviceProcAddr");
+  load(table.DestroyDevice,            "vkDestroyDevice");
+  load(table.GetDeviceQueue,           "vkGetDeviceQueue");
+  load(table.CreateCommandPool,        "vkCreateCommandPool");
+  load(table.DestroyCommandPool,       "vkDestroyCommandPool");
+  load(table.AllocateCommandBuffers,   "vkAllocateCommandBuffers");
+  load(table.FreeCommandBuffers,       "vkFreeCommandBuffers");
+  load(table.BeginCommandBuffer,       "vkBeginCommandBuffer");
+  load(table.EndCommandBuffer,         "vkEndCommandBuffer");
+  load(table.CmdBeginRenderPass,       "vkCmdBeginRenderPass");
+  load(table.CmdEndRenderPass,         "vkCmdEndRenderPass");
+  load(table.QueueSubmit,              "vkQueueSubmit");
+  load(table.CreateBuffer,             "vkCreateBuffer");
+  load(table.DestroyBuffer,            "vkDestroyBuffer");
+  load(table.AllocateMemory,           "vkAllocateMemory");
+  load(table.FreeMemory,               "vkFreeMemory");
+  load(table.MapMemory,                "vkMapMemory");
+  load(table.UnmapMemory,              "vkUnmapMemory");
+  load(table.FlushMappedMemoryRanges,  "vkFlushMappedMemoryRanges");
+  load(table.CreateRenderPass,         "vkCreateRenderPass");
+  load(table.DestroyRenderPass,        "vkDestroyRenderPass");
+  load(table.CreateImageView,          "vkCreateImageView");
+  load(table.DestroyImageView,         "vkDestroyImageView");
+  load(table.CreateFramebuffer,        "vkCreateFramebuffer");
+  load(table.DestroyFramebuffer,       "vkDestroyFramebuffer");
+  load(table.CreateSemaphore,          "vkCreateSemaphore");
+  load(table.DestroySemaphore,         "vkDestroySemaphore");
+  load(table.CreateFence,              "vkCreateFence");
+  load(table.DestroyFence,             "vkDestroyFence");
+  load(table.WaitForFences,            "vkWaitForFences");
+  load(table.ResetFences,              "vkResetFences");
+  load(table.CreateSwapchainKHR,       "vkCreateSwapchainKHR");
+  load(table.DestroySwapchainKHR,      "vkDestroySwapchainKHR");
+  load(table.AcquireNextImageKHR,      "vkAcquireNextImageKHR");
+  load(table.QueuePresentKHR,          "vkQueuePresentKHR");
+  load(table.GetSwapchainImagesKHR,    "vkGetSwapchainImagesKHR");
+  load(table.QueueWaitIdle,            "vkQueueWaitIdle");
+  // clang-format on
 }
 
 } // namespace vulkan_renderer

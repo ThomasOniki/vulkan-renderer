@@ -15,15 +15,16 @@ CmdBuffer::CmdBuffer(Context& context) noexcept : context_(&context) {
       .level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
       .commandBufferCount = 1,
   };
-  assert_eq(vkAllocateCommandBuffers(context.device(), &info, &cmd_buf_),
-            VK_SUCCESS);
+  assert_eq(
+      context.vk().AllocateCommandBuffers(context.device(), &info, &cmd_buf_),
+      VK_SUCCESS);
 }
 
 CmdBuffer::~CmdBuffer() noexcept {
   if (context_ != nullptr) {
-    vkQueueWaitIdle(context_->queue());
-    vkFreeCommandBuffers(context_->device(), context_->cmd_pool(), 1,
-                         &cmd_buf_);
+    context_->vk().QueueWaitIdle(context_->queue());
+    context_->vk().FreeCommandBuffers(context_->device(), context_->cmd_pool(),
+                                      1, &cmd_buf_);
   }
 }
 
@@ -31,11 +32,12 @@ void CmdBuffer::begin(this CmdBuffer& self) noexcept {
   VkCommandBufferBeginInfo info = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
   };
-  assert_eq(vkBeginCommandBuffer(self.cmd_buf_, &info), VK_SUCCESS);
+  assert_eq(self.context_->vk().BeginCommandBuffer(self.cmd_buf_, &info),
+            VK_SUCCESS);
 }
 
 void CmdBuffer::end(this CmdBuffer& self) noexcept {
-  assert_eq(vkEndCommandBuffer(self.cmd_buf_), VK_SUCCESS);
+  assert_eq(self.context_->vk().EndCommandBuffer(self.cmd_buf_), VK_SUCCESS);
 }
 
 void CmdBuffer::submit(this CmdBuffer const& self,
@@ -60,9 +62,9 @@ void CmdBuffer::submit(this CmdBuffer const& self,
       .signalSemaphoreCount = 1,
       .pSignalSemaphores    = &submit_info.signal_semaphore,
   };
-  assert_eq(
-      vkQueueSubmit(self.context_->queue(), 1, &info, submit_info.signal_fence),
-      VK_SUCCESS);
+  assert_eq(self.context_->vk().QueueSubmit(self.context_->queue(), 1, &info,
+                                            submit_info.signal_fence),
+            VK_SUCCESS);
 }
 
 } // namespace vulkan_renderer

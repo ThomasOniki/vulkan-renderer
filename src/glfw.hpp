@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/threads/atomic.hpp"
 #include "yacsl/type_aliases.hpp"

@@ -25,8 +25,9 @@ GPUBuffer GPUBuffer::create(Context& context, usize size,
       .queueFamilyIndexCount = 1,
       .pQueueFamilyIndices   = &queue_family_index,
   };
-  assert_eq(vkCreateBuffer(context.device(), &info,
-                           &context.vk_cpu_alloc_callbacks(), &buffer.buffer_),
+  assert_eq(context.vk().CreateBuffer(context.device(), &info,
+                                      &context.vk_cpu_alloc_callbacks(),
+                                      &buffer.buffer_),
             VK_SUCCESS);
 
   VkMemoryAllocateInfo alloc_info = {
@@ -36,9 +37,9 @@ GPUBuffer GPUBuffer::create(Context& context, usize size,
                              ? context.device_info().mappable_memory_type_index
                              : context.device_info().optimal_memory_type_index,
   };
-  assert_eq(vkAllocateMemory(context.device(), &alloc_info,
-                             &context.vk_cpu_alloc_callbacks(),
-                             &buffer.memory_),
+  assert_eq(context.vk().AllocateMemory(context.device(), &alloc_info,
+                                        &context.vk_cpu_alloc_callbacks(),
+                                        &buffer.memory_),
             VK_SUCCESS);
 
   return buffer;
@@ -46,21 +47,22 @@ GPUBuffer GPUBuffer::create(Context& context, usize size,
 
 GPUBuffer::~GPUBuffer() noexcept {
   if (context_ != nullptr) {
-    vkFreeMemory(context_->device(), memory_,
-                 &context_->vk_cpu_alloc_callbacks());
-    vkDestroyBuffer(context_->device(), buffer_,
-                    &context_->vk_cpu_alloc_callbacks());
+    context_->vk().FreeMemory(context_->device(), memory_,
+                              &context_->vk_cpu_alloc_callbacks());
+    context_->vk().DestroyBuffer(context_->device(), buffer_,
+                                 &context_->vk_cpu_alloc_callbacks());
   }
 }
 
 void GPUBuffer::map(this GPUBuffer&                    self,
                     yacsl::ranges::IntegerRange<usize> range) noexcept {
-  assert_eq(vkMapMemory(self.context_->device(), self.memory_, range.begin(),
-                        range.end() - range.begin(), 0, &self.mapped_),
+  assert_eq(self.context_->vk().MapMemory(
+                self.context_->device(), self.memory_, range.begin(),
+                range.end() - range.begin(), 0, &self.mapped_),
             VK_SUCCESS);
 }
 void GPUBuffer::unmap(this GPUBuffer& self) noexcept {
-  vkUnmapMemory(self.context_->device(), self.memory_);
+  self.context_->vk().UnmapMemory(self.context_->device(), self.memory_);
   self.mapped_ = nullptr;
 }
 
@@ -81,9 +83,9 @@ void GPUBuffer::flush_mapped(
       .offset = range.begin(),
       .size   = range.end() - range.begin(),
   };
-  assert_eq(
-      vkFlushMappedMemoryRanges(self.context_->device(), 1, &memory_range),
-      VK_SUCCESS);
+  assert_eq(self.context_->vk().FlushMappedMemoryRanges(self.context_->device(),
+                                                        1, &memory_range),
+            VK_SUCCESS);
 }
 
 GPUBuffer GPUBuffer::create_filled(Context&                      context,
