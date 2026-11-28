@@ -271,14 +271,14 @@ Context::~Context() noexcept {
 
 void Context::load_global_functions(this Context& self) noexcept {
 #ifdef _WIN32
-  self.vulkan_lib_ = LoadLibraryA(VULKAN_RENDERER_VULKAN_LIBRARY_NAME);
+  self.vulkan_lib_ = LoadLibraryA("vulkan-1.dll");
+#elifdef __APPLE__
+  self.vulkan_lib_ = dlopen("libvulkan.1.dylib", RTLD_LAZY | RTLD_LOCAL);
 #else
-  self.vulkan_lib_ =
-      dlopen(VULKAN_RENDERER_VULKAN_LIBRARY_NAME, RTLD_LAZY | RTLD_LOCAL);
+  self.vulkan_lib_ = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_LOCAL);
 #endif
 
-  assert_(self.vulkan_lib_ != nullptr,
-          "Failed to load " VULKAN_RENDERER_VULKAN_LIBRARY_NAME "!");
+  assert_(self.vulkan_lib_ != nullptr, "Failed to load vulkan!");
 
 #ifdef _WIN32
   self.vk_.GetInstanceProcAddr =

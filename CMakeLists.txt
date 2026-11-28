@@ -37,32 +37,19 @@ set(VULKAN_HEADERS_ENABLE_INSTALL ON)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/Vulkan-Headers")
 target_link_libraries(vulkan-renderer PUBLIC Vulkan-Headers)
 
-if(WIN32)
-  set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME vulkan-1.dll)
-elseif(APPLE)
-  set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME libvulkan.1.dylib)
-else()
-  set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME libvulkan.so.1)
-endif()
-
 if(NOT WIN32)
-  find_library(VULKAN_RENDERER_VULKAN_LIBRARY_PATH
-               "${VULKAN_RENDERER_VULKAN_LIBRARY_NAME}" REQUIRED)
+  if(APPLE)
+    find_library(LIBVULKAN_PATH libvulkan.1.dylib REQUIRED)
+  else()
+    find_library(LIBVULKAN_PATH libvulkan.so.1 REQUIRED)
+  endif()
 
-  get_filename_component(VULKAN_RENDERER_VULKAN_LIBRARY_DIR
-                         "${VULKAN_RENDERER_VULKAN_LIBRARY_PATH}" DIRECTORY)
+  get_filename_component(LIBVULKAN_DIR "${LIBVULKAN_PATH}" DIRECTORY)
 
   set_target_properties(
-    vulkan-renderer
-    PROPERTIES BUILD_RPATH "${VULKAN_RENDERER_VULKAN_LIBRARY_DIR}"
-               INSTALL_RPATH "${VULKAN_RENDERER_VULKAN_LIBRARY_DIR}")
+    vulkan-renderer PROPERTIES BUILD_RPATH "${LIBVULKAN_DIR}"
+                               INSTALL_RPATH "${LIBVULKAN_DIR}")
 endif()
-
-target_compile_definitions(
-  vulkan-renderer
-  PRIVATE
-    VULKAN_RENDERER_VULKAN_LIBRARY_NAME="${VULKAN_RENDERER_VULKAN_LIBRARY_NAME}"
-)
 
 set_target_properties(vulkan-renderer PROPERTIES COMPILE_WARNING_AS_ERROR
                                                  ${VULKAN_RENDERER_WERROR})
