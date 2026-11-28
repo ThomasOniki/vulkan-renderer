@@ -5,7 +5,6 @@
 #include "vulkan-renderer/render_target.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/containers/tuple.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -24,11 +23,9 @@ public:
   Swapchain& operator=(this Swapchain& self, Swapchain const&) = delete;
   Swapchain& operator=(this Swapchain& self, Swapchain&&)      = delete;
 
-  [[nodiscard]] yacsl::containers::Tuple<RenderTarget, VkSemaphore, yacsl::u32>
-  next_image(this Swapchain& self) noexcept VULKAN_RENDERER_API;
+  void next_image(this Swapchain& self) noexcept VULKAN_RENDERER_API;
 
-  void present(this Swapchain const& self,
-               yacsl::u32            image_index) noexcept VULKAN_RENDERER_API;
+  void present(this Swapchain const& self) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto surface(this Swapchain const& self) noexcept {
     return self.surface_;
@@ -47,13 +44,31 @@ public:
     return self.images_.len();
   }
 
+  [[nodiscard]] auto current_image_index(this Swapchain const& self) noexcept {
+    return self.image_index_;
+  }
+
   [[nodiscard]] auto
-  render_finished_semaphore(this Swapchain const& self,
-                            yacsl::u32            image_index) noexcept {
-    return self.render_finished_semaphores_[image_index];
+  current_render_target(this Swapchain const& self) noexcept {
+    return RenderTarget{
+        .image       = self.images_[self.image_index_],
+        .image_view  = self.image_views_[self.image_index_],
+        .framebuffer = self.framebuffers_[self.image_index_],
+        .render_pass = self.render_pass_,
+        .swapchain   = self.swapchain_,
+        .size        = self.fb_size_,
+    };
   }
   [[nodiscard]] auto
-  render_finished_fence(this Swapchain const& self) noexcept {
+  current_image_available_semaphore(this Swapchain const& self) noexcept {
+    return self.image_acquired_semaphores_[self.frame_index_];
+  }
+  [[nodiscard]] auto
+  current_render_finished_semaphore(this Swapchain const& self) noexcept {
+    return self.render_finished_semaphores_[self.image_index_];
+  }
+  [[nodiscard]] auto
+  current_render_finished_fence(this Swapchain const& self) noexcept {
     return self.render_finished_fences_[self.frame_index_];
   }
 
@@ -74,6 +89,7 @@ private:
   yacsl::containers::Vector<VkSemaphore, 4>   render_finished_semaphores_;
 
   yacsl::u32 frame_index_ = 0;
+  yacsl::u32 image_index_ = 0;
   yacsl::containers::StackArray<VkSemaphore, FRAMES_IN_FLIGHT>
       image_acquired_semaphores_ = {};
   yacsl::containers::StackArray<VkFence, FRAMES_IN_FLIGHT>

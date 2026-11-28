@@ -82,21 +82,21 @@ int main() {
   }
 
   while (!window.should_close()) {
-    auto [render_target, image_available_semaphore, image_index] =
-        swapchain.next_image();
+    swapchain.next_image();
 
-    cmd_bufs[image_index].begin();
-    auto render_pass = RenderPass(cmd_bufs[image_index], render_target);
+    auto& cmd_buf = cmd_bufs[swapchain.current_image_index()];
+    cmd_buf.begin();
+    auto render_pass = RenderPass(cmd_buf, swapchain.current_render_target());
     render_pass.end();
-    cmd_bufs[image_index].end();
+    cmd_buf.end();
 
-    cmd_bufs[image_index].submit({
-        .wait_semaphores  = {image_available_semaphore},
-        .signal_semaphore = swapchain.render_finished_semaphore(image_index),
-        .signal_fence     = swapchain.render_finished_fence(),
+    cmd_buf.submit({
+        .wait_semaphores  = {swapchain.current_image_available_semaphore()},
+        .signal_semaphore = swapchain.current_render_finished_semaphore(),
+        .signal_fence     = swapchain.current_render_finished_fence(),
     });
 
-    swapchain.present(image_index);
+    swapchain.present();
 
     window.update();
   }

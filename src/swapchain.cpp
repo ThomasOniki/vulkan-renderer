@@ -1,6 +1,5 @@
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/context.hpp"
-#include "vulkan-renderer/render_target.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -250,8 +249,7 @@ Swapchain::~Swapchain() noexcept {
                       &context_->vk_cpu_alloc_callbacks());
 }
 
-yacsl::containers::Tuple<RenderTarget, VkSemaphore, u32>
-Swapchain::next_image(this Swapchain& self) noexcept {
+void Swapchain::next_image(this Swapchain& self) noexcept {
   self.frame_index_ = (self.frame_index_ + 1) % FRAMES_IN_FLIGHT;
 
   u64 const no_timeout = yacsl::meta::Limits<u64>::MAX;
@@ -264,36 +262,22 @@ Swapchain::next_image(this Swapchain& self) noexcept {
                           &self.render_finished_fences_[self.frame_index_]),
             VK_SUCCESS);
 
-  u32         image_index = 0;
-  VkSemaphore semaphore   = self.image_acquired_semaphores_[self.frame_index_];
+  VkSemaphore semaphore = self.image_acquired_semaphores_[self.frame_index_];
 
   VkResult result = vkAcquireNextImageKHR(
       self.context_->device(), self.swapchain_, no_timeout, semaphore,
-      VK_NULL_HANDLE, &image_index);
+      VK_NULL_HANDLE, &self.image_index_);
   assert_eq(result, VK_SUCCESS);
-
-  return {
-      RenderTarget{
-          .image       = self.images_[image_index],
-          .image_view  = self.image_views_[image_index],
-          .framebuffer = self.framebuffers_[image_index],
-          .render_pass = self.render_pass_,
-          .swapchain   = self.swapchain_,
-          .size        = self.fb_size_,
-      },
-      semaphore,
-      image_index,
-  };
 }
 
-void Swapchain::present(this Swapchain const& self, u32 image_index) noexcept {
+void Swapchain::present(this Swapchain const& self) noexcept {
   VkPresentInfoKHR present_info = {
       .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
       .waitSemaphoreCount = 1,
-      .pWaitSemaphores    = &self.render_finished_semaphores_[image_index],
-      .swapchainCount     = 1,
-      .pSwapchains        = &self.swapchain_,
-      .pImageIndices      = &image_index,
+      .pWaitSemaphores = &self.render_finished_semaphores_[self.image_index_],
+      .swapchainCount  = 1,
+      .pSwapchains     = &self.swapchain_,
+      .pImageIndices   = &self.image_index_,
   };
   assert_eq(vkQueuePresentKHR(self.context_->queue(), &present_info),
             VK_SUCCESS);
