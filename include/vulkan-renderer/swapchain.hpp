@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/render_target.hpp"
@@ -7,6 +8,7 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/matrix.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -23,9 +25,8 @@ public:
   Swapchain& operator=(this Swapchain& self, Swapchain const&) = delete;
   Swapchain& operator=(this Swapchain& self, Swapchain&&)      = delete;
 
-  void next_image(this Swapchain& self) noexcept VULKAN_RENDERER_API;
-
-  void present(this Swapchain const& self) noexcept VULKAN_RENDERER_API;
+  void draw_frame(this Swapchain&  self,
+                  CmdBuffer const& cmd_buf) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto surface(this Swapchain const& self) noexcept {
     return self.surface_;
@@ -59,18 +60,6 @@ public:
         .size        = self.fb_size_,
     };
   }
-  [[nodiscard]] auto
-  current_image_available_semaphore(this Swapchain const& self) noexcept {
-    return self.image_acquired_semaphores_[self.frame_index_];
-  }
-  [[nodiscard]] auto
-  current_render_finished_semaphore(this Swapchain const& self) noexcept {
-    return self.render_finished_semaphores_[self.image_index_];
-  }
-  [[nodiscard]] auto
-  current_render_finished_fence(this Swapchain const& self) noexcept {
-    return self.render_finished_fences_[self.frame_index_];
-  }
 
   static constexpr yacsl::usize FRAMES_IN_FLIGHT = 2;
 
@@ -94,6 +83,9 @@ private:
       image_acquired_semaphores_ = {};
   yacsl::containers::StackArray<VkFence, FRAMES_IN_FLIGHT>
       render_finished_fences_ = {};
+
+private:
+  void acquire_image(this Swapchain& self) noexcept VULKAN_RENDERER_API;
 };
 
 } // namespace vulkan_renderer

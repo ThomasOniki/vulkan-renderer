@@ -1,9 +1,10 @@
 #include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/context.hpp"
+#include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include <vulkan/vulkan_core.h>
 
-using yacsl::debug::assert_eq;
+using yacsl::debug::assert_eq, yacsl::containers::Vector;
 
 namespace vulkan_renderer {
 
@@ -39,13 +40,21 @@ void CmdBuffer::end(this CmdBuffer& self) noexcept {
 
 void CmdBuffer::submit(this CmdBuffer const& self,
                        SubmitInfo            submit_info) noexcept {
-  VkPipelineStageFlags wait_stages =
-      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+  Vector<VkSemaphore> wait_semaphores;
+  wait_semaphores.reserve(submit_info.wait_infoes.len());
+  Vector<VkPipelineStageFlags> wait_stages;
+  wait_stages.reserve(submit_info.wait_infoes.len());
+
+  for (auto wait_info : submit_info.wait_infoes) {
+    wait_semaphores.push(wait_info.semaphore);
+    wait_stages.push(wait_info.stage);
+  }
+
   VkSubmitInfo info = {
       .sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-      .waitSemaphoreCount   = submit_info.wait_semaphores.len(),
-      .pWaitSemaphores      = submit_info.wait_semaphores.data(),
-      .pWaitDstStageMask    = &wait_stages,
+      .waitSemaphoreCount   = submit_info.wait_infoes.len(),
+      .pWaitSemaphores      = wait_semaphores.data(),
+      .pWaitDstStageMask    = wait_stages.data(),
       .commandBufferCount   = 1,
       .pCommandBuffers      = &self.cmd_buf_,
       .signalSemaphoreCount = 1,

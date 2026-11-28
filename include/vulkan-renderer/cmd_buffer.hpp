@@ -14,9 +14,14 @@ public:
 
   ~CmdBuffer() noexcept VULKAN_RENDERER_API;
 
+  struct WaitInfo {
+    VkSemaphore          semaphore;
+    VkPipelineStageFlags stage;
+  };
+
   struct SubmitInfo {
-    yacsl::ranges::Slice<const VkSemaphore, yacsl::u32> wait_semaphores;
-    VkSemaphore                                         signal_semaphore;
+    yacsl::ranges::Slice<const WaitInfo, yacsl::u32> wait_infoes;
+    VkSemaphore                                      signal_semaphore;
 
     VkFence signal_fence;
   };

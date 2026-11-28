@@ -82,22 +82,13 @@ int main() {
   }
 
   while (!window.should_close()) {
-    swapchain.next_image();
-
     auto& cmd_buf = cmd_bufs[swapchain.current_image_index()];
     cmd_buf.begin();
     auto render_pass = RenderPass(cmd_buf, swapchain.current_render_target());
     render_pass.end();
     cmd_buf.end();
 
-    cmd_buf.submit({
-        .wait_semaphores  = {swapchain.current_image_available_semaphore()},
-        .signal_semaphore = swapchain.current_render_finished_semaphore(),
-        .signal_fence     = swapchain.current_render_finished_fence(),
-    });
-
-    swapchain.present();
-
+    swapchain.draw_frame(cmd_buf);
     window.update();
   }
   yacsl::debug::flush_logger();

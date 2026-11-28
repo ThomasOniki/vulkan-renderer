@@ -1,16 +1,20 @@
 #include "vulkan-renderer/swapchain.hpp"
+#include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/matrix.hpp"
+#include "yacsl/memory/arena.hpp"
 #include "yacsl/meta/limits.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using yacsl::u32, yacsl::u64, yacsl::containers::Vector;
+using yacsl::u32, yacsl::u64, yacsl::containers::Vector, yacsl::ranges::Slice;
 using yacsl::debug::assert_eq, yacsl::debug::panic;
+using yacsl::memory::MainArenaAllocator;
 
 namespace vulkan_renderer {
 
@@ -219,6 +223,8 @@ Swapchain::Swapchain(Context& context, Window& window) noexcept
     image_acquired_semaphores_[i] = create_semaphore(context);
     render_finished_fences_[i]    = create_fence(context);
   }
+
+  acquire_image();
 }
 
 Swapchain::~Swapchain() noexcept {
@@ -249,7 +255,7 @@ Swapchain::~Swapchain() noexcept {
                       &context_->vk_cpu_alloc_callbacks());
 }
 
-void Swapchain::next_image(this Swapchain& self) noexcept {
+void Swapchain::acquire_image(this Swapchain& self) noexcept {
   self.frame_index_ = (self.frame_index_ + 1) % FRAMES_IN_FLIGHT;
 
   u64 const no_timeout = yacsl::meta::Limits<u64>::MAX;
@@ -270,7 +276,21 @@ void Swapchain::next_image(this Swapchain& self) noexcept {
   assert_eq(result, VK_SUCCESS);
 }
 
-void Swapchain::present(this Swapchain const& self) noexcept {
+void Swapchain::draw_frame(this Swapchain&  self,
+                           CmdBuffer const& cmd_buf) noexcept {
+  cmd_buf.submit({
+      .wait_infoes =
+          {
+              {
+                  .semaphore =
+                      self.image_acquired_semaphores_[self.frame_index_],
+                  .stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+              },
+          },
+      .signal_semaphore = self.render_finished_semaphores_[self.image_index_],
+      .signal_fence     = self.render_finished_fences_[self.frame_index_],
+  });
+
   VkPresentInfoKHR present_info = {
       .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
       .waitSemaphoreCount = 1,
@@ -281,6 +301,8 @@ void Swapchain::present(this Swapchain const& self) noexcept {
   };
   assert_eq(vkQueuePresentKHR(self.context_->queue(), &present_info),
             VK_SUCCESS);
+
+  self.acquire_image();
 }
 
 } // namespace vulkan_renderer
