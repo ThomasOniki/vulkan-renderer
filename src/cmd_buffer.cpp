@@ -33,9 +33,11 @@ void CmdBuffer::begin(this CmdBuffer& self) noexcept {
   assert_eq(vkBeginCommandBuffer(self.cmd_buf_, &info), VK_SUCCESS);
 }
 
-void CmdBuffer::submit(this CmdBuffer& self, SubmitInfo submit_info) noexcept {
+void CmdBuffer::end(this CmdBuffer& self) noexcept {
   assert_eq(vkEndCommandBuffer(self.cmd_buf_), VK_SUCCESS);
+}
 
+void CmdBuffer::submit(this CmdBuffer& self, SubmitInfo submit_info) noexcept {
   VkPipelineStageFlags wait_stages =
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
   VkSubmitInfo info = {

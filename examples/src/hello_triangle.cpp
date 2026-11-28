@@ -88,6 +88,7 @@ int main() {
     cmd_bufs[image_index].begin();
     auto render_pass = RenderPass(cmd_bufs[image_index], render_target);
     render_pass.end();
+    cmd_bufs[image_index].end();
 
     cmd_bufs[image_index].submit({
         .wait_semaphores  = {image_available_semaphore},
