@@ -62,10 +62,34 @@ void Context::create_instance(this Context& self) noexcept {
   StackArray<char const*, 0> layers = {};
 #endif
 
-  Vector<char const*, 10, yacsl::memory::MainArenaAllocator, u32> extensions = {
-      "VK_KHR_portability_enumeration",
-      "VK_KHR_get_physical_device_properties2",
-  };
+  Vector<char const*, 10, yacsl::memory::MainArenaAllocator, u32> extensions;
+
+  VkInstanceCreateFlags flags = 0;
+
+  u32 supported_extension_count = 0;
+  assert_eq(vkEnumerateInstanceExtensionProperties(
+                nullptr, &supported_extension_count, nullptr),
+            VK_SUCCESS);
+  auto extension_properties =
+      Vector<VkExtensionProperties>(supported_extension_count);
+  assert_eq(vkEnumerateInstanceExtensionProperties(nullptr,
+                                                   &supported_extension_count,
+                                                   extension_properties.data()),
+            VK_SUCCESS);
+
+  for (auto const& properties : extension_properties) {
+    if (strcmp(properties.extensionName, "VK_KHR_portability_enumeration") ==
+        0) {
+
+      extensions.push_range({
+          "VK_KHR_portability_enumeration",
+          "VK_KHR_get_physical_device_properties2",
+      });
+      flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+      break;
+    }
+  }
+
   detail::glfw_retain();
 
   u32          glfw_extension_count = 0;
@@ -77,12 +101,12 @@ void Context::create_instance(this Context& self) noexcept {
     extensions.push(glfw_extensions[i]);
   }
   VkInstanceCreateInfo info = {
-      .sType                 = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
-      .flags                 = VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR,
-      .pApplicationInfo      = nullptr,
-      .enabledLayerCount     = layers.len(),
-      .ppEnabledLayerNames   = layers.data(),
-      .enabledExtensionCount = extensions.len(),
+      .sType                   = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+      .flags                   = flags,
+      .pApplicationInfo        = nullptr,
+      .enabledLayerCount       = layers.len(),
+      .ppEnabledLayerNames     = layers.data(),
+      .enabledExtensionCount   = extensions.len(),
       .ppEnabledExtensionNames = extensions.data(),
   };
   VkResult result =
