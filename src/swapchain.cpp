@@ -6,10 +6,11 @@
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/matrix.hpp"
+#include "yacsl/meta/limits.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using yacsl::u32, yacsl::containers::Vector;
+using yacsl::u32, yacsl::u64, yacsl::containers::Vector;
 using yacsl::debug::assert_eq, yacsl::debug::panic;
 
 namespace vulkan_renderer {
@@ -53,18 +54,6 @@ static VkPresentModeKHR pick_present_mode(VkPhysicalDevice physical_device,
 
 static VkRenderPass create_render_pass(Context& context,
                                        VkFormat format) noexcept {
-
-  VkAttachmentReference attachment_ref = {
-      .attachment = 0,
-      .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  };
-
-  VkSubpassDescription subpass = {
-      .pipelineBindPoint    = VK_PIPELINE_BIND_POINT_GRAPHICS,
-      .colorAttachmentCount = 1,
-      .pColorAttachments    = &attachment_ref,
-  };
-
   VkAttachmentDescription attachment = {
       .format         = format,
       .samples        = VK_SAMPLE_COUNT_1_BIT,
@@ -72,14 +61,36 @@ static VkRenderPass create_render_pass(Context& context,
       .storeOp        = VK_ATTACHMENT_STORE_OP_STORE,
       .stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
       .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+      .initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED,
       .finalLayout    = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
   };
+
+  VkAttachmentReference attachment_ref = {
+      .attachment = 0,
+      .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+  };
+  VkSubpassDescription subpass = {
+      .pipelineBindPoint    = VK_PIPELINE_BIND_POINT_GRAPHICS,
+      .colorAttachmentCount = 1,
+      .pColorAttachments    = &attachment_ref,
+  };
+  VkSubpassDependency subpass_dep = {
+      .srcSubpass    = VK_SUBPASS_EXTERNAL,
+      .dstSubpass    = 0,
+      .srcStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+      .dstStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+      .srcAccessMask = 0,
+      .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+  };
+
   VkRenderPassCreateInfo info = {
       .sType           = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
       .attachmentCount = 1,
       .pAttachments    = &attachment,
       .subpassCount    = 1,
       .pSubpasses      = &subpass,
+      .dependencyCount = 1,
+      .pDependencies   = &subpass_dep,
   };
   VkRenderPass render_pass = VK_NULL_HANDLE;
   assert_eq(vkCreateRenderPass(context.device(), &info,
@@ -141,6 +152,18 @@ static VkSemaphore create_semaphore(Context& context) noexcept {
   return semaphore;
 }
 
+static VkFence create_fence(Context& context) noexcept {
+  VkFenceCreateInfo info = {
+      .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+      .flags = VK_FENCE_CREATE_SIGNALED_BIT,
+  };
+  VkFence fence = VK_NULL_HANDLE;
+  assert_eq(vkCreateFence(context.device(), &info,
+                          &context.vk_cpu_alloc_callbacks(), &fence),
+            VK_SUCCESS);
+  return fence;
+}
+
 Swapchain::Swapchain(Context& context, Window& window) noexcept
     : context_(&context), surface_(window.create_surface(context)),
       format_(pick_format(context.physical_device(), surface_)),
@@ -190,21 +213,28 @@ Swapchain::Swapchain(Context& context, Window& window) noexcept
     image_views_.push(image_view);
     framebuffers_.push(create_framebuffer(context, render_pass_, image_view,
                                           window.framebuffer_size()));
+    render_finished_semaphores_.push(create_semaphore(context));
   }
 
-  for (VkSemaphore& semaphore : image_acquired_semaphores_) {
-    semaphore = create_semaphore(context);
+  for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+    image_acquired_semaphores_[i] = create_semaphore(context);
+    render_finished_fences_[i]    = create_fence(context);
   }
 }
 
 Swapchain::~Swapchain() noexcept {
-  vkDeviceWaitIdle(context_->device());
-  for (VkSemaphore semaphore : image_acquired_semaphores_) {
-    vkDestroySemaphore(context_->device(), semaphore,
+  vkQueueWaitIdle(context_->queue());
+
+  for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+    vkDestroyFence(context_->device(), render_finished_fences_[i],
+                   &context_->vk_cpu_alloc_callbacks());
+    vkDestroySemaphore(context_->device(), image_acquired_semaphores_[i],
                        &context_->vk_cpu_alloc_callbacks());
   }
 
   for (yacsl::u32 i = 0; i < images_.len(); ++i) {
+    vkDestroySemaphore(context_->device(), render_finished_semaphores_[i],
+                       &context_->vk_cpu_alloc_callbacks());
     vkDestroyFramebuffer(context_->device(), framebuffers_[i],
                          &context_->vk_cpu_alloc_callbacks());
     vkDestroyImageView(context_->device(), image_views_[i],
@@ -222,11 +252,26 @@ Swapchain::~Swapchain() noexcept {
 
 yacsl::containers::Tuple<RenderTarget, VkSemaphore, u32>
 Swapchain::next_image(this Swapchain& self) noexcept {
+  self.frame_index_ = (self.frame_index_ + 1) % FRAMES_IN_FLIGHT;
+
+  u64 const no_timeout = yacsl::meta::Limits<u64>::MAX;
+
+  assert_eq(vkWaitForFences(self.context_->device(), 1,
+                            &self.render_finished_fences_[self.frame_index_],
+                            VK_TRUE, no_timeout),
+            VK_SUCCESS);
+  assert_eq(vkResetFences(self.context_->device(), 1,
+                          &self.render_finished_fences_[self.frame_index_]),
+            VK_SUCCESS);
+
   u32         image_index = 0;
   VkSemaphore semaphore   = self.image_acquired_semaphores_[self.frame_index_];
-  self.frame_index_       = (self.frame_index_ + 1) % FRAMES_IN_FLIGHT;
-  vkAcquireNextImageKHR(self.context_->device(), self.swapchain_, 0, semaphore,
-                        VK_NULL_HANDLE, &image_index);
+
+  VkResult result = vkAcquireNextImageKHR(
+      self.context_->device(), self.swapchain_, no_timeout, semaphore,
+      VK_NULL_HANDLE, &image_index);
+  assert_eq(result, VK_SUCCESS);
+
   return {
       RenderTarget{
           .image       = self.images_[image_index],
@@ -239,6 +284,19 @@ Swapchain::next_image(this Swapchain& self) noexcept {
       semaphore,
       image_index,
   };
+}
+
+void Swapchain::present(this Swapchain const& self, u32 image_index) noexcept {
+  VkPresentInfoKHR present_info = {
+      .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+      .waitSemaphoreCount = 1,
+      .pWaitSemaphores    = &self.render_finished_semaphores_[image_index],
+      .swapchainCount     = 1,
+      .pSwapchains        = &self.swapchain_,
+      .pImageIndices      = &image_index,
+  };
+  assert_eq(vkQueuePresentKHR(self.context_->queue(), &present_info),
+            VK_SUCCESS);
 }
 
 } // namespace vulkan_renderer

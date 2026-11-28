@@ -1,0 +1,42 @@
+#pragma once
+
+#include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/context.hpp"
+#include <vulkan/vulkan_core.h>
+
+namespace vulkan_renderer {
+
+class CmdBuffer {
+public:
+  explicit CmdBuffer(Context& context) noexcept VULKAN_RENDERER_API;
+
+  ~CmdBuffer() noexcept VULKAN_RENDERER_API;
+
+  struct SubmitInfo {
+    VkSemaphore wait_semaphore;
+    VkSemaphore signal_semaphore;
+    VkFence     signal_fence;
+  };
+
+  void begin(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;
+  void submit(this CmdBuffer& self,
+              SubmitInfo      submit_info) noexcept VULKAN_RENDERER_API;
+
+  [[nodiscard]] auto handle(this CmdBuffer const& self) noexcept {
+    return self.cmd_buf_;
+  }
+
+  CmdBuffer(CmdBuffer&& other) noexcept
+      : context_(other.context_), cmd_buf_(other.cmd_buf_) {
+    other.context_ = nullptr;
+  }
+  CmdBuffer(CmdBuffer const&)                             = delete;
+  CmdBuffer& operator=(this CmdBuffer&, CmdBuffer&&)      = delete;
+  CmdBuffer& operator=(this CmdBuffer&, CmdBuffer const&) = delete;
+
+private:
+  Context*        context_;
+  VkCommandBuffer cmd_buf_ = VK_NULL_HANDLE;
+};
+
+} // namespace vulkan_renderer

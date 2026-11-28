@@ -192,6 +192,7 @@ void Context::create_device(this Context& self) noexcept {
   for (auto const& properties : extension_properties) {
     if (strcmp(properties.extensionName, "VK_KHR_portability_subset") == 0) {
       extensions.push("VK_KHR_portability_subset");
+      break;
     }
   }
 
@@ -219,6 +220,7 @@ void Context::create_device(this Context& self) noexcept {
 void Context::create_cmd_pool(this Context& self) noexcept {
   VkCommandPoolCreateInfo info = {
       .sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+      .flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
       .queueFamilyIndex = self.device_info_.queue_family_index,
   };
   assert_eq(vkCreateCommandPool(self.device_, &info,
