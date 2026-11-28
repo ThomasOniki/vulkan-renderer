@@ -46,9 +46,7 @@ if(NOT WIN32)
 
   get_filename_component(LIBVULKAN_DIR "${LIBVULKAN_PATH}" DIRECTORY)
 
-  set_target_properties(
-    vulkan-renderer PROPERTIES BUILD_RPATH "${LIBVULKAN_DIR}"
-                               INSTALL_RPATH "${LIBVULKAN_DIR}")
+  target_link_options(vulkan-renderer PUBLIC "-Wl,-rpath,${LIBVULKAN_DIR}")
 endif()
 
 set_target_properties(vulkan-renderer PROPERTIES COMPILE_WARNING_AS_ERROR
