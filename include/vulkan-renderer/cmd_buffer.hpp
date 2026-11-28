@@ -24,8 +24,8 @@ public:
   void begin(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;
   void end(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;
 
-  void submit(this CmdBuffer& self,
-              SubmitInfo      submit_info) noexcept VULKAN_RENDERER_API;
+  void submit(this CmdBuffer const& self,
+              SubmitInfo            submit_info) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto handle(this CmdBuffer const& self) noexcept {
     return self.cmd_buf_;
