@@ -45,6 +45,19 @@ else()
   set(VULKAN_RENDERER_VULKAN_LIBRARY_NAME libvulkan.so.1)
 endif()
 
+if(NOT WIN32)
+  find_library(VULKAN_RENDERER_VULKAN_LIBRARY_PATH
+               "${VULKAN_RENDERER_VULKAN_LIBRARY_NAME}" REQUIRED)
+
+  get_filename_component(VULKAN_RENDERER_VULKAN_LIBRARY_DIR
+                         "${VULKAN_RENDERER_VULKAN_LIBRARY_PATH}" DIRECTORY)
+
+  set_target_properties(
+    vulkan-renderer
+    PROPERTIES BUILD_RPATH "${VULKAN_RENDERER_VULKAN_LIBRARY_DIR}"
+               INSTALL_RPATH "${VULKAN_RENDERER_VULKAN_LIBRARY_DIR}")
+endif()
+
 target_compile_definitions(
   vulkan-renderer
   PRIVATE
