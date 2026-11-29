@@ -8,8 +8,6 @@ namespace vulkan_renderer {
 
 // Non owning
 struct RenderTarget {
-  VkImage                       image;
-  VkImageView                   image_view;
   VkFramebuffer                 framebuffer;
   VkRenderPass                  render_pass;
   VkSwapchainKHR                swapchain;

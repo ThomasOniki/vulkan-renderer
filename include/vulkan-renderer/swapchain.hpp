@@ -51,8 +51,6 @@ public:
   [[nodiscard]] auto
   current_render_target(this Swapchain const& self) noexcept {
     return RenderTarget{
-        .image       = self.images_[self.image_index_],
-        .image_view  = self.image_views_[self.image_index_],
         .framebuffer = self.framebuffers_[self.image_index_],
         .render_pass = self.render_pass_,
         .swapchain   = self.swapchain_,
