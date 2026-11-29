@@ -64,13 +64,10 @@ private:
   Context* context_;
   Window*  window_;
 
-  VkSurfaceKHR                  surface_;
-  VkFormat                      format_          = VK_FORMAT_UNDEFINED;
-  VkPresentModeKHR              present_mode_    = VK_PRESENT_MODE_FIFO_KHR;
-  yacsl::u32                    min_image_count_ = 0;
-  VkSurfaceTransformFlagBitsKHR current_transform_ =
-      VK_SURFACE_TRANSFORM_FLAG_BITS_MAX_ENUM_KHR;
-  VkRenderPass render_pass_ = VK_NULL_HANDLE;
+  VkSurfaceKHR     surface_;
+  VkFormat         format_       = VK_FORMAT_UNDEFINED;
+  VkPresentModeKHR present_mode_ = VK_PRESENT_MODE_FIFO_KHR;
+  VkRenderPass     render_pass_  = VK_NULL_HANDLE;
 
   yacsl::math::Vec2<yacsl::u32> fb_size_;
 

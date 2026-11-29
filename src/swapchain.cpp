@@ -103,10 +103,14 @@ void Swapchain::create_render_pass(this Swapchain& self) noexcept {
 }
 
 void Swapchain::create_swapchain(this Swapchain& self) noexcept {
+  VkSurfaceCapabilitiesKHR capabilities;
+  self.context_->vk().GetPhysicalDeviceSurfaceCapabilitiesKHR(
+      self.context_->physical_device(), self.surface_, &capabilities);
+
   VkSwapchainCreateInfoKHR info = {
       .sType         = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
       .surface       = self.surface_,
-      .minImageCount = self.min_image_count_,
+      .minImageCount = capabilities.minImageCount,
       .imageFormat   = self.format_,
       .imageExtent =
           {
@@ -115,7 +119,7 @@ void Swapchain::create_swapchain(this Swapchain& self) noexcept {
           },
       .imageArrayLayers = 1,
       .imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-      .preTransform     = self.current_transform_,
+      .preTransform     = capabilities.currentTransform,
       .compositeAlpha   = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
       .presentMode      = self.present_mode_,
   };
@@ -194,6 +198,9 @@ static VkFence create_fence(Context& context) noexcept {
 }
 
 void Swapchain::init(this Swapchain& self) noexcept {
+  self.pick_format();
+  self.pick_present_mode();
+  self.create_render_pass();
   self.create_swapchain();
 
   u32 image_count = 0;
@@ -238,22 +245,16 @@ void Swapchain::deinit(this Swapchain& self) noexcept {
   self.context_->vk().DestroySwapchainKHR(
       self.context_->device(), self.swapchain_,
       &self.context_->vk_cpu_alloc_callbacks());
+
+  self.context_->vk().DestroyRenderPass(
+      self.context_->device(), self.render_pass_,
+      &self.context_->vk_cpu_alloc_callbacks());
 }
 
 Swapchain::Swapchain(Context& context, Window& window) noexcept
     : context_(&context), window_(&window),
       surface_(window.create_surface(context)),
       fb_size_(window.framebuffer_size()) {
-  VkSurfaceCapabilitiesKHR capabilities;
-  assert_eq(context_->vk().GetPhysicalDeviceSurfaceCapabilitiesKHR(
-                context_->physical_device(), surface_, &capabilities),
-            VK_SUCCESS);
-  min_image_count_   = capabilities.minImageCount;
-  current_transform_ = capabilities.currentTransform;
-
-  pick_format();
-  pick_present_mode();
-  create_render_pass();
 
   for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i) {
     image_acquired_semaphores_[i] = create_semaphore(context);
@@ -274,8 +275,6 @@ Swapchain::~Swapchain() noexcept {
                                     &context_->vk_cpu_alloc_callbacks());
   }
 
-  context_->vk().DestroyRenderPass(context_->device(), render_pass_,
-                                   &context_->vk_cpu_alloc_callbacks());
   context_->vk().DestroySurfaceKHR(context_->instance(), surface_,
                                    &context_->vk_cpu_alloc_callbacks());
 }
