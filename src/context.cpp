@@ -236,6 +236,16 @@ void Context::create_cmd_pool(this Context& self) noexcept {
             VK_SUCCESS);
 }
 
+void Context::create_pipeline_cache(this Context& self) noexcept {
+  VkPipelineCacheCreateInfo info = {
+      .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
+  };
+  assert_eq(self.vk_.CreatePipelineCache(self.device_, &info,
+                                         &self.vk_cpu_alloc_callbacks_,
+                                         &self.pipeline_cache_),
+            VK_SUCCESS);
+}
+
 Context::Context() noexcept
     : vk_cpu_alloc_callbacks_{
           .pUserData             = this,
@@ -255,9 +265,11 @@ Context::Context() noexcept
   load_device_functions();
   vk_.GetDeviceQueue(device_, device_info_.queue_family_index, 0, &queue_);
   create_cmd_pool();
+  create_pipeline_cache();
 }
 
 Context::~Context() noexcept {
+  vk_.DestroyPipelineCache(device_, pipeline_cache_, &vk_cpu_alloc_callbacks_);
   vk_.DestroyCommandPool(device_, cmd_pool_, &vk_cpu_alloc_callbacks_);
   vk_.DestroyDevice(device_, &vk_cpu_alloc_callbacks_);
   vk_.DestroyInstance(instance_, &vk_cpu_alloc_callbacks_);
@@ -378,6 +390,10 @@ void Context::load_device_functions(this Context& self) noexcept {
   load(table.QueuePresentKHR,                          "vkQueuePresentKHR");
   load(table.GetSwapchainImagesKHR,                    "vkGetSwapchainImagesKHR");
   load(table.QueueWaitIdle,                            "vkQueueWaitIdle");
+  load(table.CreatePipelineCache,                      "vkCreatePipelineCache");
+  load(table.DestroyPipelineCache,                     "vkDestroyPipelineCache");
+  load(table.CreateGraphicsPipelines,                  "vkCreateGraphicsPipelines");
+  load(table.DestroyPipeline,                          "vkDestroyPipeline");
   // clang-format on
 }
 

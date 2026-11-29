@@ -43,6 +43,9 @@ public:
   [[nodiscard]] auto cmd_pool(this Context const& self) noexcept {
     return self.cmd_pool_;
   }
+  [[nodiscard]] auto pipeline_cache(this Context const& self) noexcept {
+    return self.pipeline_cache_;
+  }
 
   [[nodiscard]] auto const& vk(this Context const& self) noexcept {
     return self.vk_;
@@ -116,6 +119,10 @@ public:
     PFN_vkQueuePresentKHR                          QueuePresentKHR;
     PFN_vkGetSwapchainImagesKHR                    GetSwapchainImagesKHR;
     PFN_vkQueueWaitIdle                            QueueWaitIdle;
+		PFN_vkCreatePipelineCache                      CreatePipelineCache;
+		PFN_vkDestroyPipelineCache                     DestroyPipelineCache;
+		PFN_vkCreateGraphicsPipelines                  CreateGraphicsPipelines;
+		PFN_vkDestroyPipeline                          DestroyPipeline;
   };
   // clang-format on
 
@@ -133,7 +140,8 @@ private:
   VkQueue               queue_                  = VK_NULL_HANDLE;
   DeviceInfo            device_info_;
 
-  VkCommandPool cmd_pool_ = VK_NULL_HANDLE;
+  VkCommandPool   cmd_pool_       = VK_NULL_HANDLE;
+  VkPipelineCache pipeline_cache_ = VK_NULL_HANDLE;
 
   void*       vulkan_lib_ = nullptr;
   VulkanTable vk_         = {};
@@ -145,6 +153,7 @@ private:
   void find_memory_type_indices(this Context& self) noexcept;
   void create_device(this Context& self) noexcept;
   void create_cmd_pool(this Context& self) noexcept;
+  void create_pipeline_cache(this Context& self) noexcept;
 
   void load_global_functions(this Context& self) noexcept;
   void load_instance_functions(this Context& self) noexcept;
