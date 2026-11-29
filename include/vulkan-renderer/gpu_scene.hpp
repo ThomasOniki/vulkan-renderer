@@ -2,47 +2,37 @@
 
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "yacsl/containers/vector.hpp"
-#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
-namespace detail {} // namespace detail
+class Renderer;
 
 class GPUScene {
 public:
-  struct Buffers {
-    GPUBuffer vertex;
-    GPUBuffer index;
-    GPUBuffer indirect;
-  };
-  GPUScene(Buffers&& buffers) noexcept
-      : buffers_(yacsl::memory::move(buffers)) {}
+  friend class Renderer;
 
-  ~GPUScene() noexcept                 = default;
+  GPUScene() noexcept  = default;
+  ~GPUScene() noexcept = default;
+
+  GPUScene(GPUScene&&)            = default;
+  GPUScene& operator=(GPUScene&&) = default;
+
   GPUScene(GPUScene const&)            = delete;
-  GPUScene(GPUScene&&)                 = delete;
   GPUScene& operator=(GPUScene const&) = delete;
-  GPUScene& operator=(GPUScene&&)      = delete;
 
-  [[nodiscard]] auto const& buffers(this GPUScene const& self) noexcept {
-    return self.buffers_;
-  }
-  [[nodiscard]] auto draw_calls(this GPUScene const& self) noexcept {
-    return self.draw_calls_.slice();
-  }
-
+private:
   struct DrawCall {
     VkPipeline pipeline;
     yacsl::u64 offset;
     yacsl::u32 indirect_draw_count;
   };
 
-private:
   yacsl::containers::Vector<DrawCall, 16> draw_calls_;
-
-  Buffers buffers_;
+  GPUBuffer                               index_buffer_;
+  GPUBuffer                               vertex_buffer_;
+  GPUBuffer                               indirect_buffer_;
 };
 
 } // namespace vulkan_renderer

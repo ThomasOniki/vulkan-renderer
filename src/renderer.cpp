@@ -9,17 +9,15 @@ using yacsl::u8, yacsl::u64, yacsl::usize;
 
 GPUScene Renderer::load_scene(this Renderer const& self,
                               SceneData const&     data) noexcept {
-  return {
-      GPUScene::Buffers{
-          .vertex = GPUBuffer(*self.context_, data.vertices(),
-                              VK_BUFFER_USAGE_VERTEX_BUFFER_BIT),
-          .index  = GPUBuffer(*self.context_, data.indices(),
-                              VK_BUFFER_USAGE_INDEX_BUFFER_BIT),
-          .indirect =
-              GPUBuffer(*self.context_, data.indirect_commands().bytes(),
-                        VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT),
-      },
-  };
+  GPUScene scene;
+  scene.vertex_buffer_ = GPUBuffer(*self.context_, data.vertices(),
+                                   VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+  scene.index_buffer_  = GPUBuffer(*self.context_, data.indices(),
+                                   VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+  scene.indirect_buffer_ =
+      GPUBuffer(*self.context_, data.indirect_commands().bytes(),
+                VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
+  return scene;
 }
 
 } // namespace vulkan_renderer
