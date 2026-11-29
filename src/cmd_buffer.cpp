@@ -43,6 +43,13 @@ void CmdBuffer::end(this CmdBuffer& self) noexcept {
   assert_eq(self.context_->vk().EndCommandBuffer(self.cmd_buf_), VK_SUCCESS);
 }
 
+void CmdBuffer::copy_buffers(this CmdBuffer& self, GPUBuffer const& src,
+                             GPUBuffer const&               dst,
+                             Slice<VkBufferCopy const, u32> regions) noexcept {
+  self.context_->vk().CmdCopyBuffer(self.cmd_buf_, src.handle(), dst.handle(),
+                                    regions.len(), regions.data());
+}
+
 void CmdBuffer::submit(this CmdBuffer const& self,
                        SubmitInfo            submit_info) noexcept {
   Vector<VkSemaphore> wait_semaphores;

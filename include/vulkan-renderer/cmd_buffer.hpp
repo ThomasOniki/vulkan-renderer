@@ -2,6 +2,7 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/context.hpp"
+#include "vulkan-renderer/gpu_buffer.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -27,6 +28,10 @@ public:
 
   void begin(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;
   void end(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;
+
+  void copy_buffers(
+      this CmdBuffer& self, GPUBuffer const& src, GPUBuffer const& dst,
+      yacsl::ranges::Slice<VkBufferCopy const, yacsl::u32> regions) noexcept;
 
   void submit(this CmdBuffer const& self,
               SubmitInfo            submit_info) noexcept VULKAN_RENDERER_API;

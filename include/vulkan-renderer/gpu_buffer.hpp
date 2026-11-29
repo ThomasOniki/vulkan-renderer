@@ -2,7 +2,6 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/context.hpp"
-#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -16,48 +15,51 @@ public:
     Optimal,
   };
 
-  static GPUBuffer create(Context& context, yacsl::usize size,
-                          VkBufferUsageFlags usage,
-                          MemoryType memory_type) noexcept VULKAN_RENDERER_API;
+  // VK_BUFFER_USAGE_TRANSFER_SRC_BIT will be added automatically when
+  // memory_type == MemoryType::Optimal
+  explicit GPUBuffer(Context& context, yacsl::u64 size,
+                     VkBufferUsageFlags usage,
+                     MemoryType memory_type) noexcept VULKAN_RENDERER_API;
 
-  // Uses a staging buffer.
-  static GPUBuffer
-  create_filled(Context&                                            context,
-                yacsl::ranges::Slice<yacsl::u8 const, yacsl::usize> data,
-                VkBufferUsageFlags usage) noexcept VULKAN_RENDERER_API;
+  explicit GPUBuffer(
+      Context& context, yacsl::ranges::Slice<yacsl::u8 const, yacsl::u64> data,
+      VkBufferUsageFlags usage,
+      MemoryType memory_type = MemoryType::Optimal) noexcept VULKAN_RENDERER_API
+      : GPUBuffer(context, data.len(), usage, memory_type) {
+    write(data);
+  }
 
   ~GPUBuffer() noexcept VULKAN_RENDERER_API;
 
-  GPUBuffer(GPUBuffer const&) = delete;
   GPUBuffer(GPUBuffer&& other) noexcept
       : context_(other.context_), buffer_(other.buffer_),
-        memory_(other.memory_) {
+        memory_(other.memory_), size_(other.size_),
+        memory_type_(other.memory_type_) {
     other.context_ = nullptr;
   }
+
+  GPUBuffer(GPUBuffer const&)                             = delete;
   GPUBuffer& operator=(this GPUBuffer&, GPUBuffer const&) = delete;
   GPUBuffer& operator=(this GPUBuffer&, GPUBuffer&&)      = delete;
 
-  void map(this GPUBuffer&                           self,
-           yacsl::ranges::IntegerRange<yacsl::usize> range) noexcept
-      VULKAN_RENDERER_API;
-  void unmap(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;
+  // May use a staging buffer if memory_type_ is Optimal.
+  void write(this GPUBuffer&                                   self,
+             yacsl::ranges::Slice<yacsl::u8 const, yacsl::u64> data,
+             yacsl::u64 offset = 0) noexcept VULKAN_RENDERER_API;
 
-  void write_to_mapped(this GPUBuffer const&                               self,
-                       yacsl::ranges::Slice<yacsl::u8 const, yacsl::usize> data,
-                       yacsl::usize offset = 0) noexcept VULKAN_RENDERER_API;
-
-  void flush_mapped(this GPUBuffer const&                     self,
-                    yacsl::ranges::IntegerRange<yacsl::usize> range) noexcept
-      VULKAN_RENDERER_API;
-
-private:
-  GPUBuffer(Context& context) noexcept : context_(&context) {}
+  [[nodiscard]] auto size(this GPUBuffer const& self) noexcept {
+    return self.size_;
+  }
+  [[nodiscard]] auto handle(this GPUBuffer const& self) noexcept {
+    return self.buffer_;
+  }
 
 private:
-  Context*       context_ = nullptr;
-  VkBuffer       buffer_  = VK_NULL_HANDLE;
-  VkDeviceMemory memory_  = VK_NULL_HANDLE;
-  void*          mapped_  = nullptr;
+  Context*       context_;
+  VkBuffer       buffer_ = VK_NULL_HANDLE;
+  VkDeviceMemory memory_ = VK_NULL_HANDLE;
+  yacsl::u64     size_;
+  MemoryType     memory_type_;
 };
 
 } // namespace vulkan_renderer
