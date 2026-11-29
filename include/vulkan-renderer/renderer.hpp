@@ -3,7 +3,7 @@
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/scene_data.hpp"
+#include "vulkan-renderer/scene_desc.hpp"
 
 namespace vulkan_renderer {
 
@@ -18,7 +18,7 @@ public:
   Renderer& operator=(this Renderer& self, Renderer&&)      = delete;
 
   GPUScene load_scene(this Renderer const& self,
-                      SceneData const&     data) noexcept VULKAN_RENDERER_API;
+                      SceneDesc const&     desc) noexcept VULKAN_RENDERER_API;
 
 private:
   Context* context_;

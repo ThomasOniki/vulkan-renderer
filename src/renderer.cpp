@@ -6,17 +6,73 @@
 namespace vulkan_renderer {
 
 using yacsl::u8, yacsl::u64, yacsl::usize;
+using yacsl::containers::HashMap, yacsl::containers::Vector;
+
+namespace {
+struct Hash {
+  constexpr usize operator()(this Hash const& /*self*/,
+                             GraphicsPipelineDesc const& pipeline) noexcept {
+    return static_cast<usize>(pipeline.index_type) * 1234 ^
+           pipeline.vertex_desc.stride;
+  }
+};
+} // namespace
 
 GPUScene Renderer::load_scene(this Renderer const& self,
-                              SceneData const&     data) noexcept {
+                              SceneDesc const&     desc) noexcept {
+  Vector<yacsl::u8>                    vertices;
+  Vector<yacsl::u8>                    indices;
+  Vector<VkDrawIndexedIndirectCommand> indirect_commands;
+  Vector<GPUScene::DrawCall>           draw_calls_;
+
+  auto index_map = HashMap<GraphicsPipelineDesc, Vector<usize>, 8,
+                           yacsl::memory::MainArenaAllocator, Hash>(8);
+
+  for (usize const obj_index : desc.objects.indices()) {
+    auto inserted = index_map.try_insert(desc.objects[obj_index].pipeline_desc,
+                                         1ZU, obj_index);
+    if (inserted.is_error()) {
+      inserted.error_unchecked().push(obj_index);
+    }
+  }
+
+  for (auto const& [pipeline_desc, mapped_indices] : index_map) {
+    draw_calls_.push(GPUScene::DrawCall{
+        .index_type = pipeline_desc.index_type == IndexType::U16
+                          ? VK_INDEX_TYPE_UINT16
+                          : VK_INDEX_TYPE_UINT32,
+        .indirect_buffer_offset =
+            indirect_commands.len() * sizeof(VkDrawIndexedIndirectCommand),
+        .indirect_draw_count = static_cast<yacsl::u32>(mapped_indices.len()),
+    });
+    for (auto const index : mapped_indices) {
+      yacsl::u32 stride = desc.objects[index].pipeline_desc.vertex_desc.stride;
+      vertices.resize((vertices.len() + stride - 1) -
+                      (vertices.len() + stride - 1) % stride);
+
+      auto index_size =
+          static_cast<yacsl::u32>(desc.objects[index].pipeline_desc.index_type);
+      indirect_commands.push(VkDrawIndexedIndirectCommand{
+          .indexCount = static_cast<yacsl::u32>(
+              desc.objects[index].indices.len() / index_size),
+          .instanceCount = 1,
+          .firstIndex    = static_cast<yacsl::u32>(indices.len() / index_size),
+          .vertexOffset  = static_cast<yacsl::i32>(vertices.len() / stride),
+          .firstInstance = 0,
+      });
+
+      vertices.push_range(desc.objects[index].vertices);
+      indices.push_range(desc.objects[index].indices);
+    }
+  }
+
   GPUScene scene;
-  scene.vertex_buffer_ = GPUBuffer(*self.context_, data.vertices(),
-                                   VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-  scene.index_buffer_  = GPUBuffer(*self.context_, data.indices(),
-                                   VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
-  scene.indirect_buffer_ =
-      GPUBuffer(*self.context_, data.indirect_commands().bytes(),
-                VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
+  scene.vertex_buffer_   = GPUBuffer(*self.context_, vertices.bytes(),
+                                     VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+  scene.index_buffer_    = GPUBuffer(*self.context_, indices.bytes(),
+                                     VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+  scene.indirect_buffer_ = GPUBuffer(*self.context_, indirect_commands.bytes(),
+                                     VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
   return scene;
 }
 

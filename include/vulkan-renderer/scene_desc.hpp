@@ -9,8 +9,8 @@ namespace vulkan_renderer {
 struct ObjectDesc {
   GraphicsPipelineDesc pipeline_desc;
 
-  yacsl::ranges::Slice<yacsl::u8> vertices = {nullptr, 0ZU};
-  yacsl::ranges::Slice<yacsl::u8> indices  = {nullptr, 0ZU};
+  yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
+  yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
 
   constexpr bool operator==(this ObjectDesc const&,
                             ObjectDesc const&) noexcept = default;

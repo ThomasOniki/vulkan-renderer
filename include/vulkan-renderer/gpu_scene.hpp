@@ -24,9 +24,9 @@ public:
 
 private:
   struct DrawCall {
-    VkPipeline pipeline;
-    yacsl::u64 offset;
-    yacsl::u32 indirect_draw_count;
+    VkIndexType index_type;
+    yacsl::u64  indirect_buffer_offset;
+    yacsl::u32  indirect_draw_count;
   };
 
   yacsl::containers::Vector<DrawCall, 16> draw_calls_;
