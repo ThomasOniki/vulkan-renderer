@@ -41,7 +41,7 @@ public:
   }
 
   [[nodiscard]] auto image_count(this Swapchain const& self) noexcept {
-    return self.images_.len();
+    return self.image_views_.len();
   }
 
   [[nodiscard]] auto current_image_index(this Swapchain const& self) noexcept {
@@ -75,7 +75,6 @@ private:
   yacsl::math::Vec2<yacsl::u32> fb_size_;
 
   VkSwapchainKHR                              swapchain_ = VK_NULL_HANDLE;
-  yacsl::containers::Vector<VkImage, 4>       images_;
   yacsl::containers::Vector<VkImageView, 4>   image_views_;
   yacsl::containers::Vector<VkFramebuffer, 4> framebuffers_;
   yacsl::containers::Vector<VkSemaphore, 4>   render_finished_semaphores_;

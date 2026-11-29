@@ -201,18 +201,19 @@ void Swapchain::init(this Swapchain& self) noexcept {
                                                       self.swapchain_,
                                                       &image_count, nullptr),
             VK_SUCCESS);
-  self.images_.resize(image_count);
-  self.image_views_.resize(image_count);
-  self.framebuffers_.resize(image_count);
-  self.render_finished_semaphores_.resize(image_count);
+  auto images = Vector<VkImage, 4>(image_count);
 
   assert_eq(self.context_->vk().GetSwapchainImagesKHR(
                 self.context_->device(), self.swapchain_, &image_count,
-                self.images_.data()),
+                images.data()),
             VK_SUCCESS);
+
+  self.image_views_.resize(image_count);
+  self.framebuffers_.resize(image_count);
+  self.render_finished_semaphores_.resize(image_count);
   for (u32 i = 0; i < image_count; ++i) {
     self.image_views_[i] =
-        create_image_view(*self.context_, self.images_[i], self.format_);
+        create_image_view(*self.context_, images[i], self.format_);
     self.framebuffers_[i] = create_framebuffer(
         *self.context_, self.render_pass_, self.image_views_[i], self.fb_size_);
     self.render_finished_semaphores_[i] = create_semaphore(*self.context_);
@@ -222,7 +223,7 @@ void Swapchain::init(this Swapchain& self) noexcept {
 void Swapchain::deinit(this Swapchain& self) noexcept {
   self.context_->vk().QueueWaitIdle(self.context_->queue());
 
-  for (yacsl::u32 i = 0; i < self.images_.len(); ++i) {
+  for (yacsl::u32 i = 0; i < self.image_count(); ++i) {
     self.context_->vk().DestroySemaphore(
         self.context_->device(), self.render_finished_semaphores_[i],
         &self.context_->vk_cpu_alloc_callbacks());
