@@ -2,9 +2,12 @@
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 using yacsl::debug::assert_eq, yacsl::containers::Vector;
+using yacsl::ranges::Slice, yacsl::u32, yacsl::u64;
 
 namespace vulkan_renderer {
 
@@ -53,14 +56,15 @@ void CmdBuffer::submit(this CmdBuffer const& self,
   }
 
   VkSubmitInfo info = {
-      .sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-      .waitSemaphoreCount   = submit_info.wait_infoes.len(),
-      .pWaitSemaphores      = wait_semaphores.data(),
-      .pWaitDstStageMask    = wait_stages.data(),
-      .commandBufferCount   = 1,
-      .pCommandBuffers      = &self.cmd_buf_,
-      .signalSemaphoreCount = 1,
-      .pSignalSemaphores    = &submit_info.signal_semaphore,
+      .sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+      .waitSemaphoreCount = submit_info.wait_infoes.len(),
+      .pWaitSemaphores    = wait_semaphores.data(),
+      .pWaitDstStageMask  = wait_stages.data(),
+      .commandBufferCount = 1,
+      .pCommandBuffers    = &self.cmd_buf_,
+      .signalSemaphoreCount =
+          submit_info.signal_semaphore == VK_NULL_HANDLE ? u32{0} : u32{1},
+      .pSignalSemaphores = &submit_info.signal_semaphore,
   };
   assert_eq(self.context_->vk().QueueSubmit(self.context_->queue(), 1, &info,
                                             submit_info.signal_fence),

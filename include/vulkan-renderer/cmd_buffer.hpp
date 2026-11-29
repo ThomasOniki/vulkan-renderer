@@ -20,10 +20,9 @@ public:
   };
 
   struct SubmitInfo {
-    yacsl::ranges::Slice<const WaitInfo, yacsl::u32> wait_infoes;
-    VkSemaphore                                      signal_semaphore;
-
-    VkFence signal_fence;
+    yacsl::ranges::Slice<const WaitInfo, yacsl::u32> wait_infoes = {};
+    VkSemaphore signal_semaphore = VK_NULL_HANDLE;
+    VkFence     signal_fence     = VK_NULL_HANDLE;
   };
 
   void begin(this CmdBuffer& self) noexcept VULKAN_RENDERER_API;
