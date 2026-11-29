@@ -8,7 +8,6 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/matrix.hpp"
-#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -64,14 +63,20 @@ public:
   static constexpr yacsl::usize FRAMES_IN_FLIGHT = 2;
 
 private:
-  Context*       context_;
-  VkSurfaceKHR   surface_;
-  VkFormat       format_;
-  VkSwapchainKHR swapchain_   = VK_NULL_HANDLE;
-  VkRenderPass   render_pass_ = VK_NULL_HANDLE;
+  Context* context_;
+  Window*  window_;
+
+  VkSurfaceKHR                  surface_;
+  VkFormat                      format_          = VK_FORMAT_UNDEFINED;
+  VkPresentModeKHR              present_mode_    = VK_PRESENT_MODE_FIFO_KHR;
+  yacsl::u32                    min_image_count_ = 0;
+  VkSurfaceTransformFlagBitsKHR current_transform_ =
+      VK_SURFACE_TRANSFORM_FLAG_BITS_MAX_ENUM_KHR;
+  VkRenderPass render_pass_ = VK_NULL_HANDLE;
 
   yacsl::math::Vec2<yacsl::u32> fb_size_;
 
+  VkSwapchainKHR                              swapchain_ = VK_NULL_HANDLE;
   yacsl::containers::Vector<VkImage, 4>       images_;
   yacsl::containers::Vector<VkImageView, 4>   image_views_;
   yacsl::containers::Vector<VkFramebuffer, 4> framebuffers_;
@@ -85,7 +90,16 @@ private:
       render_finished_fences_ = {};
 
 private:
-  void acquire_image(this Swapchain& self) noexcept VULKAN_RENDERER_API;
+  void init(this Swapchain& self) noexcept;
+  void pick_format(this Swapchain& self) noexcept;
+  void pick_present_mode(this Swapchain& self) noexcept;
+  void create_render_pass(this Swapchain& self) noexcept;
+  void create_swapchain(this Swapchain& self) noexcept;
+  void create_image_views(this Swapchain& self) noexcept;
+  void create_framebuffers(this Swapchain& self) noexcept;
+  void acquire_image(this Swapchain& self) noexcept;
+
+  void deinit(this Swapchain& self) noexcept;
 };
 
 } // namespace vulkan_renderer

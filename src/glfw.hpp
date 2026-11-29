@@ -19,7 +19,6 @@ inline void glfw_retain() {
     yacsl::debug::assert_(glfwInit() == GLFW_TRUE,
                           "glfwInit returned GLFW_FALSE!");
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     glfwSetErrorCallback([](int code, char const* desc) {
       yacsl::debug::panic("[GLFW] {}: {}", code, desc);
     });
