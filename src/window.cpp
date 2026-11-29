@@ -24,6 +24,19 @@ Window::Window(Vec2<u32> size, char const* title) noexcept {
   int height = 0;
   glfwGetFramebufferSize(handle_, &width, &height);
   framebuffer_size_ = {static_cast<u32>(width), static_cast<u32>(height)};
+
+  glfwSetWindowUserPointer(handle_, this);
+
+  // NOLINTBEGIN(bugprone-easily-swappable-parameters)
+  glfwSetFramebufferSizeCallback(
+      handle_, [](GLFWwindow* window, int width, int height) noexcept {
+        auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+        self.framebuffer_size_ = {
+            static_cast<u32>(width),
+            static_cast<u32>(height),
+        };
+      });
+  // NOLINTEND(bugprone-easily-swappable-parameters)
 }
 
 Window::~Window() noexcept {
