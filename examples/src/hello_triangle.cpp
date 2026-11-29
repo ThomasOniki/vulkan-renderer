@@ -48,10 +48,13 @@ static auto create_scene_data() {
 
   auto objects = StackArray<ObjectDesc, 1, usize>({
       {
-          .vertex_desc = vertex_desc,
-          .index_type  = IndexType::U16,
-          .vertices    = vertices.bytes(),
-          .indices     = indices.bytes(),
+          .pipeline_desc =
+              {
+                  .vertex_desc = vertex_desc,
+                  .index_type  = IndexType::U16,
+              },
+          .vertices = vertices.bytes(),
+          .indices  = indices.bytes(),
       },
   });
 

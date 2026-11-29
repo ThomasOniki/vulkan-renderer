@@ -1,8 +1,8 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/graphics_pipeline_desc.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -27,17 +27,10 @@ public:
   }
 
 private:
-  struct PipelineDesc {
-    VertexDesc vertex_desc;
-    IndexType  index_type;
-
-    constexpr bool operator==(this PipelineDesc const&,
-                              PipelineDesc const&) noexcept = default;
-  };
   struct DrawCall {
-    PipelineDesc desc;
-    yacsl::u64   indirect_buffer_offset = 0;
-    yacsl::u32   indirect_draw_count    = 0;
+    GraphicsPipelineDesc pipeline_desc;
+    yacsl::u64           indirect_buffer_offset = 0;
+    yacsl::u32           indirect_draw_count    = 0;
   };
 
 private:
