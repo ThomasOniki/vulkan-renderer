@@ -280,13 +280,6 @@ Swapchain::~Swapchain() noexcept {
 }
 
 void Swapchain::acquire_image(this Swapchain& self) noexcept {
-  auto const fb_size = self.window_->framebuffer_size();
-  if (fb_size != self.fb_size_) {
-    self.deinit();
-    self.fb_size_ = fb_size;
-    self.init();
-  }
-
   self.frame_index_ = (self.frame_index_ + 1) % FRAMES_IN_FLIGHT;
 
   u64 const no_timeout = yacsl::meta::Limits<u64>::MAX;
@@ -306,7 +299,14 @@ void Swapchain::acquire_image(this Swapchain& self) noexcept {
   VkResult result = self.context_->vk().AcquireNextImageKHR(
       self.context_->device(), self.swapchain_, no_timeout, semaphore,
       VK_NULL_HANDLE, &self.image_index_);
-  assert_eq(result, VK_SUCCESS);
+
+  if (result == VK_ERROR_OUT_OF_DATE_KHR) {
+    self.deinit();
+    self.init();
+    self.acquire_image();
+  } else {
+    assert_eq(result, VK_SUCCESS);
+  }
 }
 
 void Swapchain::draw_frame(this Swapchain&  self,
@@ -332,9 +332,16 @@ void Swapchain::draw_frame(this Swapchain&  self,
       .pSwapchains     = &self.swapchain_,
       .pImageIndices   = &self.image_index_,
   };
-  assert_eq(self.context_->vk().QueuePresentKHR(self.context_->queue(),
-                                                &present_info),
-            VK_SUCCESS);
+  VkResult result = self.context_->vk().QueuePresentKHR(self.context_->queue(),
+                                                        &present_info);
+
+  auto fb_size = self.window_->framebuffer_size();
+  if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR ||
+      fb_size != self.fb_size_) {
+    self.deinit();
+    self.fb_size_ = fb_size;
+    self.init();
+  }
 
   self.acquire_image();
 }
