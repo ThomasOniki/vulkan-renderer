@@ -3,7 +3,6 @@
 #include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/object_desc.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/type_aliases.hpp"

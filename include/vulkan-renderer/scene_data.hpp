@@ -1,7 +1,6 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/object_desc.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/vector.hpp"

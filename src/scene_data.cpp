@@ -1,5 +1,4 @@
 #include "vulkan-renderer/scene_data.hpp"
-#include "vulkan-renderer/object_desc.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/vector.hpp"

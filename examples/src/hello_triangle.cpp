@@ -1,7 +1,6 @@
 #include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/object_desc.hpp"
 #include "vulkan-renderer/render_pass.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene_data.hpp"
