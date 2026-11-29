@@ -54,12 +54,12 @@ GPUBuffer::GPUBuffer(Context& context, u64 size, VkBufferUsageFlags usage,
       VK_SUCCESS);
 }
 
-GPUBuffer::~GPUBuffer() noexcept {
-  if (context_ != nullptr) {
-    context_->vk().FreeMemory(context_->device(), memory_,
-                              &context_->vk_cpu_alloc_callbacks());
-    context_->vk().DestroyBuffer(context_->device(), buffer_,
-                                 &context_->vk_cpu_alloc_callbacks());
+void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
+  if (self.context_ != nullptr) {
+    self.context_->vk().FreeMemory(self.context_->device(), self.memory_,
+                                   &self.context_->vk_cpu_alloc_callbacks());
+    self.context_->vk().DestroyBuffer(self.context_->device(), self.buffer_,
+                                      &self.context_->vk_cpu_alloc_callbacks());
   }
 }
 

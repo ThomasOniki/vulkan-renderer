@@ -29,7 +29,9 @@ public:
     write(data);
   }
 
-  ~GPUBuffer() noexcept VULKAN_RENDERER_API;
+  ~GPUBuffer() noexcept { deinit(); }
+
+  GPUBuffer() noexcept = default;
 
   GPUBuffer(GPUBuffer&& other) noexcept
       : context_(other.context_), buffer_(other.buffer_),
@@ -38,9 +40,19 @@ public:
     other.context_ = nullptr;
   }
 
+  GPUBuffer& operator=(this GPUBuffer& self, GPUBuffer&& other) noexcept {
+    self.deinit();
+    self.context_     = other.context_;
+    self.buffer_      = other.buffer_;
+    self.memory_      = other.memory_;
+    self.size_        = other.size_;
+    self.memory_type_ = other.memory_type_;
+    other.context_    = nullptr;
+    return self;
+  }
+
   GPUBuffer(GPUBuffer const&)                             = delete;
   GPUBuffer& operator=(this GPUBuffer&, GPUBuffer const&) = delete;
-  GPUBuffer& operator=(this GPUBuffer&, GPUBuffer&&)      = delete;
 
   // May use a staging buffer if memory_type_ is Optimal.
   void write(this GPUBuffer&                                   self,
@@ -55,11 +67,14 @@ public:
   }
 
 private:
-  Context*       context_;
-  VkBuffer       buffer_ = VK_NULL_HANDLE;
-  VkDeviceMemory memory_ = VK_NULL_HANDLE;
-  yacsl::u64     size_;
-  MemoryType     memory_type_;
+  Context*       context_     = nullptr;
+  VkBuffer       buffer_      = VK_NULL_HANDLE;
+  VkDeviceMemory memory_      = VK_NULL_HANDLE;
+  yacsl::u64     size_        = 0;
+  MemoryType     memory_type_ = MemoryType::Mappable;
+
+private:
+  void deinit(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;
 };
 
 } // namespace vulkan_renderer
