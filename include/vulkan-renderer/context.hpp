@@ -20,7 +20,100 @@ struct ContextInitializer {
                                 ContextInitializer&&)      = delete;
 };
 
-struct Context;
+struct Context {
+  struct DeviceInfo {
+    yacsl::u32 queue_family_index         = 0;
+    yacsl::u32 mappable_memory_type_index = VK_MAX_MEMORY_TYPES;
+    yacsl::u32 optimal_memory_type_index  = VK_MAX_MEMORY_TYPES;
+  };
+
+  // clang-format off
+  struct VulkanTable {
+    PFN_vkGetInstanceProcAddr                      GetInstanceProcAddr;
+    PFN_vkEnumerateInstanceExtensionProperties     EnumerateInstanceExtensionProperties;
+    PFN_vkCreateInstance                           CreateInstance;
+
+    PFN_vkDestroyInstance                          DestroyInstance;
+    PFN_vkEnumeratePhysicalDevices                 EnumeratePhysicalDevices;
+    PFN_vkGetPhysicalDeviceQueueFamilyProperties   GetPhysicalDeviceQueueFamilyProperties;
+    PFN_vkGetPhysicalDeviceMemoryProperties        GetPhysicalDeviceMemoryProperties;
+    PFN_vkEnumerateDeviceExtensionProperties       EnumerateDeviceExtensionProperties;
+    PFN_vkGetPhysicalDeviceSurfaceFormatsKHR       GetPhysicalDeviceSurfaceFormatsKHR;
+    PFN_vkGetPhysicalDeviceSurfacePresentModesKHR  GetPhysicalDeviceSurfacePresentModesKHR;
+    PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR  GetPhysicalDeviceSurfaceCapabilitiesKHR;
+    PFN_vkCreateDevice                             CreateDevice;
+    PFN_vkDestroySurfaceKHR                        DestroySurfaceKHR;
+
+    PFN_vkGetDeviceProcAddr                        GetDeviceProcAddr;
+    PFN_vkDestroyDevice                            DestroyDevice;
+    PFN_vkGetDeviceQueue                           GetDeviceQueue;
+    PFN_vkCreateCommandPool                        CreateCommandPool;
+    PFN_vkDestroyCommandPool                       DestroyCommandPool;
+    PFN_vkAllocateCommandBuffers                   AllocateCommandBuffers;
+    PFN_vkFreeCommandBuffers                       FreeCommandBuffers;
+    PFN_vkBeginCommandBuffer                       BeginCommandBuffer;
+    PFN_vkEndCommandBuffer                         EndCommandBuffer;
+    PFN_vkCmdCopyBuffer                            CmdCopyBuffer;
+    PFN_vkCmdBeginRenderPass                       CmdBeginRenderPass;
+    PFN_vkCmdEndRenderPass                         CmdEndRenderPass;
+    PFN_vkCmdBindPipeline                          CmdBindPipeline;
+    PFN_vkCmdBindIndexBuffer                       CmdBindIndexBuffer;
+    PFN_vkCmdBindVertexBuffers                     CmdBindVertexBuffers;
+    PFN_vkCmdDrawIndexedIndirect                   CmdDrawIndexedIndirect;
+    PFN_vkQueueSubmit                              QueueSubmit;
+    PFN_vkCreateBuffer                             CreateBuffer;
+    PFN_vkDestroyBuffer                            DestroyBuffer;
+    PFN_vkGetBufferMemoryRequirements              GetBufferMemoryRequirements;
+    PFN_vkAllocateMemory                           AllocateMemory;
+    PFN_vkFreeMemory                               FreeMemory;
+    PFN_vkBindBufferMemory                         BindBufferMemory;
+    PFN_vkMapMemory                                MapMemory;
+    PFN_vkUnmapMemory                              UnmapMemory;
+    PFN_vkFlushMappedMemoryRanges                  FlushMappedMemoryRanges;
+    PFN_vkCreateRenderPass                         CreateRenderPass;
+    PFN_vkDestroyRenderPass                        DestroyRenderPass;
+    PFN_vkCreateImageView                          CreateImageView;
+    PFN_vkDestroyImageView                         DestroyImageView;
+    PFN_vkCreateFramebuffer                        CreateFramebuffer;
+    PFN_vkDestroyFramebuffer                       DestroyFramebuffer;
+    PFN_vkCreateSemaphore                          CreateSemaphore;
+    PFN_vkDestroySemaphore                         DestroySemaphore;
+    PFN_vkCreateFence                              CreateFence;
+    PFN_vkDestroyFence                             DestroyFence;
+    PFN_vkWaitForFences                            WaitForFences;
+    PFN_vkResetFences                              ResetFences;
+    PFN_vkCreateSwapchainKHR                       CreateSwapchainKHR;
+    PFN_vkDestroySwapchainKHR                      DestroySwapchainKHR;
+    PFN_vkAcquireNextImageKHR                      AcquireNextImageKHR;
+    PFN_vkQueuePresentKHR                          QueuePresentKHR;
+    PFN_vkGetSwapchainImagesKHR                    GetSwapchainImagesKHR;
+    PFN_vkQueueWaitIdle                            QueueWaitIdle;
+		PFN_vkCreatePipelineCache                      CreatePipelineCache;
+		PFN_vkDestroyPipelineCache                     DestroyPipelineCache;
+		PFN_vkCreateGraphicsPipelines                  CreateGraphicsPipelines;
+		PFN_vkDestroyPipeline                          DestroyPipeline;
+  };
+  // clang-format on
+
+  using Allocations = yacsl::containers::HashMap<void*, yacsl::usize, 16>;
+
+  struct VulkanCPUAllocCallbacks;
+
+  yacsl::memory::Arena  vkcpu_arena;
+  Allocations           vkcpu_allocs           = Allocations(16);
+  VkAllocationCallbacks vk_cpu_alloc_callbacks = {};
+  VkInstance            instance_              = VK_NULL_HANDLE;
+  VkPhysicalDevice      physical_device        = VK_NULL_HANDLE;
+  VkDevice              device                 = VK_NULL_HANDLE;
+  VkQueue               queue                  = VK_NULL_HANDLE;
+  DeviceInfo            device_info;
+
+  VkCommandPool   cmd_pool_       = VK_NULL_HANDLE;
+  VkPipelineCache pipeline_cache_ = VK_NULL_HANDLE;
+
+  void*       vulkan_lib_ = nullptr;
+  VulkanTable vk          = {};
+};
 
 // This variable is set by ContextInitializer().
 // You need to set it to the main thread's value if you use multiple threads.

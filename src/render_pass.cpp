@@ -1,5 +1,5 @@
 #include "vulkan-renderer/render_pass.hpp"
-#include "context.hpp"
+#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -29,7 +29,7 @@ RenderPass::RenderPass(CmdBuffer& cmd_buf, RenderTarget const& target) noexcept
   };
 
   CONTEXT->vk.CmdBeginRenderPass(cmd_buf.handle(), &begin_info,
-                                   VK_SUBPASS_CONTENTS_INLINE);
+                                 VK_SUBPASS_CONTENTS_INLINE);
 } // namespace vulkan_renderer
 
 void RenderPass::end(this RenderPass& self) noexcept {
@@ -39,14 +39,14 @@ void RenderPass::end(this RenderPass& self) noexcept {
 void RenderPass::bind_pipeline(this RenderPass& self,
                                VkPipeline       pipeline) noexcept {
   CONTEXT->vk.CmdBindPipeline(self.cmd_buf_->handle(),
-                                VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+                              VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 }
 
 void RenderPass::bind_index_buffer(
     this RenderPass& self, GPUBuffer const& buffer,
     yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
   CONTEXT->vk.CmdBindIndexBuffer(self.cmd_buf_->handle(), buffer.handle(),
-                                   range.begin(), type);
+                                 range.begin(), type);
 }
 
 void RenderPass::bind_vertex_buffer(
@@ -55,7 +55,7 @@ void RenderPass::bind_vertex_buffer(
   StackArray<VkBuffer, 1>     handles = {buffer.handle()};
   StackArray<VkDeviceSize, 1> offsets = {range.begin()};
   CONTEXT->vk.CmdBindVertexBuffers(self.cmd_buf_->handle(), 0, handles.len(),
-                                     handles.data(), offsets.data());
+                                   handles.data(), offsets.data());
 } // namespace vulkan_renderer
 
 } // namespace vulkan_renderer

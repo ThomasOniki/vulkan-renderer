@@ -1,5 +1,5 @@
 #include "vulkan-renderer/cmd_buffer.hpp"
-#include "context.hpp"
+#include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -27,7 +27,7 @@ CmdBuffer::~CmdBuffer() noexcept {
   if (cmd_buf_ != VK_NULL_HANDLE) {
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
     CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool_, 1,
-                                     &cmd_buf_);
+                                   &cmd_buf_);
   }
 }
 
@@ -46,7 +46,7 @@ void CmdBuffer::copy_buffers(this CmdBuffer& self, GPUBuffer const& src,
                              GPUBuffer const&               dst,
                              Slice<VkBufferCopy const, u32> regions) noexcept {
   CONTEXT->vk.CmdCopyBuffer(self.cmd_buf_, src.handle(), dst.handle(),
-                              regions.len(), regions.data());
+                            regions.len(), regions.data());
 }
 
 void CmdBuffer::submit(this CmdBuffer const& self,
@@ -73,7 +73,7 @@ void CmdBuffer::submit(this CmdBuffer const& self,
       .pSignalSemaphores = &submit_info.signal_semaphore,
   };
   assert_eq(CONTEXT->vk.QueueSubmit(CONTEXT->queue, 1, &info,
-                                      submit_info.signal_fence),
+                                    submit_info.signal_fence),
             VK_SUCCESS);
 }
 

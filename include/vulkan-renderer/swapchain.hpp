@@ -15,8 +15,7 @@ namespace vulkan_renderer {
 
 class Swapchain {
 public:
-  explicit Swapchain(
-                     Window&  window) noexcept VULKAN_RENDERER_API;
+  explicit Swapchain(Window& window) noexcept VULKAN_RENDERER_API;
   ~Swapchain() noexcept VULKAN_RENDERER_API;
 
   Swapchain(Swapchain const&)                                  = delete;
@@ -61,7 +60,7 @@ public:
   static constexpr yacsl::usize FRAMES_IN_FLIGHT = 2;
 
 private:
-  Window*  window_;
+  Window* window_;
 
   VkSurfaceKHR     surface_;
   VkFormat         format_       = VK_FORMAT_UNDEFINED;

@@ -1,6 +1,6 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "context.hpp"
 #include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -19,9 +19,8 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
     usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
   }
 
-  yacsl::u32 const queue_family_index =
-      CONTEXT->device_info.queue_family_index;
-  VkBufferCreateInfo info = {
+  yacsl::u32 const queue_family_index = CONTEXT->device_info.queue_family_index;
+  VkBufferCreateInfo info             = {
       .sType                 = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
       .size                  = size,
       .usage                 = usage,
@@ -30,13 +29,13 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
       .pQueueFamilyIndices   = &queue_family_index,
   };
   assert_eq(CONTEXT->vk.CreateBuffer(CONTEXT->device, &info,
-                                       &CONTEXT->vk_cpu_alloc_callbacks,
-                                       &buffer_),
+                                     &CONTEXT->vk_cpu_alloc_callbacks,
+                                     &buffer_),
             VK_SUCCESS);
 
   VkMemoryRequirements requirements;
   CONTEXT->vk.GetBufferMemoryRequirements(CONTEXT->device, buffer_,
-                                            &requirements);
+                                          &requirements);
 
   VkMemoryAllocateInfo alloc_info = {
       .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
@@ -46,21 +45,20 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
                              : CONTEXT->device_info.optimal_memory_type_index,
   };
   assert_eq(CONTEXT->vk.AllocateMemory(CONTEXT->device, &alloc_info,
-                                         &CONTEXT->vk_cpu_alloc_callbacks,
-                                         &memory_),
+                                       &CONTEXT->vk_cpu_alloc_callbacks,
+                                       &memory_),
             VK_SUCCESS);
 
-  assert_eq(
-      CONTEXT->vk.BindBufferMemory(CONTEXT->device, buffer_, memory_, 0),
-      VK_SUCCESS);
+  assert_eq(CONTEXT->vk.BindBufferMemory(CONTEXT->device, buffer_, memory_, 0),
+            VK_SUCCESS);
 }
 
 void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   if (self.buffer_ != VK_NULL_HANDLE) {
     CONTEXT->vk.FreeMemory(CONTEXT->device, self.memory_,
-                             &CONTEXT->vk_cpu_alloc_callbacks);
+                           &CONTEXT->vk_cpu_alloc_callbacks);
     CONTEXT->vk.DestroyBuffer(CONTEXT->device, self.buffer_,
-                                &CONTEXT->vk_cpu_alloc_callbacks);
+                              &CONTEXT->vk_cpu_alloc_callbacks);
   }
 }
 
@@ -75,8 +73,8 @@ void GPUBuffer::write(this GPUBuffer&                                   self,
   }
 
   void* mem = nullptr;
-  assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, self.memory_, 0,
-                                    data.len(), 0, &mem),
+  assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, self.memory_, 0, data.len(),
+                                  0, &mem),
             VK_SUCCESS);
   memcpy(mem, data.data(), data.len());
 
