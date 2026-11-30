@@ -70,7 +70,7 @@ ContextInitializer::~ContextInitializer() noexcept {
                               &CONTEXT->vk_cpu_alloc_callbacks);
 
 #ifdef _WIN32
-  FreeLibrary(static_cast<HMODULE>(CONTEXT->vulkan_lib_));
+  FreeLibrary(static_cast<HMODULE>(CONTEXT->vulkan_lib));
 #else
   dlclose(CONTEXT->vulkan_lib);
 #endif
@@ -314,9 +314,9 @@ static void set_alloc_callbacks(Context* ctx) noexcept {
 }
 static void load_global_functions(Context* ctx) noexcept {
 #ifdef _WIN32
-  ctx->vulkan_lib_ = LoadLibraryA("vulkan-1.dll");
+  ctx->vulkan_lib = LoadLibraryA("vulkan-1.dll");
 #elifdef __APPLE__
-  ctx->vulkan_lib_ = dlopen("libvulkan.1.dylib", RTLD_LAZY | RTLD_LOCAL);
+  ctx->vulkan_lib = dlopen("libvulkan.1.dylib", RTLD_LAZY | RTLD_LOCAL);
 #else
   ctx->vulkan_lib = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_LOCAL);
 #endif
@@ -326,7 +326,7 @@ static void load_global_functions(Context* ctx) noexcept {
 #ifdef _WIN32
   ctx->vk.GetInstanceProcAddr =
       reinterpret_cast<PFN_vkGetInstanceProcAddr>(GetProcAddress(
-          static_cast<HMODULE>(ctx->vulkan_lib_), "vkGetInstanceProcAddr"));
+          static_cast<HMODULE>(ctx->vulkan_lib), "vkGetInstanceProcAddr"));
 #else
   ctx->vk.GetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
       dlsym(ctx->vulkan_lib, "vkGetInstanceProcAddr"));

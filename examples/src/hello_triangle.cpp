@@ -9,6 +9,7 @@
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
