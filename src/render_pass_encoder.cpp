@@ -1,4 +1,4 @@
-#include "vulkan-renderer/render_pass.hpp"
+#include "vulkan-renderer/render_pass_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_target.hpp"
@@ -9,7 +9,8 @@ using yacsl::containers::StackArray;
 
 namespace vulkan_renderer {
 
-RenderPass::RenderPass(CmdBuffer& cmd_buf, RenderTarget const& target) noexcept
+RenderPassEncoder::RenderPassEncoder(CmdBuffer&          cmd_buf,
+                                     RenderTarget const& target) noexcept
     : cmd_buf_(&cmd_buf) {
   VkClearValue clear_value = {
       .color = {.float32 = {1, 1, 1, 1}},
@@ -32,25 +33,25 @@ RenderPass::RenderPass(CmdBuffer& cmd_buf, RenderTarget const& target) noexcept
                                  VK_SUBPASS_CONTENTS_INLINE);
 } // namespace vulkan_renderer
 
-void RenderPass::end(this RenderPass& self) noexcept {
+void RenderPassEncoder::end(this RenderPassEncoder& self) noexcept {
   CONTEXT->vk.CmdEndRenderPass(self.cmd_buf_->handle());
 }
 
-void RenderPass::bind_pipeline(this RenderPass& self,
-                               VkPipeline       pipeline) noexcept {
+void RenderPassEncoder::bind_pipeline(this RenderPassEncoder& self,
+                                      VkPipeline pipeline) noexcept {
   CONTEXT->vk.CmdBindPipeline(self.cmd_buf_->handle(),
                               VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 }
 
-void RenderPass::bind_index_buffer(
-    this RenderPass& self, GPUBuffer const& buffer,
+void RenderPassEncoder::bind_index_buffer(
+    this RenderPassEncoder& self, GPUBuffer const& buffer,
     yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
   CONTEXT->vk.CmdBindIndexBuffer(self.cmd_buf_->handle(), buffer.handle(),
                                  range.begin(), type);
 }
 
-void RenderPass::bind_vertex_buffer(
-    this RenderPass& self, GPUBuffer const& buffer,
+void RenderPassEncoder::bind_vertex_buffer(
+    this RenderPassEncoder& self, GPUBuffer const& buffer,
     yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept {
   StackArray<VkBuffer, 1>     handles = {buffer.handle()};
   StackArray<VkDeviceSize, 1> offsets = {range.begin()};

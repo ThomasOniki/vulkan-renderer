@@ -1,7 +1,7 @@
 #include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/render_pass.hpp"
+#include "vulkan-renderer/render_pass_encoder.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 #include "vulkan-renderer/swapchain.hpp"
@@ -14,7 +14,7 @@
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using vulkan_renderer::CmdBuffer, vulkan_renderer::RenderPass;
+using vulkan_renderer::CmdBuffer;
 using vulkan_renderer::Renderer, vulkan_renderer::Window,
     vulkan_renderer::Swapchain;
 using vulkan_renderer::SceneDesc, vulkan_renderer::ObjectDesc,
@@ -80,7 +80,8 @@ int main() {
   while (!window.should_close()) {
     auto& cmd_buf = cmd_bufs[swapchain.current_image_index()];
     cmd_buf.begin();
-    auto render_pass = RenderPass(cmd_buf, swapchain.current_render_target());
+    auto render_pass = vulkan_renderer::RenderPassEncoder(
+        cmd_buf, swapchain.current_render_target());
     render_pass.end();
     cmd_buf.end();
 

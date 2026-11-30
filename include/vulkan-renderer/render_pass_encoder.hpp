@@ -10,20 +10,21 @@
 
 namespace vulkan_renderer {
 
-class RenderPass {
+class RenderPassEncoder {
 public:
-  explicit RenderPass(CmdBuffer&          cmd_buf,
-                      RenderTarget const& target) noexcept VULKAN_RENDERER_API;
-  void end(this RenderPass& self) noexcept VULKAN_RENDERER_API;
+  explicit RenderPassEncoder(CmdBuffer&          cmd_buf,
+                             RenderTarget const& target) noexcept
+      VULKAN_RENDERER_API;
+  void end(this RenderPassEncoder& self) noexcept VULKAN_RENDERER_API;
 
-  void bind_pipeline(this RenderPass& self,
-                     VkPipeline       pipeline) noexcept VULKAN_RENDERER_API;
+  void bind_pipeline(this RenderPassEncoder& self,
+                     VkPipeline pipeline) noexcept VULKAN_RENDERER_API;
 
-  void bind_index_buffer(this RenderPass& self, GPUBuffer const& buffer,
+  void bind_index_buffer(this RenderPassEncoder& self, GPUBuffer const& buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
                          VkIndexType type) noexcept VULKAN_RENDERER_API;
   void
-  bind_vertex_buffer(this RenderPass& self, GPUBuffer const& buffer,
+  bind_vertex_buffer(this RenderPassEncoder& self, GPUBuffer const& buffer,
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
