@@ -14,7 +14,7 @@ namespace vulkan_renderer {
 CmdBuffer::CmdBuffer() noexcept {
   VkCommandBufferAllocateInfo info = {
       .sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
-      .commandPool        = CONTEXT->cmd_pool_,
+      .commandPool        = CONTEXT->cmd_pool,
       .level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
       .commandBufferCount = 1,
   };
@@ -26,7 +26,7 @@ CmdBuffer::CmdBuffer() noexcept {
 CmdBuffer::~CmdBuffer() noexcept {
   if (cmd_buf_ != VK_NULL_HANDLE) {
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
-    CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool_, 1,
+    CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool, 1,
                                    &cmd_buf_);
   }
 }

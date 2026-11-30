@@ -261,7 +261,7 @@ Swapchain::~Swapchain() noexcept {
                                  &CONTEXT->vk_cpu_alloc_callbacks);
   }
 
-  CONTEXT->vk.DestroySurfaceKHR(CONTEXT->instance_, surface_,
+  CONTEXT->vk.DestroySurfaceKHR(CONTEXT->instance, surface_,
                                 &CONTEXT->vk_cpu_alloc_callbacks);
 }
 

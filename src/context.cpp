@@ -1,6 +1,5 @@
 #include "vulkan-renderer/context.hpp"
 #include "glfw.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -39,7 +38,7 @@ static void load_instance_functions(Context* ctx) noexcept;
 static void load_device_functions(Context* ctx) noexcept;
 
 ContextInitializer::ContextInitializer() noexcept {
-  Context* ctx = reinterpret_cast<Context*>(
+  auto* ctx = reinterpret_cast<Context*>(
       MainArenaAllocator::get()
           .allocate(sizeof(Context), yacsl::memory::Alignment{alignof(Context)})
           .data());
@@ -62,18 +61,18 @@ ContextInitializer::ContextInitializer() noexcept {
 }
 
 ContextInitializer::~ContextInitializer() noexcept {
-  CONTEXT->vk.DestroyPipelineCache(CONTEXT->device, CONTEXT->pipeline_cache_,
+  CONTEXT->vk.DestroyPipelineCache(CONTEXT->device, CONTEXT->pipeline_cache,
                                    &CONTEXT->vk_cpu_alloc_callbacks);
-  CONTEXT->vk.DestroyCommandPool(CONTEXT->device, CONTEXT->cmd_pool_,
+  CONTEXT->vk.DestroyCommandPool(CONTEXT->device, CONTEXT->cmd_pool,
                                  &CONTEXT->vk_cpu_alloc_callbacks);
   CONTEXT->vk.DestroyDevice(CONTEXT->device, &CONTEXT->vk_cpu_alloc_callbacks);
-  CONTEXT->vk.DestroyInstance(CONTEXT->instance_,
+  CONTEXT->vk.DestroyInstance(CONTEXT->instance,
                               &CONTEXT->vk_cpu_alloc_callbacks);
 
 #ifdef _WIN32
   FreeLibrary(static_cast<HMODULE>(CONTEXT->vulkan_lib_));
 #else
-  dlclose(CONTEXT->vulkan_lib_);
+  dlclose(CONTEXT->vulkan_lib);
 #endif
 
   CONTEXT->~Context();
@@ -136,7 +135,7 @@ void create_instance(Context* ctx) noexcept {
       .ppEnabledExtensionNames = extensions.data(),
   };
   assert_eq(ctx->vk.CreateInstance(&info, &ctx->vk_cpu_alloc_callbacks,
-                                   &ctx->instance_),
+                                   &ctx->instance),
             VK_SUCCESS);
 
   detail::glfw_release();
@@ -144,11 +143,11 @@ void create_instance(Context* ctx) noexcept {
 
 static void pick_physical_device(Context* ctx) noexcept {
   u32 count = 0;
-  assert_eq(ctx->vk.EnumeratePhysicalDevices(ctx->instance_, &count, nullptr),
+  assert_eq(ctx->vk.EnumeratePhysicalDevices(ctx->instance, &count, nullptr),
             VK_SUCCESS);
   auto devices = yacsl::containers::Vector<VkPhysicalDevice, 4>(count);
   assert_eq(
-      ctx->vk.EnumeratePhysicalDevices(ctx->instance_, &count, devices.data()),
+      ctx->vk.EnumeratePhysicalDevices(ctx->instance, &count, devices.data()),
       VK_SUCCESS);
   ctx->physical_device = devices[0];
 }
@@ -251,7 +250,7 @@ static void create_cmd_pool(Context* ctx) noexcept {
   };
   assert_eq(ctx->vk.CreateCommandPool(ctx->device, &info,
                                       &ctx->vk_cpu_alloc_callbacks,
-                                      &ctx->cmd_pool_),
+                                      &ctx->cmd_pool),
             VK_SUCCESS);
 }
 
@@ -261,7 +260,7 @@ static void create_pipeline_cache(Context* ctx) noexcept {
   };
   assert_eq(ctx->vk.CreatePipelineCache(ctx->device, &info,
                                         &ctx->vk_cpu_alloc_callbacks,
-                                        &ctx->pipeline_cache_),
+                                        &ctx->pipeline_cache),
             VK_SUCCESS);
 }
 
@@ -319,10 +318,10 @@ static void load_global_functions(Context* ctx) noexcept {
 #elifdef __APPLE__
   ctx->vulkan_lib_ = dlopen("libvulkan.1.dylib", RTLD_LAZY | RTLD_LOCAL);
 #else
-  ctx->vulkan_lib_ = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_LOCAL);
+  ctx->vulkan_lib = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_LOCAL);
 #endif
 
-  assert_(ctx->vulkan_lib_ != nullptr, "Failed to load vulkan!");
+  assert_(ctx->vulkan_lib != nullptr, "Failed to load vulkan!");
 
 #ifdef _WIN32
   ctx->vk.GetInstanceProcAddr =
@@ -330,9 +329,9 @@ static void load_global_functions(Context* ctx) noexcept {
           static_cast<HMODULE>(ctx->vulkan_lib_), "vkGetInstanceProcAddr"));
 #else
   ctx->vk.GetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
-      dlsym(ctx->vulkan_lib_, "vkGetInstanceProcAddr"));
+      dlsym(ctx->vulkan_lib, "vkGetInstanceProcAddr"));
 #endif
-  assert_(ctx->vulkan_lib_ != nullptr, "Failed to load vkGetInstanceProcAddr!");
+  assert_(ctx->vulkan_lib != nullptr, "Failed to load vkGetInstanceProcAddr!");
 
   auto load = []<typename F>(F& fptr, char const* name) {
     fptr = reinterpret_cast<F>(CONTEXT->vk.GetInstanceProcAddr(nullptr, name));
@@ -349,7 +348,7 @@ static void load_global_functions(Context* ctx) noexcept {
 void load_instance_functions(Context* ctx) noexcept {
   auto load = []<typename F>(F& fptr, char const* name) {
     fptr = reinterpret_cast<F>(
-        CONTEXT->vk.GetInstanceProcAddr(CONTEXT->instance_, name));
+        CONTEXT->vk.GetInstanceProcAddr(CONTEXT->instance, name));
     assert_(fptr != nullptr, "Failed to load {}!", name);
   };
 
