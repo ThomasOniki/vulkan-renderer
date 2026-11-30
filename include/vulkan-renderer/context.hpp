@@ -25,6 +25,6 @@ struct Context;
 // This variable is set by ContextInitializer().
 // You need to set it to the main thread's value if you use multiple threads.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-thread_local inline constinit Context* CONTEXT = nullptr;
+thread_local inline constinit Context const* CONTEXT = nullptr;
 
 } // namespace vulkan_renderer

@@ -1,6 +1,6 @@
-#include "vulkan-renderer/context.hpp"
 #include "context.hpp"
 #include "glfw.hpp"
+#include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -25,50 +25,50 @@ using yacsl::containers::Vector, yacsl::containers::StackArray;
 using yacsl::debug::assert_eq, yacsl::debug::assert_;
 using yacsl::memory::Alignment;
 
-static void set_alloc_callbacks() noexcept;
-static void create_instance() noexcept;
-static void pick_physical_device() noexcept;
-static void find_queue_family_index() noexcept;
-static void find_memory_type_indices() noexcept;
-static void create_device() noexcept;
-static void create_cmd_pool() noexcept;
-static void create_pipeline_cache() noexcept;
+static void set_alloc_callbacks(Context* ctx) noexcept;
+static void create_instance(Context* ctx) noexcept;
+static void pick_physical_device(Context* ctx) noexcept;
+static void find_queue_family_index(Context* ctx) noexcept;
+static void find_memory_type_indices(Context* ctx) noexcept;
+static void create_device(Context* ctx) noexcept;
+static void create_cmd_pool(Context* ctx) noexcept;
+static void create_pipeline_cache(Context* ctx) noexcept;
 
-static void load_global_functions() noexcept;
-static void load_instance_functions() noexcept;
-static void load_devicefunctions() noexcept;
+static void load_global_functions(Context* ctx) noexcept;
+static void load_instance_functions(Context* ctx) noexcept;
+static void load_device_functions(Context* ctx) noexcept;
 
 ContextInitializer::ContextInitializer() noexcept {
-  CONTEXT = reinterpret_cast<Context*>(
+  Context* ctx = reinterpret_cast<Context*>(
       MainArenaAllocator::get()
           .allocate(sizeof(Context), yacsl::memory::Alignment{alignof(Context)})
           .data());
-  new (CONTEXT) Context();
+  new (ctx) Context();
+  CONTEXT = ctx;
 
-  set_alloc_callbacks();
-  load_global_functions();
-  create_instance();
-  load_instance_functions();
-  pick_physical_device();
-  find_queue_family_index();
-  find_memory_type_indices();
-  create_device();
-  load_devicefunctions();
-  CONTEXT->vk.GetDeviceQueue(CONTEXT->device,
-                             CONTEXT->device_info.queue_family_index, 0,
-                             &CONTEXT->queue);
-  create_cmd_pool();
-  create_pipeline_cache();
+  set_alloc_callbacks(ctx);
+  load_global_functions(ctx);
+  create_instance(ctx);
+  load_instance_functions(ctx);
+  pick_physical_device(ctx);
+  find_queue_family_index(ctx);
+  find_memory_type_indices(ctx);
+  create_device(ctx);
+  load_device_functions(ctx);
+  ctx->vk.GetDeviceQueue(ctx->device, ctx->device_info.queue_family_index, 0,
+                         &ctx->queue);
+  create_cmd_pool(ctx);
+  create_pipeline_cache(ctx);
 }
 
 ContextInitializer::~ContextInitializer() noexcept {
   CONTEXT->vk.DestroyPipelineCache(CONTEXT->device, CONTEXT->pipeline_cache_,
-                                   &CONTEXT->vkcpu_alloc_callbacks);
+                                   &CONTEXT->vk_cpu_alloc_callbacks);
   CONTEXT->vk.DestroyCommandPool(CONTEXT->device, CONTEXT->cmd_pool_,
-                                 &CONTEXT->vkcpu_alloc_callbacks);
-  CONTEXT->vk.DestroyDevice(CONTEXT->device, &CONTEXT->vkcpu_alloc_callbacks);
+                                 &CONTEXT->vk_cpu_alloc_callbacks);
+  CONTEXT->vk.DestroyDevice(CONTEXT->device, &CONTEXT->vk_cpu_alloc_callbacks);
   CONTEXT->vk.DestroyInstance(CONTEXT->instance_,
-                              &CONTEXT->vkcpu_alloc_callbacks);
+                              &CONTEXT->vk_cpu_alloc_callbacks);
 
 #ifdef _WIN32
   FreeLibrary(static_cast<HMODULE>(CONTEXT->vulkan_lib_));
@@ -80,7 +80,7 @@ ContextInitializer::~ContextInitializer() noexcept {
   CONTEXT = nullptr;
 }
 
-void create_instance() noexcept {
+void create_instance(Context* ctx) noexcept {
 #ifdef VULKAN_RENDERER_VALIDATION_LAYERS
   StackArray<char const*, 1> layers = {"VK_LAYER_KHRONOS_validation"};
 #else
@@ -92,13 +92,13 @@ void create_instance() noexcept {
   VkInstanceCreateFlags flags = 0;
 
   u32 supported_extension_count = 0;
-  assert_eq(CONTEXT->vk.EnumerateInstanceExtensionProperties(
+  assert_eq(ctx->vk.EnumerateInstanceExtensionProperties(
                 nullptr, &supported_extension_count, nullptr),
             VK_SUCCESS);
   auto extension_properties =
       Vector<VkExtensionProperties>(supported_extension_count);
   assert_eq(
-      CONTEXT->vk.EnumerateInstanceExtensionProperties(
+      ctx->vk.EnumerateInstanceExtensionProperties(
           nullptr, &supported_extension_count, extension_properties.data()),
       VK_SUCCESS);
 
@@ -135,50 +135,48 @@ void create_instance() noexcept {
       .enabledExtensionCount   = extensions.len(),
       .ppEnabledExtensionNames = extensions.data(),
   };
-  assert_eq(CONTEXT->vk.CreateInstance(&info, &CONTEXT->vkcpu_alloc_callbacks,
-                                       &CONTEXT->instance_),
+  assert_eq(ctx->vk.CreateInstance(&info, &ctx->vk_cpu_alloc_callbacks,
+                                   &ctx->instance_),
             VK_SUCCESS);
 
   detail::glfw_release();
 }
 
-static void pick_physical_device() noexcept {
+static void pick_physical_device(Context* ctx) noexcept {
   u32 count = 0;
-  assert_eq(
-      CONTEXT->vk.EnumeratePhysicalDevices(CONTEXT->instance_, &count, nullptr),
-      VK_SUCCESS);
-  auto devices = yacsl::containers::Vector<VkPhysicalDevice, 4>(count);
-  assert_eq(CONTEXT->vk.EnumeratePhysicalDevices(CONTEXT->instance_, &count,
-                                                 devices.data()),
+  assert_eq(ctx->vk.EnumeratePhysicalDevices(ctx->instance_, &count, nullptr),
             VK_SUCCESS);
-  CONTEXT->physical_device = devices[0];
+  auto devices = yacsl::containers::Vector<VkPhysicalDevice, 4>(count);
+  assert_eq(
+      ctx->vk.EnumeratePhysicalDevices(ctx->instance_, &count, devices.data()),
+      VK_SUCCESS);
+  ctx->physical_device = devices[0];
 }
 
-static void find_queue_family_index() noexcept {
+static void find_queue_family_index(Context* ctx) noexcept {
   u32 count = 0;
-  CONTEXT->vk.GetPhysicalDeviceQueueFamilyProperties(CONTEXT->physical_device,
-                                                     &count, nullptr);
+  ctx->vk.GetPhysicalDeviceQueueFamilyProperties(ctx->physical_device, &count,
+                                                 nullptr);
   auto properties_vec = Vector<VkQueueFamilyProperties, 4,
                                yacsl::memory::MainArenaAllocator, u32>(count);
-  CONTEXT->vk.GetPhysicalDeviceQueueFamilyProperties(
-      CONTEXT->physical_device, &count, properties_vec.data());
+  ctx->vk.GetPhysicalDeviceQueueFamilyProperties(ctx->physical_device, &count,
+                                                 properties_vec.data());
 
   bool found = false;
 
   for (u32 index : properties_vec.indices()) {
     if ((properties_vec[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) > 0) {
-      CONTEXT->device_info.queue_family_index = index;
-      found                                   = true;
+      ctx->device_info.queue_family_index = index;
+      found                               = true;
       break;
     }
   }
   assert_(found, "No queue families were found!");
 }
 
-static void find_memory_type_indices() noexcept {
+static void find_memory_type_indices(Context* ctx) noexcept {
   VkPhysicalDeviceMemoryProperties mem_props;
-  CONTEXT->vk.GetPhysicalDeviceMemoryProperties(CONTEXT->physical_device,
-                                                &mem_props);
+  ctx->vk.GetPhysicalDeviceMemoryProperties(ctx->physical_device, &mem_props);
 
   for (u32 i = 0; i < mem_props.memoryTypeCount; ++i) {
     bool const host_visible = (mem_props.memoryTypes[i].propertyFlags &
@@ -186,36 +184,34 @@ static void find_memory_type_indices() noexcept {
     bool const devicelocal  = (mem_props.memoryTypes[i].propertyFlags &
                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) > 0;
     if (host_visible) {
-      CONTEXT->device_info.mappable_memory_type_index = i;
+      ctx->device_info.mappable_memory_type_index = i;
     }
     if (devicelocal) {
-      CONTEXT->device_info.optimal_memory_type_index = i;
+      ctx->device_info.optimal_memory_type_index = i;
       if (host_visible) {
         break;
       }
     }
   }
 
-  assert_(CONTEXT->device_info.mappable_memory_type_index !=
-          VK_MAX_MEMORY_TYPES);
-  assert_(CONTEXT->device_info.optimal_memory_type_index !=
-          VK_MAX_MEMORY_TYPES);
+  assert_(ctx->device_info.mappable_memory_type_index != VK_MAX_MEMORY_TYPES);
+  assert_(ctx->device_info.optimal_memory_type_index != VK_MAX_MEMORY_TYPES);
 }
 
-static void create_device() noexcept {
+static void create_device(Context* ctx) noexcept {
   Vector<char const*, 2, yacsl::memory::MainArenaAllocator, u32> extensions = {
       "VK_KHR_swapchain",
   };
 
   u32 supported_extension_count = 0;
-  assert_eq(CONTEXT->vk.EnumerateDeviceExtensionProperties(
-                CONTEXT->physical_device, nullptr, &supported_extension_count,
-                nullptr),
-            VK_SUCCESS);
+  assert_eq(
+      ctx->vk.EnumerateDeviceExtensionProperties(
+          ctx->physical_device, nullptr, &supported_extension_count, nullptr),
+      VK_SUCCESS);
   auto extension_properties =
       Vector<VkExtensionProperties>(supported_extension_count);
-  assert_eq(CONTEXT->vk.EnumerateDeviceExtensionProperties(
-                CONTEXT->physical_device, nullptr, &supported_extension_count,
+  assert_eq(ctx->vk.EnumerateDeviceExtensionProperties(
+                ctx->physical_device, nullptr, &supported_extension_count,
                 extension_properties.data()),
             VK_SUCCESS);
 
@@ -230,7 +226,7 @@ static void create_device() noexcept {
   auto               queue_infoes = StackArray<VkDeviceQueueCreateInfo, 1>({
       {
           .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
-          .queueFamilyIndex = CONTEXT->device_info.queue_family_index,
+          .queueFamilyIndex = ctx->device_info.queue_family_index,
           .queueCount       = 1,
           .pQueuePriorities = &priority,
       },
@@ -242,31 +238,30 @@ static void create_device() noexcept {
       .enabledExtensionCount   = extensions.len(),
       .ppEnabledExtensionNames = extensions.data(),
   };
-  assert_eq(CONTEXT->vk.CreateDevice(CONTEXT->physical_device, &info,
-                                     &CONTEXT->vkcpu_alloc_callbacks,
-                                     &CONTEXT->device),
+  assert_eq(ctx->vk.CreateDevice(ctx->physical_device, &info,
+                                 &ctx->vk_cpu_alloc_callbacks, &ctx->device),
             VK_SUCCESS);
 }
 
-static void create_cmd_pool() noexcept {
+static void create_cmd_pool(Context* ctx) noexcept {
   VkCommandPoolCreateInfo info = {
       .sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
       .flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-      .queueFamilyIndex = CONTEXT->device_info.queue_family_index,
+      .queueFamilyIndex = ctx->device_info.queue_family_index,
   };
-  assert_eq(CONTEXT->vk.CreateCommandPool(CONTEXT->device, &info,
-                                          &CONTEXT->vkcpu_alloc_callbacks,
-                                          &CONTEXT->cmd_pool_),
+  assert_eq(ctx->vk.CreateCommandPool(ctx->device, &info,
+                                      &ctx->vk_cpu_alloc_callbacks,
+                                      &ctx->cmd_pool_),
             VK_SUCCESS);
 }
 
-static void create_pipeline_cache() noexcept {
+static void create_pipeline_cache(Context* ctx) noexcept {
   VkPipelineCacheCreateInfo info = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
   };
-  assert_eq(CONTEXT->vk.CreatePipelineCache(CONTEXT->device, &info,
-                                            &CONTEXT->vkcpu_alloc_callbacks,
-                                            &CONTEXT->pipeline_cache_),
+  assert_eq(ctx->vk.CreatePipelineCache(ctx->device, &info,
+                                        &ctx->vk_cpu_alloc_callbacks,
+                                        &ctx->pipeline_cache_),
             VK_SUCCESS);
 }
 
@@ -308,9 +303,9 @@ static VKAPI_ATTR void VKAPI_CALL internal_free_callback(
     VkSystemAllocationScope /*scope*/) noexcept {}
 // NOLINTEND(bugprone-easily-swappable-parameters)
 
-static void set_alloc_callbacks() noexcept {
-  CONTEXT->vkcpu_alloc_callbacks = {
-      .pUserData             = CONTEXT,
+static void set_alloc_callbacks(Context* ctx) noexcept {
+  ctx->vk_cpu_alloc_callbacks = {
+      .pUserData             = ctx,
       .pfnAllocation         = alloc_callback,
       .pfnReallocation       = realloc_callback,
       .pfnFree               = free_callback,
@@ -318,48 +313,47 @@ static void set_alloc_callbacks() noexcept {
       .pfnInternalFree       = internal_free_callback,
   };
 }
-static void load_global_functions() noexcept {
+static void load_global_functions(Context* ctx) noexcept {
 #ifdef _WIN32
-  CONTEXT->vulkan_lib_ = LoadLibraryA("vulkan-1.dll");
+  ctx->vulkan_lib_ = LoadLibraryA("vulkan-1.dll");
 #elifdef __APPLE__
-  CONTEXT->vulkan_lib_ = dlopen("libvulkan.1.dylib", RTLD_LAZY | RTLD_LOCAL);
+  ctx->vulkan_lib_ = dlopen("libvulkan.1.dylib", RTLD_LAZY | RTLD_LOCAL);
 #else
-  CONTEXT->vulkan_lib_ = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_LOCAL);
+  ctx->vulkan_lib_ = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_LOCAL);
 #endif
 
-  assert_(CONTEXT->vulkan_lib_ != nullptr, "Failed to load vulkan!");
+  assert_(ctx->vulkan_lib_ != nullptr, "Failed to load vulkan!");
 
 #ifdef _WIN32
-  CONTEXT->vk.GetInstanceProcAddr =
+  ctx->vk.GetInstanceProcAddr =
       reinterpret_cast<PFN_vkGetInstanceProcAddr>(GetProcAddress(
-          static_cast<HMODULE>(CONTEXT->vulkan_lib_), "vkGetInstanceProcAddr"));
+          static_cast<HMODULE>(ctx->vulkan_lib_), "vkGetInstanceProcAddr"));
 #else
-  CONTEXT->vk.GetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
-      dlsym(CONTEXT->vulkan_lib_, "vkGetInstanceProcAddr"));
+  ctx->vk.GetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
+      dlsym(ctx->vulkan_lib_, "vkGetInstanceProcAddr"));
 #endif
-  assert_(CONTEXT->vulkan_lib_ != nullptr,
-          "Failed to load vkGetInstanceProcAddr!");
+  assert_(ctx->vulkan_lib_ != nullptr, "Failed to load vkGetInstanceProcAddr!");
 
   auto load = []<typename F>(F& fptr, char const* name) {
     fptr = reinterpret_cast<F>(CONTEXT->vk.GetInstanceProcAddr(nullptr, name));
     assert_(fptr != nullptr, "Failed to load {}!", name);
   };
 
-  auto& table = CONTEXT->vk;
+  auto& table = ctx->vk;
   // clang-format off
   load(table.EnumerateInstanceExtensionProperties, "vkEnumerateInstanceExtensionProperties");
   load(table.CreateInstance,                       "vkCreateInstance");
   // clang-format on
 }
 
-void load_instance_functions() noexcept {
+void load_instance_functions(Context* ctx) noexcept {
   auto load = []<typename F>(F& fptr, char const* name) {
     fptr = reinterpret_cast<F>(
         CONTEXT->vk.GetInstanceProcAddr(CONTEXT->instance_, name));
     assert_(fptr != nullptr, "Failed to load {}!", name);
   };
 
-  auto& table = CONTEXT->vk;
+  auto& table = ctx->vk;
   // clang-format off
   load(table.DestroyInstance,                          "vkDestroyInstance");
   load(table.EnumeratePhysicalDevices,                 "vkEnumeratePhysicalDevices");
@@ -376,14 +370,14 @@ void load_instance_functions() noexcept {
   load(table.GetDeviceProcAddr, "vkGetDeviceProcAddr");
 }
 
-void load_devicefunctions() noexcept {
+void load_device_functions(Context* ctx) noexcept {
   auto load = []<typename F>(F& fptr, char const* name) {
     fptr = reinterpret_cast<F>(
         CONTEXT->vk.GetDeviceProcAddr(CONTEXT->device, name));
     assert_(fptr != nullptr, "Failed to load {}!", name);
   };
 
-  auto& table = CONTEXT->vk;
+  auto& table = ctx->vk;
   // clang-format off
   load(table.GetDeviceProcAddr,                        "vkGetDeviceProcAddr");
   load(table.DestroyDevice,                            "vkDestroyDevice");

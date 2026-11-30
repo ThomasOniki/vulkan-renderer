@@ -30,7 +30,7 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
       .pQueueFamilyIndices   = &queue_family_index,
   };
   assert_eq(CONTEXT->vk.CreateBuffer(CONTEXT->device, &info,
-                                       &CONTEXT->vkcpu_alloc_callbacks,
+                                       &CONTEXT->vk_cpu_alloc_callbacks,
                                        &buffer_),
             VK_SUCCESS);
 
@@ -46,7 +46,7 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
                              : CONTEXT->device_info.optimal_memory_type_index,
   };
   assert_eq(CONTEXT->vk.AllocateMemory(CONTEXT->device, &alloc_info,
-                                         &CONTEXT->vkcpu_alloc_callbacks,
+                                         &CONTEXT->vk_cpu_alloc_callbacks,
                                          &memory_),
             VK_SUCCESS);
 
@@ -58,9 +58,9 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
 void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   if (self.buffer_ != VK_NULL_HANDLE) {
     CONTEXT->vk.FreeMemory(CONTEXT->device, self.memory_,
-                             &CONTEXT->vkcpu_alloc_callbacks);
+                             &CONTEXT->vk_cpu_alloc_callbacks);
     CONTEXT->vk.DestroyBuffer(CONTEXT->device, self.buffer_,
-                                &CONTEXT->vkcpu_alloc_callbacks);
+                                &CONTEXT->vk_cpu_alloc_callbacks);
   }
 }
 

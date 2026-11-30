@@ -82,12 +82,12 @@ struct Context {
   struct VulkanCPUAllocCallbacks;
 
   yacsl::memory::Arena  vkcpu_arena;
-  Allocations           vkcpu_allocs          = Allocations(16);
-  VkAllocationCallbacks vkcpu_alloc_callbacks = {};
-  VkInstance            instance_             = VK_NULL_HANDLE;
-  VkPhysicalDevice      physical_device       = VK_NULL_HANDLE;
-  VkDevice              device                = VK_NULL_HANDLE;
-  VkQueue               queue                 = VK_NULL_HANDLE;
+  Allocations           vkcpu_allocs           = Allocations(16);
+  VkAllocationCallbacks vk_cpu_alloc_callbacks = {};
+  VkInstance            instance_              = VK_NULL_HANDLE;
+  VkPhysicalDevice      physical_device        = VK_NULL_HANDLE;
+  VkDevice              device                 = VK_NULL_HANDLE;
+  VkQueue               queue                  = VK_NULL_HANDLE;
   DeviceInfo            device_info;
 
   VkCommandPool   cmd_pool_       = VK_NULL_HANDLE;

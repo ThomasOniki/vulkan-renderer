@@ -54,7 +54,7 @@ void Window::update(this Window const& /*self*/) noexcept { glfwPollEvents(); }
 VkSurfaceKHR Window::create_surface(this Window& self) noexcept {
   VkSurfaceKHR surface = VK_NULL_HANDLE;
   assert_eq(glfwCreateWindowSurface(CONTEXT->instance_, self.handle_,
-                                    &CONTEXT->vkcpu_alloc_callbacks,
+                                    &CONTEXT->vk_cpu_alloc_callbacks,
                                     &surface),
             VK_SUCCESS);
   return surface;
