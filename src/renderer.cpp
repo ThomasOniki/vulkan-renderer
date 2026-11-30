@@ -1,5 +1,6 @@
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
+#include "yacsl/containers/hash_map.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -18,8 +19,8 @@ struct Hash {
 };
 } // namespace
 
-GPUScene Renderer::load_scene(this Renderer const& self,
-                              SceneDesc const&     desc) noexcept {
+GPUScene Renderer::load_scene(this Renderer const& /*self*/,
+                              SceneDesc const& desc) noexcept {
   Vector<yacsl::u8>                    vertices;
   Vector<yacsl::u8>                    indices;
   Vector<VkDrawIndexedIndirectCommand> indirect_commands;
@@ -67,12 +68,12 @@ GPUScene Renderer::load_scene(this Renderer const& self,
   }
 
   GPUScene scene;
-  scene.vertex_buffer_   = GPUBuffer(*self.context_, vertices.bytes(),
-                                     VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-  scene.index_buffer_    = GPUBuffer(*self.context_, indices.bytes(),
-                                     VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
-  scene.indirect_buffer_ = GPUBuffer(*self.context_, indirect_commands.bytes(),
-                                     VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
+  scene.vertex_buffer_ =
+      GPUBuffer(vertices.bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+  scene.index_buffer_ =
+      GPUBuffer(indices.bytes(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+  scene.indirect_buffer_ =
+      GPUBuffer(indirect_commands.bytes(), VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
   return scene;
 }
 

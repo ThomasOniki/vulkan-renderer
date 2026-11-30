@@ -1,7 +1,6 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -11,7 +10,7 @@ namespace vulkan_renderer {
 
 class CmdBuffer {
 public:
-  explicit CmdBuffer(Context& context) noexcept VULKAN_RENDERER_API;
+  explicit CmdBuffer() noexcept VULKAN_RENDERER_API;
 
   ~CmdBuffer() noexcept VULKAN_RENDERER_API;
 
@@ -40,20 +39,14 @@ public:
     return self.cmd_buf_;
   }
 
-  CmdBuffer(CmdBuffer&& other) noexcept
-      : context_(other.context_), cmd_buf_(other.cmd_buf_) {
-    other.context_ = nullptr;
+  CmdBuffer(CmdBuffer&& other) noexcept : cmd_buf_(other.cmd_buf_) {
+    other.cmd_buf_ = VK_NULL_HANDLE;
   }
   CmdBuffer(CmdBuffer const&)                             = delete;
   CmdBuffer& operator=(this CmdBuffer&, CmdBuffer&&)      = delete;
   CmdBuffer& operator=(this CmdBuffer&, CmdBuffer const&) = delete;
 
-  Context const& context(this CmdBuffer const& self) noexcept {
-    return *self.context_;
-  }
-
 private:
-  Context*        context_;
   VkCommandBuffer cmd_buf_ = VK_NULL_HANDLE;
 };
 

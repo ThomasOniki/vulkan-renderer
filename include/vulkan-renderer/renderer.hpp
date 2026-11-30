@@ -1,7 +1,6 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 
@@ -9,8 +8,8 @@ namespace vulkan_renderer {
 
 class Renderer {
 public:
-  explicit Renderer(Context& context) noexcept : context_(&context) {}
-  ~Renderer() = default;
+  explicit Renderer() noexcept = default;
+  ~Renderer()                  = default;
 
   Renderer(Renderer const&)                                 = delete;
   Renderer(Renderer&&)                                      = delete;
@@ -19,9 +18,6 @@ public:
 
   GPUScene load_scene(this Renderer const& self,
                       SceneDesc const&     desc) noexcept VULKAN_RENDERER_API;
-
-private:
-  Context* context_;
 };
 
 } // namespace vulkan_renderer

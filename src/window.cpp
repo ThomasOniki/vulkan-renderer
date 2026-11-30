@@ -1,4 +1,5 @@
 #include "vulkan-renderer/window.hpp"
+#include "context.hpp"
 #include "glfw.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -50,11 +51,10 @@ bool Window::should_close(this Window const& self) noexcept {
 
 void Window::update(this Window const& /*self*/) noexcept { glfwPollEvents(); }
 
-VkSurfaceKHR Window::create_surface(this Window& self,
-                                    Context&     context) noexcept {
+VkSurfaceKHR Window::create_surface(this Window& self) noexcept {
   VkSurfaceKHR surface = VK_NULL_HANDLE;
-  assert_eq(glfwCreateWindowSurface(context.instance(), self.handle_,
-                                    &context.vk_cpu_alloc_callbacks(),
+  assert_eq(glfwCreateWindowSurface(CONTEXT->instance(), self.handle_,
+                                    &CONTEXT->vk_cpu_alloc_callbacks(),
                                     &surface),
             VK_SUCCESS);
   return surface;

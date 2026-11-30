@@ -21,8 +21,7 @@ public:
                   yacsl::containers::String     title)
       : Window(size, title.c_str()) {}
 
-  VkSurfaceKHR create_surface(this Window& self,
-                              Context& context) noexcept VULKAN_RENDERER_API;
+  VkSurfaceKHR create_surface(this Window& self) noexcept VULKAN_RENDERER_API;
 
   ~Window() noexcept VULKAN_RENDERER_API;
 

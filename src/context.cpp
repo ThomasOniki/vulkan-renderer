@@ -1,4 +1,5 @@
 #include "vulkan-renderer/context.hpp"
+#include "context.hpp"
 #include "glfw.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -15,7 +16,20 @@
 #include <dlfcn.h>
 #endif
 
+using yacsl::memory::MainArenaAllocator;
+
 namespace vulkan_renderer {
+
+ContextInitializer::ContextInitializer() noexcept {
+  CONTEXT = reinterpret_cast<Context*>(
+      MainArenaAllocator::get()
+          .allocate(sizeof(Context), yacsl::memory::Alignment{alignof(Context)})
+          .data());
+}
+ContextInitializer::~ContextInitializer() noexcept {
+  CONTEXT->~Context();
+  CONTEXT = nullptr;
+}
 
 using yacsl::u32, yacsl::usize;
 using yacsl::containers::Vector, yacsl::containers::StackArray;

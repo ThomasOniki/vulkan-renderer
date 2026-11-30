@@ -14,8 +14,8 @@
 #include <vulkan/vulkan_core.h>
 
 using vulkan_renderer::CmdBuffer, vulkan_renderer::RenderPass;
-using vulkan_renderer::Context, vulkan_renderer::Renderer,
-    vulkan_renderer::Window, vulkan_renderer::Swapchain;
+using vulkan_renderer::Renderer, vulkan_renderer::Window,
+    vulkan_renderer::Swapchain;
 using vulkan_renderer::SceneDesc, vulkan_renderer::ObjectDesc,
     vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType,
     vulkan_renderer::IndexType, vulkan_renderer::GPUScene;
@@ -23,8 +23,8 @@ using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
 int main() {
-  auto context  = Context();
-  auto renderer = Renderer(context);
+  auto context_init = vulkan_renderer::ContextInitializer();
+  auto renderer     = Renderer();
 
   struct Vertex {
     Vec2<f32> position;
@@ -67,13 +67,13 @@ int main() {
   GPUScene gpu_scene = renderer.load_scene(scene_desc);
 
   auto window    = Window({800, 400}, "hello triangle");
-  auto swapchain = Swapchain(context, window);
+  auto swapchain = Swapchain(window);
 
   yacsl::containers::Vector<CmdBuffer, 4> cmd_bufs;
   cmd_bufs.reserve(swapchain.image_count());
 
   for (yacsl::usize i = 0; i < swapchain.image_count(); ++i) {
-    cmd_bufs.push(CmdBuffer(context));
+    cmd_bufs.push(CmdBuffer());
   }
 
   while (!window.should_close()) {

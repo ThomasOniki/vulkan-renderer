@@ -1,4 +1,5 @@
 #include "vulkan-renderer/render_pass.hpp"
+#include "context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -27,25 +28,25 @@ RenderPass::RenderPass(CmdBuffer& cmd_buf, RenderTarget const& target) noexcept
       .pClearValues    = &clear_value,
   };
 
-  cmd_buf.context().vk().CmdBeginRenderPass(cmd_buf.handle(), &begin_info,
-                                            VK_SUBPASS_CONTENTS_INLINE);
+  CONTEXT->vk().CmdBeginRenderPass(cmd_buf.handle(), &begin_info,
+                                   VK_SUBPASS_CONTENTS_INLINE);
 } // namespace vulkan_renderer
 
 void RenderPass::end(this RenderPass& self) noexcept {
-  self.cmd_buf_->context().vk().CmdEndRenderPass(self.cmd_buf_->handle());
+  CONTEXT->vk().CmdEndRenderPass(self.cmd_buf_->handle());
 }
 
 void RenderPass::bind_pipeline(this RenderPass& self,
                                VkPipeline       pipeline) noexcept {
-  self.cmd_buf_->context().vk().CmdBindPipeline(
-      self.cmd_buf_->handle(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+  CONTEXT->vk().CmdBindPipeline(self.cmd_buf_->handle(),
+                                VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 }
 
 void RenderPass::bind_index_buffer(
     this RenderPass& self, GPUBuffer const& buffer,
     yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
-  self.cmd_buf_->context().vk().CmdBindIndexBuffer(
-      self.cmd_buf_->handle(), buffer.handle(), range.begin(), type);
+  CONTEXT->vk().CmdBindIndexBuffer(self.cmd_buf_->handle(), buffer.handle(),
+                                   range.begin(), type);
 }
 
 void RenderPass::bind_vertex_buffer(
@@ -53,9 +54,8 @@ void RenderPass::bind_vertex_buffer(
     yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept {
   StackArray<VkBuffer, 1>     handles = {buffer.handle()};
   StackArray<VkDeviceSize, 1> offsets = {range.begin()};
-  self.cmd_buf_->context().vk().CmdBindVertexBuffers(
-      self.cmd_buf_->handle(), 0, handles.len(), handles.data(),
-      offsets.data());
+  CONTEXT->vk().CmdBindVertexBuffers(self.cmd_buf_->handle(), 0, handles.len(),
+                                     handles.data(), offsets.data());
 } // namespace vulkan_renderer
 
 } // namespace vulkan_renderer
