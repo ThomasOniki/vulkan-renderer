@@ -8,6 +8,13 @@
 
 namespace vulkan_renderer {
 
+struct Context;
+
+// This variable is set by ContextInitializer().
+// You need to set it to the main thread's value if you use multiple threads.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+thread_local inline constinit Context const* CONTEXT = nullptr;
+
 struct ContextInitializer {
   ContextInitializer() noexcept VULKAN_RENDERER_API;
   ~ContextInitializer() noexcept VULKAN_RENDERER_API;
@@ -114,10 +121,5 @@ struct Context {
   void*       vulkan_lib_ = nullptr;
   VulkanTable vk          = {};
 };
-
-// This variable is set by ContextInitializer().
-// You need to set it to the main thread's value if you use multiple threads.
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-thread_local inline constinit Context const* CONTEXT = nullptr;
 
 } // namespace vulkan_renderer
