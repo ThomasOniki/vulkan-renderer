@@ -16,7 +16,7 @@ struct Context;
 thread_local inline constinit Context const* CONTEXT = nullptr;
 
 struct ContextInitializer {
-  ContextInitializer() noexcept VULKAN_RENDERER_API;
+  explicit ContextInitializer() noexcept VULKAN_RENDERER_API;
   ~ContextInitializer() noexcept VULKAN_RENDERER_API;
 
   ContextInitializer(ContextInitializer const&)            = delete;
