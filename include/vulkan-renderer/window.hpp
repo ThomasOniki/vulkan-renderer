@@ -10,7 +10,7 @@ using GLFWwindow = struct GLFWwindow;
 
 namespace vulkan_renderer {
 
-class Context;
+struct Context;
 
 class Window {
 public:

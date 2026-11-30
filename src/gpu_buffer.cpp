@@ -20,7 +20,7 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
   }
 
   yacsl::u32 const queue_family_index =
-      CONTEXT->device_info().queue_family_index;
+      CONTEXT->device_info.queue_family_index;
   VkBufferCreateInfo info = {
       .sType                 = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
       .size                  = size,
@@ -29,38 +29,38 @@ GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
       .queueFamilyIndexCount = 1,
       .pQueueFamilyIndices   = &queue_family_index,
   };
-  assert_eq(CONTEXT->vk().CreateBuffer(CONTEXT->device(), &info,
-                                       &CONTEXT->vk_cpu_alloc_callbacks(),
+  assert_eq(CONTEXT->vk.CreateBuffer(CONTEXT->device, &info,
+                                       &CONTEXT->vkcpu_alloc_callbacks,
                                        &buffer_),
             VK_SUCCESS);
 
   VkMemoryRequirements requirements;
-  CONTEXT->vk().GetBufferMemoryRequirements(CONTEXT->device(), buffer_,
+  CONTEXT->vk.GetBufferMemoryRequirements(CONTEXT->device, buffer_,
                                             &requirements);
 
   VkMemoryAllocateInfo alloc_info = {
       .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
       .allocationSize  = requirements.size,
       .memoryTypeIndex = memory_type == MemoryType::Mappable
-                             ? CONTEXT->device_info().mappable_memory_type_index
-                             : CONTEXT->device_info().optimal_memory_type_index,
+                             ? CONTEXT->device_info.mappable_memory_type_index
+                             : CONTEXT->device_info.optimal_memory_type_index,
   };
-  assert_eq(CONTEXT->vk().AllocateMemory(CONTEXT->device(), &alloc_info,
-                                         &CONTEXT->vk_cpu_alloc_callbacks(),
+  assert_eq(CONTEXT->vk.AllocateMemory(CONTEXT->device, &alloc_info,
+                                         &CONTEXT->vkcpu_alloc_callbacks,
                                          &memory_),
             VK_SUCCESS);
 
   assert_eq(
-      CONTEXT->vk().BindBufferMemory(CONTEXT->device(), buffer_, memory_, 0),
+      CONTEXT->vk.BindBufferMemory(CONTEXT->device, buffer_, memory_, 0),
       VK_SUCCESS);
 }
 
 void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   if (self.buffer_ != VK_NULL_HANDLE) {
-    CONTEXT->vk().FreeMemory(CONTEXT->device(), self.memory_,
-                             &CONTEXT->vk_cpu_alloc_callbacks());
-    CONTEXT->vk().DestroyBuffer(CONTEXT->device(), self.buffer_,
-                                &CONTEXT->vk_cpu_alloc_callbacks());
+    CONTEXT->vk.FreeMemory(CONTEXT->device, self.memory_,
+                             &CONTEXT->vkcpu_alloc_callbacks);
+    CONTEXT->vk.DestroyBuffer(CONTEXT->device, self.buffer_,
+                                &CONTEXT->vkcpu_alloc_callbacks);
   }
 }
 
@@ -75,12 +75,12 @@ void GPUBuffer::write(this GPUBuffer&                                   self,
   }
 
   void* mem = nullptr;
-  assert_eq(CONTEXT->vk().MapMemory(CONTEXT->device(), self.memory_, 0,
+  assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, self.memory_, 0,
                                     data.len(), 0, &mem),
             VK_SUCCESS);
   memcpy(mem, data.data(), data.len());
 
-  CONTEXT->vk().UnmapMemory(CONTEXT->device(), self.memory_);
+  CONTEXT->vk.UnmapMemory(CONTEXT->device, self.memory_);
 
   if (to_map != &self) {
     auto cmd_buf = CmdBuffer();
@@ -93,7 +93,7 @@ void GPUBuffer::write(this GPUBuffer&                                   self,
     cmd_buf.copy_buffers(*to_map, self, {region});
     cmd_buf.end();
     cmd_buf.submit({});
-    CONTEXT->vk().QueueWaitIdle(CONTEXT->queue());
+    CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
   }
 }
 

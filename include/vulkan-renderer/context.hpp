@@ -20,7 +20,7 @@ struct ContextInitializer {
                                 ContextInitializer&&)      = delete;
 };
 
-class Context;
+struct Context;
 
 // This variable is set by ContextInitializer().
 // You need to set it to the main thread's value if you use multiple threads.
