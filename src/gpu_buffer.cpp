@@ -9,10 +9,10 @@
 
 namespace vulkan_renderer {
 
-using yacsl::u8, yacsl::u32, yacsl::u64, yacsl::containers::Option;
-using yacsl::debug::assert_eq;
+using yacsl::u8, yacsl::u32, yacsl::usize, yacsl::containers::Option;
+using yacsl::debug::assert_eq, yacsl::debug::log_debug;
 
-GPUBuffer::GPUBuffer(u64 size, VkBufferUsageFlags usage,
+GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept
     : size_(size), memory_type_(memory_type) {
   if (memory_type_ != MemoryType::Mappable) {
@@ -62,9 +62,9 @@ void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   }
 }
 
-void GPUBuffer::write(this GPUBuffer&                                   self,
-                      yacsl::ranges::Slice<yacsl::u8 const, yacsl::u64> data,
-                      yacsl::u64 offset) noexcept {
+void GPUBuffer::write(this GPUBuffer&                                     self,
+                      yacsl::ranges::Slice<yacsl::u8 const, yacsl::usize> data,
+                      yacsl::usize offset) noexcept {
   GPUBuffer*        to_map         = &self;
   Option<GPUBuffer> staging_buffer = yacsl::utils::NIL;
   if (self.memory_type_ != MemoryType::Mappable) {

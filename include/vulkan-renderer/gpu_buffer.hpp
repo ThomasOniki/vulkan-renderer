@@ -16,13 +16,13 @@ public:
 
   // VK_BUFFER_USAGE_TRANSFER_SRC_BIT will be added automatically when
   // memory_type == MemoryType::Optimal
-  explicit GPUBuffer(yacsl::u64 size, VkBufferUsageFlags usage,
+  explicit GPUBuffer(yacsl::usize size, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept VULKAN_RENDERER_API;
 
-  explicit GPUBuffer(yacsl::ranges::Slice<yacsl::u8 const, yacsl::u64> data,
-                     VkBufferUsageFlags                                usage,
-                     MemoryType memory_type = MemoryType::Optimal) noexcept
-      VULKAN_RENDERER_API : GPUBuffer(data.len(), usage, memory_type) {
+  explicit GPUBuffer(
+      yacsl::ranges::Slice<yacsl::u8 const> data, VkBufferUsageFlags usage,
+      MemoryType memory_type = MemoryType::Optimal) noexcept VULKAN_RENDERER_API
+      : GPUBuffer(data.len(), usage, memory_type) {
     write(data);
   }
 
@@ -50,9 +50,9 @@ public:
   GPUBuffer& operator=(this GPUBuffer&, GPUBuffer const&) = delete;
 
   // May use a staging buffer if memory_type_ is Optimal.
-  void write(this GPUBuffer&                                   self,
-             yacsl::ranges::Slice<yacsl::u8 const, yacsl::u64> data,
-             yacsl::u64 offset = 0) noexcept VULKAN_RENDERER_API;
+  void write(this GPUBuffer&                                     self,
+             yacsl::ranges::Slice<yacsl::u8 const, yacsl::usize> data,
+             yacsl::usize offset = 0) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto size(this GPUBuffer const& self) noexcept {
     return self.size_;
@@ -64,7 +64,7 @@ public:
 private:
   VkBuffer       buffer_      = VK_NULL_HANDLE;
   VkDeviceMemory memory_      = VK_NULL_HANDLE;
-  yacsl::u64     size_        = 0;
+  yacsl::usize   size_        = 0;
   MemoryType     memory_type_ = MemoryType::Mappable;
 
 private:
