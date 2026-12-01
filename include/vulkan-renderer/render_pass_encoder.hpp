@@ -3,6 +3,7 @@
 #include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/graphics_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -18,7 +19,7 @@ public:
   void end(this RenderPassEncoder& self) noexcept VULKAN_RENDERER_API;
 
   void bind_pipeline(this RenderPassEncoder& self,
-                     VkPipeline pipeline) noexcept VULKAN_RENDERER_API;
+                     GraphicsPipeline& pipeline) noexcept VULKAN_RENDERER_API;
 
   void bind_index_buffer(this RenderPassEncoder& self, GPUBuffer const& buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
@@ -29,7 +30,8 @@ public:
       VULKAN_RENDERER_API;
 
 private:
-  CmdBuffer* cmd_buf_;
+  CmdBuffer*   cmd_buf_;
+  VkRenderPass render_pass_;
 };
 
 } // namespace vulkan_renderer

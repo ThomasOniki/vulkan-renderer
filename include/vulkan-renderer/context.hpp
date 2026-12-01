@@ -95,10 +95,14 @@ struct Context {
     PFN_vkQueuePresentKHR                          QueuePresentKHR;
     PFN_vkGetSwapchainImagesKHR                    GetSwapchainImagesKHR;
     PFN_vkQueueWaitIdle                            QueueWaitIdle;
-		PFN_vkCreatePipelineCache                      CreatePipelineCache;
-		PFN_vkDestroyPipelineCache                     DestroyPipelineCache;
-		PFN_vkCreateGraphicsPipelines                  CreateGraphicsPipelines;
-		PFN_vkDestroyPipeline                          DestroyPipeline;
+		PFN_vkCreateShaderModule                       CreateShaderModule;
+		PFN_vkDestroyShaderModule                      DestroyShaderModule;
+    PFN_vkCreatePipelineCache                      CreatePipelineCache;
+    PFN_vkDestroyPipelineCache                     DestroyPipelineCache;
+    PFN_vkCreatePipelineLayout                     CreatePipelineLayout;
+    PFN_vkDestroyPipelineLayout                    DestroyPipelineLayout;
+    PFN_vkCreateGraphicsPipelines                  CreateGraphicsPipelines;
+    PFN_vkDestroyPipeline                          DestroyPipeline;
   };
   // clang-format on
 

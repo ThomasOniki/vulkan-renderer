@@ -11,6 +11,7 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/matrix.hpp"
+#include "yacsl/os/file.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -49,12 +50,19 @@ int main() {
       .stride = sizeof(Vertex),
   };
 
+  auto shader_code = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
+                                           "/shaders/hello_triangle.spv",
+                                           yacsl::os::File::OpenFlags::Read)
+                         .value()
+                         .read();
+
   auto objects = StackArray<ObjectDesc, 1, usize>({
       {
           .pipeline_desc =
               {
                   .vertex_desc = vertex_desc,
                   .index_type  = IndexType::U16,
+                  .shader_code = shader_code.slice(),
               },
           .vertices = vertices.bytes(),
           .indices  = indices.bytes(),

@@ -422,8 +422,12 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.QueuePresentKHR,                          "vkQueuePresentKHR");
   load(table.GetSwapchainImagesKHR,                    "vkGetSwapchainImagesKHR");
   load(table.QueueWaitIdle,                            "vkQueueWaitIdle");
+  load(table.CreateShaderModule,                       "vkCreateShaderModule");
+  load(table.DestroyShaderModule,                      "vkDestroyShaderModule");
   load(table.CreatePipelineCache,                      "vkCreatePipelineCache");
   load(table.DestroyPipelineCache,                     "vkDestroyPipelineCache");
+  load(table.CreatePipelineLayout,                     "vkCreatePipelineLayout");
+  load(table.DestroyPipelineLayout,                    "vkDestroyPipelineLayout");
   load(table.CreateGraphicsPipelines,                  "vkCreateGraphicsPipelines");
   load(table.DestroyPipeline,                          "vkDestroyPipeline");
   // clang-format on

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/graphics_pipeline.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -24,9 +25,10 @@ public:
 
 private:
   struct DrawCall {
-    VkIndexType index_type;
-    yacsl::u64  indirect_buffer_offset;
-    yacsl::u32  indirect_draw_count;
+    GraphicsPipeline pipeline;
+    VkIndexType      index_type;
+    yacsl::u64       indirect_buffer_offset;
+    yacsl::u32       indirect_draw_count;
   };
 
   yacsl::containers::Vector<DrawCall, 16> draw_calls_;

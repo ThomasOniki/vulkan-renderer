@@ -1,6 +1,7 @@
 #include "vulkan-renderer/render_pass_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/graphics_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include <vulkan/vulkan_core.h>
@@ -11,7 +12,7 @@ namespace vulkan_renderer {
 
 RenderPassEncoder::RenderPassEncoder(CmdBuffer&          cmd_buf,
                                      RenderTarget const& target) noexcept
-    : cmd_buf_(&cmd_buf) {
+    : cmd_buf_(&cmd_buf), render_pass_(target.render_pass) {
   VkClearValue clear_value = {
       .color = {.float32 = {1, 1, 1, 1}},
   };
@@ -38,9 +39,11 @@ void RenderPassEncoder::end(this RenderPassEncoder& self) noexcept {
 }
 
 void RenderPassEncoder::bind_pipeline(this RenderPassEncoder& self,
-                                      VkPipeline pipeline) noexcept {
+                                      GraphicsPipeline& pipeline) noexcept {
+  pipeline.update_render_pass(self.render_pass_);
   CONTEXT->vk.CmdBindPipeline(self.cmd_buf_->handle(),
-                              VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+                              VK_PIPELINE_BIND_POINT_GRAPHICS,
+                              pipeline.pipeline());
 }
 
 void RenderPassEncoder::bind_index_buffer(

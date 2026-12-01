@@ -1,5 +1,6 @@
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
+#include "vulkan-renderer/graphics_pipeline.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -39,6 +40,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
 
   for (auto const& [pipeline_desc, mapped_indices] : index_map) {
     draw_calls_.push(GPUScene::DrawCall{
+        .pipeline   = GraphicsPipeline(pipeline_desc, VK_NULL_HANDLE),
         .index_type = pipeline_desc.index_type == IndexType::U16
                           ? VK_INDEX_TYPE_UINT16
                           : VK_INDEX_TYPE_UINT32,
