@@ -5,13 +5,15 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 using yacsl::u8, yacsl::u32, yacsl::containers::StackArray,
-    yacsl::ranges::Slice, yacsl::containers::Vector, yacsl::debug::assert_eq;
+    yacsl::ranges::Slice, yacsl::containers::Vector, yacsl::debug::assert_eq,
+    yacsl::debug::log_debug;
 
 namespace vulkan_renderer {
 
@@ -27,6 +29,7 @@ static VkPipelineLayout create_layout() noexcept {
                                              &CONTEXT->vk_cpu_alloc_callbacks,
                                              &layout),
             VK_SUCCESS);
+  log_debug("Created pipeline layout {}", layout);
   return layout;
 }
 
@@ -45,6 +48,7 @@ static VkShaderModule create_shader_module(Slice<u8 const> code) noexcept {
                                            &CONTEXT->vk_cpu_alloc_callbacks,
                                            &module),
             VK_SUCCESS);
+  log_debug("Created shader module {}", module);
 
   return module;
 }
@@ -78,11 +82,14 @@ GraphicsPipeline::~GraphicsPipeline() noexcept {
     if (pipeline_ != VK_NULL_HANDLE) {
       CONTEXT->vk.DestroyPipeline(CONTEXT->device, pipeline_,
                                   &CONTEXT->vk_cpu_alloc_callbacks);
+      log_debug("Destroyed pipeline {}", pipeline_);
     }
     CONTEXT->vk.DestroyPipelineLayout(CONTEXT->device, layout_,
                                       &CONTEXT->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed pipeline layout {}", layout_);
     CONTEXT->vk.DestroyShaderModule(CONTEXT->device, shader_module_,
                                     &CONTEXT->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed shader module {}", shader_module_);
   }
 }
 
@@ -201,6 +208,8 @@ void GraphicsPipeline::init(this GraphicsPipeline& self) noexcept {
                 CONTEXT->device, CONTEXT->pipeline_cache, 1, &info,
                 &CONTEXT->vk_cpu_alloc_callbacks, &self.pipeline_),
             VK_SUCCESS);
+  log_debug("Created pipeline {} with render pass {}", self.pipeline_,
+            self.render_pass_);
 }
 
 VkFormat vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept {

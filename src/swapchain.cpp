@@ -4,6 +4,7 @@
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/memory/arena.hpp"
@@ -12,7 +13,7 @@
 #include <vulkan/vulkan_core.h>
 
 using yacsl::u32, yacsl::u64, yacsl::containers::Vector;
-using yacsl::debug::assert_eq, yacsl::debug::panic;
+using yacsl::debug::assert_eq, yacsl::debug::panic, yacsl::debug::log_debug;
 using yacsl::memory::MainArenaAllocator;
 
 namespace vulkan_renderer {
@@ -97,6 +98,9 @@ void Swapchain::create_render_pass(this Swapchain& self) noexcept {
                                          &CONTEXT->vk_cpu_alloc_callbacks,
                                          &self.render_pass_),
             VK_SUCCESS);
+
+  log_debug("Created render pass {} with format {}", self.render_pass_,
+            self.format_);
 }
 
 void Swapchain::create_swapchain(this Swapchain& self) noexcept {
@@ -125,6 +129,8 @@ void Swapchain::create_swapchain(this Swapchain& self) noexcept {
                                      &CONTEXT->vk_cpu_alloc_callbacks,
                                      &self.swapchain_),
       VK_SUCCESS);
+
+  log_debug("Created swapchain {}", self.swapchain_);
 }
 
 static VkImageView create_image_view(VkImage image, VkFormat format) noexcept {
@@ -234,9 +240,11 @@ void Swapchain::deinit(this Swapchain& self) noexcept {
 
   CONTEXT->vk.DestroySwapchainKHR(CONTEXT->device, self.swapchain_,
                                   &CONTEXT->vk_cpu_alloc_callbacks);
+  log_debug("Destroyed swapchain {}", self.swapchain_);
 
   CONTEXT->vk.DestroyRenderPass(CONTEXT->device, self.render_pass_,
                                 &CONTEXT->vk_cpu_alloc_callbacks);
+  log_debug("Destroyed render pass {}", self.render_pass_);
 }
 
 Swapchain::Swapchain(Window& window) noexcept

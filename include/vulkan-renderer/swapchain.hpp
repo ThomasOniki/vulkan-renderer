@@ -2,7 +2,6 @@
 
 #include "vulkan-renderer/cmd_buffer.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"

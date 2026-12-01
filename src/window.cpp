@@ -2,9 +2,11 @@
 #include "glfw.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/math/matrix.hpp"
 
-using yacsl::u32, yacsl::math::Vec2, yacsl::debug::assert_eq;
+using yacsl::u32, yacsl::math::Vec2, yacsl::debug::assert_eq,
+    yacsl::debug::log_debug;
 
 namespace vulkan_renderer {
 
@@ -31,16 +33,23 @@ Window::Window(Vec2<u32> size, char const* title) noexcept {
   glfwSetFramebufferSizeCallback(
       handle_, [](GLFWwindow* window, int width, int height) noexcept {
         auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+        log_debug("The framebuffer of window {} was resized to {}x{}",
+                  self.handle_, width, height);
         self.framebuffer_size_ = {
             static_cast<u32>(width),
             static_cast<u32>(height),
         };
       });
   // NOLINTEND(bugprone-easily-swappable-parameters)
+
+  log_debug("Created {}x{} window {} called {?} with {}x{} framebuffer", width,
+            height, handle_, title, framebuffer_size_[0], framebuffer_size_[1]);
 }
 
 Window::~Window() noexcept {
   glfwDestroyWindow(handle_);
+
+  log_debug("Destroyed window {}", handle_);
   detail::glfw_release();
 }
 

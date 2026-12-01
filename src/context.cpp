@@ -3,6 +3,7 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -15,7 +16,7 @@
 #include <dlfcn.h>
 #endif
 
-using yacsl::memory::MainArenaAllocator;
+using yacsl::memory::MainArenaAllocator, yacsl::debug::log_debug;
 
 namespace vulkan_renderer {
 
@@ -66,8 +67,10 @@ ContextInitializer::~ContextInitializer() noexcept {
   CONTEXT->vk.DestroyCommandPool(CONTEXT->device, CONTEXT->cmd_pool,
                                  &CONTEXT->vk_cpu_alloc_callbacks);
   CONTEXT->vk.DestroyDevice(CONTEXT->device, &CONTEXT->vk_cpu_alloc_callbacks);
+  log_debug("Destroyed device {}", CONTEXT->device);
   CONTEXT->vk.DestroyInstance(CONTEXT->instance,
                               &CONTEXT->vk_cpu_alloc_callbacks);
+  log_debug("Destroyed instance {}", CONTEXT->instance);
 
 #ifdef _WIN32
   FreeLibrary(static_cast<HMODULE>(CONTEXT->vulkan_lib));
@@ -139,6 +142,8 @@ void create_instance(Context* ctx) noexcept {
             VK_SUCCESS);
 
   detail::glfw_release();
+
+  log_debug("Created instance {}", ctx->instance);
 }
 
 static void pick_physical_device(Context* ctx) noexcept {
@@ -240,6 +245,8 @@ static void create_device(Context* ctx) noexcept {
   assert_eq(ctx->vk.CreateDevice(ctx->physical_device, &info,
                                  &ctx->vk_cpu_alloc_callbacks, &ctx->device),
             VK_SUCCESS);
+
+  log_debug("Created device {}", ctx->device);
 }
 
 static void create_cmd_pool(Context* ctx) noexcept {
