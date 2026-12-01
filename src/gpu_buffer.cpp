@@ -3,6 +3,7 @@
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 #include <vulkan/vulkan_core.h>
@@ -32,6 +33,8 @@ GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
                                      &CONTEXT->vk_cpu_alloc_callbacks,
                                      &buffer_),
             VK_SUCCESS);
+  log_debug("Created buffer {} with size {} and usage {}", buffer_, size,
+            usage);
 
   VkMemoryRequirements requirements;
   CONTEXT->vk.GetBufferMemoryRequirements(CONTEXT->device, buffer_,
@@ -59,6 +62,7 @@ void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
                            &CONTEXT->vk_cpu_alloc_callbacks);
     CONTEXT->vk.DestroyBuffer(CONTEXT->device, self.buffer_,
                               &CONTEXT->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed buffer {}", self.buffer_);
   }
 }
 
