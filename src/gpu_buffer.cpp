@@ -73,12 +73,22 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
   }
 
   void* mem = nullptr;
-  assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, self.memory_, 0, data.len(),
-                                  0, &mem),
+  assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, to_map->memory_, 0,
+                                  VK_WHOLE_SIZE, 0, &mem),
             VK_SUCCESS);
   memcpy(mem, data.data(), data.len());
 
-  CONTEXT->vk.UnmapMemory(CONTEXT->device, self.memory_);
+  VkMappedMemoryRange memory_range = {
+      .sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+      .memory = to_map->memory_,
+      .offset = 0,
+      .size   = VK_WHOLE_SIZE,
+  };
+  assert_eq(
+      CONTEXT->vk.FlushMappedMemoryRanges(CONTEXT->device, 1, &memory_range),
+      VK_SUCCESS);
+
+  CONTEXT->vk.UnmapMemory(CONTEXT->device, to_map->memory_);
 
   if (to_map != &self) {
     auto cmd_buf = CmdBuffer();
