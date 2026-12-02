@@ -4,9 +4,10 @@
 #include "vulkan-renderer/graphics_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/debug/log.hpp"
 #include <vulkan/vulkan_core.h>
 
-using yacsl::containers::StackArray;
+using yacsl::containers::StackArray, yacsl::debug::log_trace1;
 
 namespace vulkan_renderer {
 
@@ -32,6 +33,22 @@ RenderPassEncoder::RenderPassEncoder(CmdBuffer&          cmd_buf,
 
   CONTEXT->vk.CmdBeginRenderPass(cmd_buf.handle(), &begin_info,
                                  VK_SUBPASS_CONTENTS_INLINE);
+
+  VkViewport viewport = {
+      .x        = 0,
+      .y        = 0,
+      .width    = static_cast<float>(target.size[0]),
+      .height   = static_cast<float>(target.size[1]),
+      .minDepth = 0,
+      .maxDepth = 1,
+  };
+  CONTEXT->vk.CmdSetViewport(cmd_buf.handle(), 0, 1, &viewport);
+
+  VkRect2D scissor = {
+      .offset = {.x = 0, .y = 0},
+      .extent = {.width = target.size[0], .height = target.size[1]},
+  };
+  CONTEXT->vk.CmdSetScissor(cmd_buf.handle(), 0, 1, &scissor);
 } // namespace vulkan_renderer
 
 void RenderPassEncoder::end(this RenderPassEncoder& self) noexcept {
@@ -51,6 +68,9 @@ void RenderPassEncoder::bind_index_buffer(
     yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
   CONTEXT->vk.CmdBindIndexBuffer(self.cmd_buf_->handle(), buffer.handle(),
                                  range.begin(), type);
+  log_trace1("Bound bytes [{}, {}) of index buffer {} (command buffer {})",
+             *range.begin(), *range.end(), buffer.handle(),
+             self.cmd_buf_->handle());
 }
 
 void RenderPassEncoder::bind_vertex_buffer(
@@ -60,6 +80,26 @@ void RenderPassEncoder::bind_vertex_buffer(
   StackArray<VkDeviceSize, 1> offsets = {range.begin()};
   CONTEXT->vk.CmdBindVertexBuffers(self.cmd_buf_->handle(), 0, handles.len(),
                                    handles.data(), offsets.data());
-} // namespace vulkan_renderer
+  log_trace1("Bound bytes [{}, {}) of vertex buffer {} (command buffer {})",
+             *range.begin(), *range.end(), buffer.handle(),
+             self.cmd_buf_->handle());
+}
+
+void RenderPassEncoder::draw_indexed_indirect(
+    this RenderPassEncoder& self, GPUBuffer const& indirect_buffer,
+    yacsl::ranges::IntegerRange<yacsl::u32> draws, yacsl::u32 stride) noexcept {
+  CONTEXT->vk.CmdDrawIndexedIndirect(self.cmd_buf_->handle(),
+                                     indirect_buffer.handle(), draws.begin(),
+                                     draws.end() - draws.begin(), stride);
+  log_trace1("CmdDrawIndexedIndirect(\n"
+             "  command buffer: {},\n"
+             "  buffer: {},\n"
+             "  offset: {},\n"
+             "  draw count: {},\n"
+             "  stride: {}\n"
+             "}",
+             self.cmd_buf_->handle(), indirect_buffer.handle(), *draws.begin(),
+             draws.end() - draws.begin(), stride);
+}
 
 } // namespace vulkan_renderer

@@ -29,6 +29,12 @@ public:
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
+  void draw_indexed_indirect(
+      this RenderPassEncoder& self, GPUBuffer const& indirect_buffer,
+      yacsl::ranges::IntegerRange<yacsl::u32> draws,
+      yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
+      VULKAN_RENDERER_API;
+
 private:
   CmdBuffer*   cmd_buf_;
   VkRenderPass render_pass_;

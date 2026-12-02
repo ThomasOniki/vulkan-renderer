@@ -2,12 +2,13 @@
 #include "vulkan-renderer/gpu_scene.hpp"
 #include "vulkan-renderer/graphics_pipeline.hpp"
 #include "yacsl/containers/hash_map.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
-using yacsl::u8, yacsl::u64, yacsl::usize;
+using yacsl::u8, yacsl::u32, yacsl::u64, yacsl::usize;
 using yacsl::containers::HashMap, yacsl::containers::Vector;
 
 namespace {
@@ -22,10 +23,10 @@ struct Hash {
 
 GPUScene Renderer::load_scene(this Renderer const& /*self*/,
                               SceneDesc const& desc) noexcept {
-  Vector<yacsl::u8>                    vertices;
-  Vector<yacsl::u8>                    indices;
+  Vector<u8>                           vertices;
+  Vector<u8>                           indices;
   Vector<VkDrawIndexedIndirectCommand> indirect_commands;
-  Vector<GPUScene::DrawCall>           draw_calls_;
+  Vector<GPUScene::DrawCall, 16>       draw_calls;
 
   auto index_map = HashMap<GraphicsPipelineDesc, Vector<usize>, 8,
                            yacsl::memory::MainArenaAllocator, Hash>(8);
@@ -39,14 +40,17 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
   }
 
   for (auto const& [pipeline_desc, mapped_indices] : index_map) {
-    draw_calls_.push(GPUScene::DrawCall{
+    draw_calls.push(GPUScene::DrawCall{
         .pipeline   = GraphicsPipeline(pipeline_desc, VK_NULL_HANDLE),
         .index_type = pipeline_desc.index_type == IndexType::U16
                           ? VK_INDEX_TYPE_UINT16
                           : VK_INDEX_TYPE_UINT32,
-        .indirect_buffer_offset =
-            indirect_commands.len() * sizeof(VkDrawIndexedIndirectCommand),
-        .indirect_draw_count = static_cast<yacsl::u32>(mapped_indices.len()),
+        .indirect_draw_range =
+            {
+                static_cast<u32>(indirect_commands.len()),
+                static_cast<u32>(indirect_commands.len()) +
+                    static_cast<yacsl::u32>(mapped_indices.len()),
+            },
     });
     for (auto const index : mapped_indices) {
       yacsl::u32 stride = desc.objects[index].pipeline_desc.vertex_desc.stride;
@@ -76,7 +80,27 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
       GPUBuffer(indices.bytes(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
   scene.indirect_buffer_ =
       GPUBuffer(indirect_commands.bytes(), VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
+  scene.draw_calls_ = yacsl::memory::move(draw_calls);
   return scene;
+}
+
+void Renderer::render_scene(this Renderer const& /*self*/,
+                            RenderPassEncoder& encoder,
+                            GPUScene const&    scene) noexcept {
+  VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
+  encoder.bind_vertex_buffer(scene.vertex_buffer_,
+                             {0, scene.vertex_buffer_.size()});
+  for (auto& draw_call : scene.draw_calls_) {
+    if (index_type != draw_call.index_type) {
+      index_type = draw_call.index_type;
+      encoder.bind_index_buffer(scene.index_buffer_,
+                                {0, scene.index_buffer_.size()}, index_type);
+    }
+    encoder.bind_pipeline(draw_call.pipeline);
+
+    encoder.draw_indexed_indirect(scene.indirect_buffer_,
+                                  draw_call.indirect_draw_range);
+  }
 }
 
 } // namespace vulkan_renderer

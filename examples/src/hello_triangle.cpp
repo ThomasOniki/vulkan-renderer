@@ -35,7 +35,7 @@ int main() {
   constexpr auto vertices = StackArray<Vertex, 3, usize>({
       {.position = {-0.5, 0.5}},
       {.position = {0.5, 0.5}},
-      {.position = {0.5, 0.5}},
+      {.position = {0, -0.5}},
   });
   constexpr auto indices  = StackArray<u16, 3, usize>{0, 1, 2};
 
@@ -90,6 +90,7 @@ int main() {
     cmd_buf.begin();
     auto render_pass = vulkan_renderer::RenderPassEncoder(
         cmd_buf, swapchain.current_render_target());
+    renderer.render_scene(render_pass, gpu_scene);
     render_pass.end();
     cmd_buf.end();
 

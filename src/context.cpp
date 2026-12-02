@@ -397,6 +397,8 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.CmdCopyBuffer,                            "vkCmdCopyBuffer");
   load(table.CmdBeginRenderPass,                       "vkCmdBeginRenderPass");
   load(table.CmdEndRenderPass,                         "vkCmdEndRenderPass");
+  load(table.CmdSetViewport,                           "vkCmdSetViewport");
+  load(table.CmdSetScissor,                            "vkCmdSetScissor");
   load(table.CmdBindPipeline,                          "vkCmdBindPipeline");
   load(table.CmdBindIndexBuffer,                       "vkCmdBindIndexBuffer");
   load(table.CmdBindVertexBuffers,                     "vkCmdBindVertexBuffers");

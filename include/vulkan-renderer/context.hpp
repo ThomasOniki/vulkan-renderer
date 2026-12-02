@@ -63,6 +63,8 @@ struct Context {
     PFN_vkCmdCopyBuffer                            CmdCopyBuffer;
     PFN_vkCmdBeginRenderPass                       CmdBeginRenderPass;
     PFN_vkCmdEndRenderPass                         CmdEndRenderPass;
+    PFN_vkCmdSetViewport                           CmdSetViewport;
+    PFN_vkCmdSetScissor                            CmdSetScissor;
     PFN_vkCmdBindPipeline                          CmdBindPipeline;
     PFN_vkCmdBindIndexBuffer                       CmdBindIndexBuffer;
     PFN_vkCmdBindVertexBuffers                     CmdBindVertexBuffers;
@@ -95,8 +97,8 @@ struct Context {
     PFN_vkQueuePresentKHR                          QueuePresentKHR;
     PFN_vkGetSwapchainImagesKHR                    GetSwapchainImagesKHR;
     PFN_vkQueueWaitIdle                            QueueWaitIdle;
-		PFN_vkCreateShaderModule                       CreateShaderModule;
-		PFN_vkDestroyShaderModule                      DestroyShaderModule;
+    PFN_vkCreateShaderModule                       CreateShaderModule;
+    PFN_vkDestroyShaderModule                      DestroyShaderModule;
     PFN_vkCreatePipelineCache                      CreatePipelineCache;
     PFN_vkDestroyPipelineCache                     DestroyPipelineCache;
     PFN_vkCreatePipelineLayout                     CreatePipelineLayout;
