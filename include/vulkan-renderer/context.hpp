@@ -28,11 +28,28 @@ struct ContextInitializer {
 };
 
 struct Context {
+  using Allocations = yacsl::containers::HashMap<void*, yacsl::usize, 16>;
+
+  struct VulkanCPUAllocCallbacks;
+
+  yacsl::memory::Arena  vkcpu_arena;
+  Allocations           vkcpu_allocs           = Allocations(16);
+  VkAllocationCallbacks vk_cpu_alloc_callbacks = {};
+  VkInstance            instance               = VK_NULL_HANDLE;
+  VkPhysicalDevice      physical_device        = VK_NULL_HANDLE;
+  VkDevice              device                 = VK_NULL_HANDLE;
+  VkQueue               queue                  = VK_NULL_HANDLE;
+
   struct DeviceInfo {
     yacsl::u32 queue_family_index         = 0;
     yacsl::u32 mappable_memory_type_index = VK_MAX_MEMORY_TYPES;
     yacsl::u32 optimal_memory_type_index  = VK_MAX_MEMORY_TYPES;
   };
+
+  DeviceInfo device_info;
+
+  VkCommandPool   cmd_pool       = VK_NULL_HANDLE;
+  VkPipelineCache pipeline_cache = VK_NULL_HANDLE;
 
   // clang-format off
   struct VulkanTable {
@@ -107,22 +124,6 @@ struct Context {
     PFN_vkDestroyPipeline                          DestroyPipeline;
   };
   // clang-format on
-
-  using Allocations = yacsl::containers::HashMap<void*, yacsl::usize, 16>;
-
-  struct VulkanCPUAllocCallbacks;
-
-  yacsl::memory::Arena  vkcpu_arena;
-  Allocations           vkcpu_allocs           = Allocations(16);
-  VkAllocationCallbacks vk_cpu_alloc_callbacks = {};
-  VkInstance            instance               = VK_NULL_HANDLE;
-  VkPhysicalDevice      physical_device        = VK_NULL_HANDLE;
-  VkDevice              device                 = VK_NULL_HANDLE;
-  VkQueue               queue                  = VK_NULL_HANDLE;
-  DeviceInfo            device_info;
-
-  VkCommandPool   cmd_pool       = VK_NULL_HANDLE;
-  VkPipelineCache pipeline_cache = VK_NULL_HANDLE;
 
   void*       vulkan_lib = nullptr;
   VulkanTable vk         = {};
