@@ -16,7 +16,8 @@
 #include <dlfcn.h>
 #endif
 
-using yacsl::memory::MainArenaAllocator, yacsl::debug::log_debug;
+using yacsl::memory::MainArenaAllocator, yacsl::debug::log_info,
+    yacsl::debug::log_debug;
 
 namespace vulkan_renderer {
 
@@ -46,6 +47,8 @@ ContextInitializer::ContextInitializer() noexcept {
   new (ctx) Context();
   CONTEXT = ctx;
 
+  log_info("Initializing context {}...", ctx);
+
   set_alloc_callbacks(ctx);
   load_global_functions(ctx);
   create_instance(ctx);
@@ -59,9 +62,19 @@ ContextInitializer::ContextInitializer() noexcept {
                          &ctx->queue);
   create_cmd_pool(ctx);
   create_pipeline_cache(ctx);
+
+  log_info("Initialized context {}.", CONTEXT);
 }
 
 ContextInitializer::~ContextInitializer() noexcept {
+  log_info("Deinitializing context {}...", CONTEXT);
+
+  for (auto const& pool : CONTEXT->descriptor_pools) {
+    CONTEXT->vk.DestroyDescriptorPool(CONTEXT->device, pool.handle,
+                                      &CONTEXT->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed descriptor pool {}", pool.handle);
+  }
+
   CONTEXT->vk.DestroyPipelineCache(CONTEXT->device, CONTEXT->pipeline_cache,
                                    &CONTEXT->vk_cpu_alloc_callbacks);
   CONTEXT->vk.DestroyCommandPool(CONTEXT->device, CONTEXT->cmd_pool,
@@ -79,6 +92,9 @@ ContextInitializer::~ContextInitializer() noexcept {
 #endif
 
   CONTEXT->~Context();
+
+  log_info("Deinitialized context {}.", CONTEXT);
+
   CONTEXT = nullptr;
 }
 
@@ -439,6 +455,13 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.DestroyPipelineLayout,                    "vkDestroyPipelineLayout");
   load(table.CreateGraphicsPipelines,                  "vkCreateGraphicsPipelines");
   load(table.DestroyPipeline,                          "vkDestroyPipeline");
+  load(table.CreateDescriptorPool,                     "vkCreateDescriptorPool");
+  load(table.DestroyDescriptorPool,                    "vkDestroyDescriptorPool");
+  load(table.CreateDescriptorSetLayout,                "vkCreateDescriptorSetLayout");
+  load(table.DestroyDescriptorSetLayout,               "vkDestroyDescriptorSetLayout");
+  load(table.AllocateDescriptorSets,                   "vkAllocateDescriptorSets");
+  load(table.FreeDescriptorSets,                       "vkFreeDescriptorSets");
+  load(table.UpdateDescriptorSets,                     "vkUpdateDescriptorSets");
   // clang-format on
 }
 

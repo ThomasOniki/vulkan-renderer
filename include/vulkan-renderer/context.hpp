@@ -1,6 +1,8 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
+#include "yacsl/containers/vector.hpp"
+#include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 #include <yacsl/containers/hash_map.hpp>
 #include <yacsl/memory/arena.hpp>
@@ -50,6 +52,12 @@ struct Context {
 
   VkCommandPool   cmd_pool       = VK_NULL_HANDLE;
   VkPipelineCache pipeline_cache = VK_NULL_HANDLE;
+
+  struct DescriptorPool {
+    VkDescriptorPool handle;
+    yacsl::u32       available_sets;
+  };
+  mutable yacsl::containers::Vector<DescriptorPool> descriptor_pools;
 
   // clang-format off
   struct VulkanTable {
@@ -122,6 +130,13 @@ struct Context {
     PFN_vkDestroyPipelineLayout                    DestroyPipelineLayout;
     PFN_vkCreateGraphicsPipelines                  CreateGraphicsPipelines;
     PFN_vkDestroyPipeline                          DestroyPipeline;
+    PFN_vkCreateDescriptorPool                     CreateDescriptorPool;
+    PFN_vkDestroyDescriptorPool                    DestroyDescriptorPool;
+    PFN_vkCreateDescriptorSetLayout                CreateDescriptorSetLayout;
+    PFN_vkDestroyDescriptorSetLayout               DestroyDescriptorSetLayout;
+    PFN_vkAllocateDescriptorSets                   AllocateDescriptorSets;
+    PFN_vkFreeDescriptorSets                       FreeDescriptorSets;
+    PFN_vkUpdateDescriptorSets                     UpdateDescriptorSets;
   };
   // clang-format on
 
