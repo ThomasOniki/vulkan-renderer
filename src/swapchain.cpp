@@ -103,36 +103,6 @@ void Swapchain::create_render_pass(this Swapchain& self) noexcept {
             self.format_);
 }
 
-void Swapchain::create_swapchain(this Swapchain& self) noexcept {
-  VkSurfaceCapabilitiesKHR capabilities;
-  CONTEXT->vk.GetPhysicalDeviceSurfaceCapabilitiesKHR(
-      CONTEXT->physical_device, self.surface_, &capabilities);
-
-  VkSwapchainCreateInfoKHR info = {
-      .sType         = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
-      .surface       = self.surface_,
-      .minImageCount = capabilities.minImageCount,
-      .imageFormat   = self.format_,
-      .imageExtent =
-          {
-              .width  = self.fb_size_[0],
-              .height = self.fb_size_[1],
-          },
-      .imageArrayLayers = 1,
-      .imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-      .preTransform     = capabilities.currentTransform,
-      .compositeAlpha   = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
-      .presentMode      = self.present_mode_,
-  };
-  yacsl::debug::assert_eq(
-      CONTEXT->vk.CreateSwapchainKHR(CONTEXT->device, &info,
-                                     &CONTEXT->vk_cpu_alloc_callbacks,
-                                     &self.swapchain_),
-      VK_SUCCESS);
-
-  log_debug("Created swapchain {}", self.swapchain_);
-}
-
 static VkImageView create_image_view(VkImage image, VkFormat format) noexcept {
   VkImageViewCreateInfo info = {
       .sType    = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -174,6 +144,54 @@ static VkFramebuffer create_framebuffer(VkRenderPass           render_pass,
   return framebuffer;
 }
 
+void Swapchain::create_swapchain(this Swapchain& self) noexcept {
+  VkSurfaceCapabilitiesKHR capabilities;
+  CONTEXT->vk.GetPhysicalDeviceSurfaceCapabilitiesKHR(
+      CONTEXT->physical_device, self.surface_, &capabilities);
+
+  VkSwapchainCreateInfoKHR info = {
+      .sType         = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
+      .surface       = self.surface_,
+      .minImageCount = capabilities.minImageCount,
+      .imageFormat   = self.format_,
+      .imageExtent =
+          {
+              .width  = self.fb_size_[0],
+              .height = self.fb_size_[1],
+          },
+      .imageArrayLayers = 1,
+      .imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+      .preTransform     = capabilities.currentTransform,
+      .compositeAlpha   = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+      .presentMode      = self.present_mode_,
+  };
+  yacsl::debug::assert_eq(
+      CONTEXT->vk.CreateSwapchainKHR(CONTEXT->device, &info,
+                                     &CONTEXT->vk_cpu_alloc_callbacks,
+                                     &self.swapchain_),
+      VK_SUCCESS);
+
+  log_debug("Created swapchain {}", self.swapchain_);
+
+  u32 image_count = 0;
+  assert_eq(CONTEXT->vk.GetSwapchainImagesKHR(CONTEXT->device, self.swapchain_,
+                                              &image_count, nullptr),
+            VK_SUCCESS);
+  auto images = Vector<VkImage, 4>(image_count);
+
+  assert_eq(CONTEXT->vk.GetSwapchainImagesKHR(CONTEXT->device, self.swapchain_,
+                                              &image_count, images.data()),
+            VK_SUCCESS);
+
+  self.image_views_.resize(image_count);
+  self.framebuffers_.resize(image_count);
+  for (u32 i = 0; i < image_count; ++i) {
+    self.image_views_[i]  = create_image_view(images[i], self.format_);
+    self.framebuffers_[i] = create_framebuffer(
+        self.render_pass_, self.image_views_[i], self.fb_size_);
+  }
+}
+
 static VkSemaphore create_semaphore() noexcept {
   VkSemaphoreCreateInfo info = {
       .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
@@ -198,40 +216,39 @@ static VkFence create_fence() noexcept {
   return fence;
 }
 
-void Swapchain::init(this Swapchain& self) noexcept {
+void Swapchain::recreate_swapchain(this Swapchain& self) noexcept {
+  VkFormat old_format = self.format_;
   self.pick_format();
   self.pick_present_mode();
-  self.create_render_pass();
+
+  if (self.format_ != old_format) {
+    CONTEXT->vk.DestroyRenderPass(CONTEXT->device, self.render_pass_,
+                                  &CONTEXT->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed render pass {}", self.render_pass_);
+    self.create_render_pass();
+  }
+
+  self.destroy_swapchain();
+
+  auto old_image_count = self.image_count();
+
   self.create_swapchain();
 
-  u32 image_count = 0;
-  assert_eq(CONTEXT->vk.GetSwapchainImagesKHR(CONTEXT->device, self.swapchain_,
-                                              &image_count, nullptr),
-            VK_SUCCESS);
-  auto images = Vector<VkImage, 4>(image_count);
-
-  assert_eq(CONTEXT->vk.GetSwapchainImagesKHR(CONTEXT->device, self.swapchain_,
-                                              &image_count, images.data()),
-            VK_SUCCESS);
-
-  self.image_views_.resize(image_count);
-  self.framebuffers_.resize(image_count);
-  self.render_finished_semaphores_.resize(image_count);
-  for (u32 i = 0; i < image_count; ++i) {
-    self.image_views_[i]  = create_image_view(images[i], self.format_);
-    self.framebuffers_[i] = create_framebuffer(
-        self.render_pass_, self.image_views_[i], self.fb_size_);
-    self.render_finished_semaphores_[i] = create_semaphore();
+  for (; old_image_count < self.image_count(); ++old_image_count) {
+    self.render_finished_semaphores_.push(create_semaphore());
+  }
+  for (; old_image_count > self.image_count(); --old_image_count) {
+    CONTEXT->vk.DestroySemaphore(
+        CONTEXT->device, self.render_finished_semaphores_[old_image_count - 1],
+        &CONTEXT->vk_cpu_alloc_callbacks);
+    self.render_finished_semaphores_.pop();
   }
 }
 
-void Swapchain::deinit(this Swapchain& self) noexcept {
+void Swapchain::destroy_swapchain(this Swapchain& self) noexcept {
   CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
 
   for (yacsl::u32 i = 0; i < self.image_count(); ++i) {
-    CONTEXT->vk.DestroySemaphore(CONTEXT->device,
-                                 self.render_finished_semaphores_[i],
-                                 &CONTEXT->vk_cpu_alloc_callbacks);
     CONTEXT->vk.DestroyFramebuffer(CONTEXT->device, self.framebuffers_[i],
                                    &CONTEXT->vk_cpu_alloc_callbacks);
     CONTEXT->vk.DestroyImageView(CONTEXT->device, self.image_views_[i],
@@ -241,10 +258,6 @@ void Swapchain::deinit(this Swapchain& self) noexcept {
   CONTEXT->vk.DestroySwapchainKHR(CONTEXT->device, self.swapchain_,
                                   &CONTEXT->vk_cpu_alloc_callbacks);
   log_debug("Destroyed swapchain {}", self.swapchain_);
-
-  CONTEXT->vk.DestroyRenderPass(CONTEXT->device, self.render_pass_,
-                                &CONTEXT->vk_cpu_alloc_callbacks);
-  log_debug("Destroyed render pass {}", self.render_pass_);
 }
 
 Swapchain::Swapchain(Window& window) noexcept
@@ -256,12 +269,29 @@ Swapchain::Swapchain(Window& window) noexcept
     render_finished_fences_[i]    = create_fence();
   }
 
-  init();
+  pick_format();
+  pick_present_mode();
+  create_render_pass();
+  create_swapchain();
+
+  for (u32 i = 0; i < image_count(); ++i) {
+    render_finished_semaphores_.push(create_semaphore());
+  }
   acquire_image();
 }
 
 Swapchain::~Swapchain() noexcept {
-  deinit();
+  CONTEXT->vk.DestroyRenderPass(CONTEXT->device, render_pass_,
+                                &CONTEXT->vk_cpu_alloc_callbacks);
+  log_debug("Destroyed render pass {}", render_pass_);
+
+  destroy_swapchain();
+
+  for (VkSemaphore semaphore : render_finished_semaphores_) {
+    CONTEXT->vk.DestroySemaphore(CONTEXT->device, semaphore,
+                                 &CONTEXT->vk_cpu_alloc_callbacks);
+  }
+
   for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i) {
     CONTEXT->vk.DestroyFence(CONTEXT->device, render_finished_fences_[i],
                              &CONTEXT->vk_cpu_alloc_callbacks);
@@ -295,8 +325,7 @@ void Swapchain::acquire_image(this Swapchain& self) noexcept {
       &self.image_index_);
 
   if (result == VK_ERROR_OUT_OF_DATE_KHR) {
-    self.deinit();
-    self.init();
+    self.recreate_swapchain();
     self.acquire_image();
   } else {
     assert_eq(result, VK_SUCCESS);
@@ -331,9 +360,8 @@ void Swapchain::draw_frame(this Swapchain&  self,
   auto fb_size = self.window_->framebuffer_size();
   if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR ||
       fb_size != self.fb_size_) {
-    self.deinit();
     self.fb_size_ = fb_size;
-    self.init();
+    self.recreate_swapchain();
   }
 
   self.acquire_image();

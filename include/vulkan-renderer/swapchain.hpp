@@ -81,16 +81,14 @@ private:
       render_finished_fences_ = {};
 
 private:
-  void init(this Swapchain& self) noexcept;
   void pick_format(this Swapchain& self) noexcept;
   void pick_present_mode(this Swapchain& self) noexcept;
   void create_render_pass(this Swapchain& self) noexcept;
   void create_swapchain(this Swapchain& self) noexcept;
-  void create_image_views(this Swapchain& self) noexcept;
-  void create_framebuffers(this Swapchain& self) noexcept;
   void acquire_image(this Swapchain& self) noexcept;
 
-  void deinit(this Swapchain& self) noexcept;
+  void recreate_swapchain(this Swapchain& self) noexcept;
+  void destroy_swapchain(this Swapchain& self) noexcept;
 };
 
 } // namespace vulkan_renderer
