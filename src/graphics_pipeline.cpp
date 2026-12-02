@@ -102,6 +102,7 @@ void GraphicsPipeline::update_render_pass(this GraphicsPipeline& self,
     if (old_pipeline != VK_NULL_HANDLE) {
       CONTEXT->vk.DestroyPipeline(CONTEXT->device, old_pipeline,
                                   &CONTEXT->vk_cpu_alloc_callbacks);
+      log_debug("Destroyed pipeline {}", old_pipeline);
     }
   }
 }
