@@ -2,6 +2,8 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/graphics_pipeline.hpp"
+#include "vulkan-renderer/render_target.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -32,6 +34,34 @@ public:
       this CmdEncoder& self, GPUBuffer const& src, GPUBuffer const& dst,
       yacsl::ranges::Slice<VkBufferCopy const, yacsl::u32> regions) noexcept;
 
+  struct ClearColor {
+    yacsl::f32 r;
+    yacsl::f32 g;
+    yacsl::f32 b;
+    yacsl::f32 a;
+  };
+
+  // Will call begin() if neccessary
+  void begin_rendering(this CmdEncoder& self, RenderTarget const& target,
+                       ClearColor color) noexcept VULKAN_RENDERER_API;
+
+  void bind_pipeline(this CmdEncoder&  self,
+                     GraphicsPipeline& pipeline) noexcept VULKAN_RENDERER_API;
+
+  void bind_index_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
+                         yacsl::ranges::IntegerRange<yacsl::u64> range,
+                         VkIndexType type) noexcept VULKAN_RENDERER_API;
+  void
+  bind_vertex_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
+                     yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
+      VULKAN_RENDERER_API;
+
+  void draw_indexed_indirect(
+      this CmdEncoder& self, GPUBuffer const& indirect_buffer,
+      yacsl::ranges::IntegerRange<yacsl::u32> draws,
+      yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
+      VULKAN_RENDERER_API;
+
   void submit(this CmdEncoder const& self,
               SubmitInfo             submit_info) noexcept VULKAN_RENDERER_API;
 
@@ -48,6 +78,8 @@ public:
 
 private:
   VkCommandBuffer cmd_encoder_ = VK_NULL_HANDLE;
+  VkRenderPass    render_pass_ = VK_NULL_HANDLE;
+  bool            began_       = false;
 };
 
 } // namespace vulkan_renderer

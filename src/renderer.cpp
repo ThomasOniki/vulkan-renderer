@@ -1,4 +1,5 @@
 #include "vulkan-renderer/renderer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
 #include "vulkan-renderer/graphics_pipeline.hpp"
 #include "yacsl/containers/hash_map.hpp"
@@ -84,9 +85,8 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
   return scene;
 }
 
-void Renderer::render_scene(this Renderer const& /*self*/,
-                            RenderCmdEncoder& encoder,
-                            GPUScene const&   scene) noexcept {
+void Renderer::render_scene(this Renderer const& /*self*/, CmdEncoder& encoder,
+                            GPUScene const& scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
   encoder.bind_vertex_buffer(scene.vertex_buffer_,
                              {0, scene.vertex_buffer_.size()});

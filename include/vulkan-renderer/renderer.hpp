@@ -1,8 +1,8 @@
 #pragma once
 
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/render_cmd_encoder.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 
 namespace vulkan_renderer {
@@ -20,7 +20,7 @@ public:
   GPUScene load_scene(this Renderer const& self,
                       SceneDesc const&     desc) noexcept VULKAN_RENDERER_API;
 
-  void render_scene(this Renderer const& self, RenderCmdEncoder& encoder,
+  void render_scene(this Renderer const& self, CmdEncoder& encoder,
                     GPUScene const& scene) noexcept VULKAN_RENDERER_API;
 };
 

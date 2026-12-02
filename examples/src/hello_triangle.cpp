@@ -1,7 +1,6 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/render_cmd_encoder.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 #include "vulkan-renderer/swapchain.hpp"
@@ -86,15 +85,13 @@ int main() {
   }
 
   while (!window.should_close()) {
-    auto& cmd_encoder = cmd_encoders[swapchain.current_image_index()];
-    cmd_encoder.begin();
-    auto render_encoder = vulkan_renderer::RenderCmdEncoder(
-        cmd_encoder, swapchain.current_render_target());
-    renderer.render_scene(render_encoder, gpu_scene);
-    render_encoder.end();
-    cmd_encoder.end();
+    auto& encoder = cmd_encoders[swapchain.current_image_index()];
+    encoder.begin_rendering(swapchain.current_render_target(),
+                            {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
+    renderer.render_scene(encoder, gpu_scene);
+    encoder.end();
 
-    swapchain.draw_frame(cmd_encoder);
+    swapchain.draw_frame(encoder);
     window.update();
   }
   yacsl::debug::flush_logger();

@@ -1,12 +1,17 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
+#include "vulkan-renderer/render_target.hpp"
+#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/log.hpp"
+#include "yacsl/math/matrix.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using yacsl::debug::assert_eq, yacsl::containers::Vector;
+using yacsl::containers::StackArray, yacsl::containers::Vector;
+using yacsl::debug::assert_eq, yacsl::debug::log_trace1;
 using yacsl::ranges::Slice, yacsl::u32, yacsl::u64;
 
 namespace vulkan_renderer {
@@ -35,11 +40,20 @@ void CmdEncoder::begin(this CmdEncoder& self) noexcept {
   VkCommandBufferBeginInfo info = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
   };
-  assert_eq(CONTEXT->vk.BeginCommandBuffer(self.cmd_encoder_, &info), VK_SUCCESS);
+  assert_eq(CONTEXT->vk.BeginCommandBuffer(self.cmd_encoder_, &info),
+            VK_SUCCESS);
+  self.began_ = true;
 }
 
 void CmdEncoder::end(this CmdEncoder& self) noexcept {
+  yacsl::debug::assert_(self.began_,
+                        "Called end() on a CmdEncoder that hadn't begun!");
+  if (self.render_pass_ != VK_NULL_HANDLE) {
+    self.render_pass_ = VK_NULL_HANDLE;
+    CONTEXT->vk.CmdEndRenderPass(self.cmd_encoder_);
+  }
   assert_eq(CONTEXT->vk.EndCommandBuffer(self.cmd_encoder_), VK_SUCCESS);
+  self.began_ = false;
 }
 
 void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
@@ -47,6 +61,95 @@ void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
                               Slice<VkBufferCopy const, u32> regions) noexcept {
   CONTEXT->vk.CmdCopyBuffer(self.cmd_encoder_, src.handle(), dst.handle(),
                             regions.len(), regions.data());
+}
+
+void CmdEncoder::begin_rendering(this CmdEncoder&    self,
+                                 RenderTarget const& target,
+                                 ClearColor          color) noexcept {
+  if (!self.began_) {
+    self.begin();
+  }
+  self.render_pass_ = target.render_pass;
+
+  VkClearValue clear_value = {
+      .color = {.float32 = {color.r, color.g, color.b, color.a}},
+  };
+
+  VkRenderPassBeginInfo begin_info = {
+      .sType       = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+      .renderPass  = target.render_pass,
+      .framebuffer = target.framebuffer,
+      .renderArea =
+          {
+              .offset = {.x = 0, .y = 0},
+              .extent = {.width = target.size[0], .height = target.size[1]},
+          },
+      .clearValueCount = 1,
+      .pClearValues    = &clear_value,
+  };
+
+  CONTEXT->vk.CmdBeginRenderPass(self.cmd_encoder_, &begin_info,
+                                 VK_SUBPASS_CONTENTS_INLINE);
+
+  VkViewport viewport = {
+      .x        = 0,
+      .y        = 0,
+      .width    = static_cast<float>(target.size[0]),
+      .height   = static_cast<float>(target.size[1]),
+      .minDepth = 0,
+      .maxDepth = 1,
+  };
+  CONTEXT->vk.CmdSetViewport(self.cmd_encoder_, 0, 1, &viewport);
+
+  VkRect2D scissor = {
+      .offset = {.x = 0, .y = 0},
+      .extent = {.width = target.size[0], .height = target.size[1]},
+  };
+  CONTEXT->vk.CmdSetScissor(self.cmd_encoder_, 0, 1, &scissor);
+}
+
+void CmdEncoder::bind_pipeline(this CmdEncoder&  self,
+                               GraphicsPipeline& pipeline) noexcept {
+  pipeline.update_render_pass(self.render_pass_);
+  CONTEXT->vk.CmdBindPipeline(
+      self.cmd_encoder_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.pipeline());
+}
+
+void CmdEncoder::bind_index_buffer(
+    this CmdEncoder& self, GPUBuffer const& buffer,
+    yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
+  CONTEXT->vk.CmdBindIndexBuffer(self.cmd_encoder_, buffer.handle(),
+                                 range.begin(), type);
+  log_trace1("Bound bytes [{}, {}) of index buffer {} (command buffer {})",
+             *range.begin(), *range.end(), buffer.handle(), self.cmd_encoder_);
+}
+
+void CmdEncoder::bind_vertex_buffer(
+    this CmdEncoder& self, GPUBuffer const& buffer,
+    yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept {
+  StackArray<VkBuffer, 1>     handles = {buffer.handle()};
+  StackArray<VkDeviceSize, 1> offsets = {range.begin()};
+  CONTEXT->vk.CmdBindVertexBuffers(self.cmd_encoder_, 0, handles.len(),
+                                   handles.data(), offsets.data());
+  log_trace1("Bound bytes [{}, {}) of vertex buffer {} (command buffer {})",
+             *range.begin(), *range.end(), buffer.handle(), self.cmd_encoder_);
+}
+
+void CmdEncoder::draw_indexed_indirect(
+    this CmdEncoder& self, GPUBuffer const& indirect_buffer,
+    yacsl::ranges::IntegerRange<yacsl::u32> draws, yacsl::u32 stride) noexcept {
+  CONTEXT->vk.CmdDrawIndexedIndirect(self.cmd_encoder_,
+                                     indirect_buffer.handle(), draws.begin(),
+                                     draws.end() - draws.begin(), stride);
+  log_trace1("CmdDrawIndexedIndirect(\n"
+             "  command buffer: {},\n"
+             "  buffer: {},\n"
+             "  offset: {},\n"
+             "  draw count: {},\n"
+             "  stride: {}\n"
+             "}",
+             self.cmd_encoder_, indirect_buffer.handle(), *draws.begin(),
+             draws.end() - draws.begin(), stride);
 }
 
 void CmdEncoder::submit(this CmdEncoder const& self,
