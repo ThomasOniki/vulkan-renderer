@@ -1,4 +1,4 @@
-#include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -11,7 +11,7 @@ using yacsl::ranges::Slice, yacsl::u32, yacsl::u64;
 
 namespace vulkan_renderer {
 
-CmdBuffer::CmdBuffer() noexcept {
+CmdEncoder::CmdEncoder() noexcept {
   VkCommandBufferAllocateInfo info = {
       .sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
       .commandPool        = CONTEXT->cmd_pool,
@@ -19,38 +19,38 @@ CmdBuffer::CmdBuffer() noexcept {
       .commandBufferCount = 1,
   };
   assert_eq(
-      CONTEXT->vk.AllocateCommandBuffers(CONTEXT->device, &info, &cmd_buf_),
+      CONTEXT->vk.AllocateCommandBuffers(CONTEXT->device, &info, &cmd_encoder_),
       VK_SUCCESS);
 }
 
-CmdBuffer::~CmdBuffer() noexcept {
-  if (cmd_buf_ != VK_NULL_HANDLE) {
+CmdEncoder::~CmdEncoder() noexcept {
+  if (cmd_encoder_ != VK_NULL_HANDLE) {
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
     CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool, 1,
-                                   &cmd_buf_);
+                                   &cmd_encoder_);
   }
 }
 
-void CmdBuffer::begin(this CmdBuffer& self) noexcept {
+void CmdEncoder::begin(this CmdEncoder& self) noexcept {
   VkCommandBufferBeginInfo info = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
   };
-  assert_eq(CONTEXT->vk.BeginCommandBuffer(self.cmd_buf_, &info), VK_SUCCESS);
+  assert_eq(CONTEXT->vk.BeginCommandBuffer(self.cmd_encoder_, &info), VK_SUCCESS);
 }
 
-void CmdBuffer::end(this CmdBuffer& self) noexcept {
-  assert_eq(CONTEXT->vk.EndCommandBuffer(self.cmd_buf_), VK_SUCCESS);
+void CmdEncoder::end(this CmdEncoder& self) noexcept {
+  assert_eq(CONTEXT->vk.EndCommandBuffer(self.cmd_encoder_), VK_SUCCESS);
 }
 
-void CmdBuffer::copy_buffers(this CmdBuffer& self, GPUBuffer const& src,
-                             GPUBuffer const&               dst,
-                             Slice<VkBufferCopy const, u32> regions) noexcept {
-  CONTEXT->vk.CmdCopyBuffer(self.cmd_buf_, src.handle(), dst.handle(),
+void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
+                              GPUBuffer const&               dst,
+                              Slice<VkBufferCopy const, u32> regions) noexcept {
+  CONTEXT->vk.CmdCopyBuffer(self.cmd_encoder_, src.handle(), dst.handle(),
                             regions.len(), regions.data());
 }
 
-void CmdBuffer::submit(this CmdBuffer const& self,
-                       SubmitInfo            submit_info) noexcept {
+void CmdEncoder::submit(this CmdEncoder const& self,
+                        SubmitInfo             submit_info) noexcept {
   Vector<VkSemaphore> wait_semaphores;
   wait_semaphores.reserve(submit_info.wait_infoes.len());
   Vector<VkPipelineStageFlags> wait_stages;
@@ -67,7 +67,7 @@ void CmdBuffer::submit(this CmdBuffer const& self,
       .pWaitSemaphores    = wait_semaphores.data(),
       .pWaitDstStageMask  = wait_stages.data(),
       .commandBufferCount = 1,
-      .pCommandBuffers    = &self.cmd_buf_,
+      .pCommandBuffers    = &self.cmd_encoder_,
       .signalSemaphoreCount =
           submit_info.signal_semaphore == VK_NULL_HANDLE ? u32{0} : u32{1},
       .pSignalSemaphores = &submit_info.signal_semaphore,

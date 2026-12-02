@@ -1,5 +1,5 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -95,16 +95,16 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
   CONTEXT->vk.UnmapMemory(CONTEXT->device, to_map->memory_);
 
   if (to_map != &self) {
-    auto cmd_buf = CmdBuffer();
-    cmd_buf.begin();
+    auto cmd_encoder = CmdEncoder();
+    cmd_encoder.begin();
     VkBufferCopy region = {
         .srcOffset = 0,
         .dstOffset = offset,
         .size      = data.len(),
     };
-    cmd_buf.copy_buffers(*to_map, self, {region});
-    cmd_buf.end();
-    cmd_buf.submit({});
+    cmd_encoder.copy_buffers(*to_map, self, {region});
+    cmd_encoder.end();
+    cmd_encoder.submit({});
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
   }
 }

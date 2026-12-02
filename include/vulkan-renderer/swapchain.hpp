@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -22,8 +22,8 @@ public:
   Swapchain& operator=(this Swapchain& self, Swapchain const&) = delete;
   Swapchain& operator=(this Swapchain& self, Swapchain&&)      = delete;
 
-  void draw_frame(this Swapchain&  self,
-                  CmdBuffer const& cmd_buf) noexcept VULKAN_RENDERER_API;
+  void draw_frame(this Swapchain&   self,
+                  CmdEncoder const& cmd_encoder) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto surface(this Swapchain const& self) noexcept {
     return self.surface_;

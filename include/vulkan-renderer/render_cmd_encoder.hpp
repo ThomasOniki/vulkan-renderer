@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/graphics_pipeline.hpp"
@@ -11,32 +11,32 @@
 
 namespace vulkan_renderer {
 
-class RenderPassEncoder {
+class RenderCmdEncoder {
 public:
-  explicit RenderPassEncoder(CmdBuffer&          cmd_buf,
-                             RenderTarget const& target) noexcept
+  explicit RenderCmdEncoder(CmdEncoder&         cmd_encoder,
+                            RenderTarget const& target) noexcept
       VULKAN_RENDERER_API;
-  void end(this RenderPassEncoder& self) noexcept VULKAN_RENDERER_API;
+  void end(this RenderCmdEncoder& self) noexcept VULKAN_RENDERER_API;
 
-  void bind_pipeline(this RenderPassEncoder& self,
+  void bind_pipeline(this RenderCmdEncoder& self,
                      GraphicsPipeline& pipeline) noexcept VULKAN_RENDERER_API;
 
-  void bind_index_buffer(this RenderPassEncoder& self, GPUBuffer const& buffer,
+  void bind_index_buffer(this RenderCmdEncoder& self, GPUBuffer const& buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
                          VkIndexType type) noexcept VULKAN_RENDERER_API;
   void
-  bind_vertex_buffer(this RenderPassEncoder& self, GPUBuffer const& buffer,
+  bind_vertex_buffer(this RenderCmdEncoder& self, GPUBuffer const& buffer,
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
   void draw_indexed_indirect(
-      this RenderPassEncoder& self, GPUBuffer const& indirect_buffer,
+      this RenderCmdEncoder& self, GPUBuffer const& indirect_buffer,
       yacsl::ranges::IntegerRange<yacsl::u32> draws,
       yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
       VULKAN_RENDERER_API;
 
 private:
-  CmdBuffer*   cmd_buf_;
+  CmdEncoder*  cmd_encoder_;
   VkRenderPass render_pass_;
 };
 

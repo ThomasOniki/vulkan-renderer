@@ -30,7 +30,7 @@ public:
   GraphicsPipeline& operator=(this GraphicsPipeline&,
                               GraphicsPipeline const&) = delete;
 
-  // Called by RenderPassEncoder::bind_pipeline()
+  // Called by RenderCmdEncoder::bind_pipeline()
   void update_render_pass(this GraphicsPipeline& self,
                           VkRenderPass           render_pass) noexcept;
 

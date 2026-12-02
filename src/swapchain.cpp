@@ -1,5 +1,5 @@
 #include "vulkan-renderer/swapchain.hpp"
-#include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -332,9 +332,9 @@ void Swapchain::acquire_image(this Swapchain& self) noexcept {
   }
 }
 
-void Swapchain::draw_frame(this Swapchain&  self,
-                           CmdBuffer const& cmd_buf) noexcept {
-  cmd_buf.submit({
+void Swapchain::draw_frame(this Swapchain&   self,
+                           CmdEncoder const& cmd_encoder) noexcept {
+  cmd_encoder.submit({
       .wait_infoes =
           {
               {

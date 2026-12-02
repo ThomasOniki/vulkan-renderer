@@ -1,7 +1,7 @@
-#include "vulkan-renderer/cmd_buffer.hpp"
+#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/render_pass_encoder.hpp"
+#include "vulkan-renderer/render_cmd_encoder.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 #include "vulkan-renderer/swapchain.hpp"
@@ -15,7 +15,7 @@
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using vulkan_renderer::CmdBuffer;
+using vulkan_renderer::CmdEncoder;
 using vulkan_renderer::Renderer, vulkan_renderer::Window,
     vulkan_renderer::Swapchain;
 using vulkan_renderer::SceneDesc, vulkan_renderer::ObjectDesc,
@@ -78,23 +78,23 @@ int main() {
   auto window    = Window({800, 400}, "hello triangle");
   auto swapchain = Swapchain(window);
 
-  yacsl::containers::Vector<CmdBuffer, 4> cmd_bufs;
-  cmd_bufs.reserve(swapchain.image_count());
+  yacsl::containers::Vector<CmdEncoder, 4> cmd_encoders;
+  cmd_encoders.reserve(swapchain.image_count());
 
   for (yacsl::usize i = 0; i < swapchain.image_count(); ++i) {
-    cmd_bufs.push(CmdBuffer());
+    cmd_encoders.push(CmdEncoder());
   }
 
   while (!window.should_close()) {
-    auto& cmd_buf = cmd_bufs[swapchain.current_image_index()];
-    cmd_buf.begin();
-    auto render_pass = vulkan_renderer::RenderPassEncoder(
-        cmd_buf, swapchain.current_render_target());
-    renderer.render_scene(render_pass, gpu_scene);
-    render_pass.end();
-    cmd_buf.end();
+    auto& cmd_encoder = cmd_encoders[swapchain.current_image_index()];
+    cmd_encoder.begin();
+    auto render_encoder = vulkan_renderer::RenderCmdEncoder(
+        cmd_encoder, swapchain.current_render_target());
+    renderer.render_scene(render_encoder, gpu_scene);
+    render_encoder.end();
+    cmd_encoder.end();
 
-    swapchain.draw_frame(cmd_buf);
+    swapchain.draw_frame(cmd_encoder);
     window.update();
   }
   yacsl::debug::flush_logger();

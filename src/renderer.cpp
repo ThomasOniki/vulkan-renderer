@@ -85,8 +85,8 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
 }
 
 void Renderer::render_scene(this Renderer const& /*self*/,
-                            RenderPassEncoder& encoder,
-                            GPUScene const&    scene) noexcept {
+                            RenderCmdEncoder& encoder,
+                            GPUScene const&   scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
   encoder.bind_vertex_buffer(scene.vertex_buffer_,
                              {0, scene.vertex_buffer_.size()});
