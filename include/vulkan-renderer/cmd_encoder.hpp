@@ -2,7 +2,7 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/graphics_pipeline.hpp"
+#include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -45,8 +45,8 @@ public:
   void begin_rendering(this CmdEncoder& self, RenderTarget const& target,
                        ClearColor color) noexcept VULKAN_RENDERER_API;
 
-  void bind_pipeline(this CmdEncoder&  self,
-                     GraphicsPipeline& pipeline) noexcept VULKAN_RENDERER_API;
+  void bind_pipeline(this CmdEncoder& self,
+                     RenderPipeline&  pipeline) noexcept VULKAN_RENDERER_API;
 
   void bind_index_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,

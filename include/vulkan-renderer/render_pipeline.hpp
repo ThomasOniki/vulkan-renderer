@@ -1,21 +1,21 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/graphics_pipeline_desc.hpp"
+#include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
-class GraphicsPipeline {
+class RenderPipeline {
 public:
-  explicit GraphicsPipeline(GraphicsPipelineDesc const& desc,
-                            VkRenderPass render_pass = VK_NULL_HANDLE) noexcept
+  explicit RenderPipeline(RenderPipelineDesc const& desc,
+                          VkRenderPass render_pass = VK_NULL_HANDLE) noexcept
       VULKAN_RENDERER_API;
-  ~GraphicsPipeline() noexcept VULKAN_RENDERER_API;
+  ~RenderPipeline() noexcept VULKAN_RENDERER_API;
 
-  GraphicsPipeline(GraphicsPipeline&& other) noexcept
+  RenderPipeline(RenderPipeline&& other) noexcept
       : vertex_attributes_(yacsl::memory::move(other.vertex_attributes_)),
         vertex_stride_(other.vertex_stride_),
         shader_module_(other.shader_module_), layout_(other.layout_),
@@ -24,17 +24,16 @@ public:
     other.pipeline_ = VK_NULL_HANDLE;
   }
 
-  GraphicsPipeline(GraphicsPipeline const&)            = delete;
-  GraphicsPipeline& operator=(this GraphicsPipeline&,
-                              GraphicsPipeline&&)      = delete;
-  GraphicsPipeline& operator=(this GraphicsPipeline&,
-                              GraphicsPipeline const&) = delete;
+  RenderPipeline(RenderPipeline const&)                             = delete;
+  RenderPipeline& operator=(this RenderPipeline&, RenderPipeline&&) = delete;
+  RenderPipeline& operator=(this RenderPipeline&,
+                            RenderPipeline const&)                  = delete;
 
   // Called by RenderCmdEncoder::bind_pipeline()
-  void update_render_pass(this GraphicsPipeline& self,
-                          VkRenderPass           render_pass) noexcept;
+  void update_render_pass(this RenderPipeline& self,
+                          VkRenderPass         render_pass) noexcept;
 
-  [[nodiscard]] auto pipeline(this GraphicsPipeline const& self) noexcept {
+  [[nodiscard]] auto pipeline(this RenderPipeline const& self) noexcept {
     return self.pipeline_;
   }
 
@@ -49,7 +48,7 @@ private:
   VkRenderPass     render_pass_;
 
 private:
-  void init(this GraphicsPipeline& self) noexcept;
+  void init(this RenderPipeline& self) noexcept;
 };
 
 } // namespace vulkan_renderer

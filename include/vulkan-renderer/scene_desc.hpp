@@ -1,13 +1,13 @@
 #pragma once
 
-#include "vulkan-renderer/graphics_pipeline_desc.hpp"
+#include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace vulkan_renderer {
 
 struct ObjectDesc {
-  GraphicsPipelineDesc pipeline_desc;
+  RenderPipelineDesc pipeline_desc;
 
   yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
   yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};

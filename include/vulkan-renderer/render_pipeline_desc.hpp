@@ -12,15 +12,15 @@ enum class IndexType : yacsl::u8 {
   U32 = 4,
 };
 
-struct GraphicsPipelineDesc {
+struct RenderPipelineDesc {
   VertexDesc vertex_desc;
   IndexType  index_type = IndexType::U32;
 
   // This must be a SPIRV 1.0 binary with entrypoints vsmain and fsmain.
   yacsl::ranges::Slice<yacsl::u8 const> shader_code = {nullptr, 0ZU};
 
-  constexpr bool operator==(this GraphicsPipelineDesc const&,
-                            GraphicsPipelineDesc const&) noexcept = default;
+  constexpr bool operator==(this RenderPipelineDesc const&,
+                            RenderPipelineDesc const&) noexcept = default;
 };
 
 } // namespace vulkan_renderer

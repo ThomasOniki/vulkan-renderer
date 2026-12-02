@@ -108,8 +108,8 @@ void CmdEncoder::begin_rendering(this CmdEncoder&    self,
   CONTEXT->vk.CmdSetScissor(self.cmd_encoder_, 0, 1, &scissor);
 }
 
-void CmdEncoder::bind_pipeline(this CmdEncoder&  self,
-                               GraphicsPipeline& pipeline) noexcept {
+void CmdEncoder::bind_pipeline(this CmdEncoder& self,
+                               RenderPipeline&  pipeline) noexcept {
   pipeline.update_render_pass(self.render_pass_);
   CONTEXT->vk.CmdBindPipeline(
       self.cmd_encoder_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.pipeline());

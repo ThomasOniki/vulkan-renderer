@@ -1,6 +1,6 @@
-#include "vulkan-renderer/graphics_pipeline.hpp"
 #include "vulkan-renderer/context.hpp"
-#include "vulkan-renderer/graphics_pipeline_desc.hpp"
+#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -56,8 +56,8 @@ static VkShaderModule create_shader_module(Slice<u8 const> code) noexcept {
 static VkFormat
 vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 
-GraphicsPipeline::GraphicsPipeline(GraphicsPipelineDesc const& desc,
-                                   VkRenderPass render_pass) noexcept
+RenderPipeline::RenderPipeline(RenderPipelineDesc const& desc,
+                               VkRenderPass              render_pass) noexcept
     : vertex_attributes_(desc.vertex_desc.attributes.len()),
       vertex_stride_(desc.vertex_desc.stride),
       shader_module_(create_shader_module(desc.shader_code)),
@@ -77,7 +77,7 @@ GraphicsPipeline::GraphicsPipeline(GraphicsPipelineDesc const& desc,
   }
 }
 
-GraphicsPipeline::~GraphicsPipeline() noexcept {
+RenderPipeline::~RenderPipeline() noexcept {
   if (layout_ != VK_NULL_HANDLE) {
     if (pipeline_ != VK_NULL_HANDLE) {
       CONTEXT->vk.DestroyPipeline(CONTEXT->device, pipeline_,
@@ -93,8 +93,8 @@ GraphicsPipeline::~GraphicsPipeline() noexcept {
   }
 }
 
-void GraphicsPipeline::update_render_pass(this GraphicsPipeline& self,
-                                          VkRenderPass render_pass) noexcept {
+void RenderPipeline::update_render_pass(this RenderPipeline& self,
+                                        VkRenderPass render_pass) noexcept {
   if (self.render_pass_ != render_pass) {
     VkPipeline const old_pipeline = self.pipeline_;
     self.render_pass_             = render_pass;
@@ -107,7 +107,7 @@ void GraphicsPipeline::update_render_pass(this GraphicsPipeline& self,
   }
 }
 
-void GraphicsPipeline::init(this GraphicsPipeline& self) noexcept {
+void RenderPipeline::init(this RenderPipeline& self) noexcept {
   auto shader_stages = StackArray<VkPipelineShaderStageCreateInfo, 2>({
       {
           .sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,

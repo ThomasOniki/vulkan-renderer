@@ -1,7 +1,8 @@
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
-#include "vulkan-renderer/graphics_pipeline.hpp"
+#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -15,7 +16,7 @@ using yacsl::containers::HashMap, yacsl::containers::Vector;
 namespace {
 struct Hash {
   constexpr usize operator()(this Hash const& /*self*/,
-                             GraphicsPipelineDesc const& pipeline) noexcept {
+                             RenderPipelineDesc const& pipeline) noexcept {
     return static_cast<usize>(pipeline.index_type) * 1234 ^
            pipeline.vertex_desc.stride;
   }
@@ -29,7 +30,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
   Vector<VkDrawIndexedIndirectCommand> indirect_commands;
   Vector<GPUScene::DrawCall, 16>       draw_calls;
 
-  auto index_map = HashMap<GraphicsPipelineDesc, Vector<usize>, 8,
+  auto index_map = HashMap<RenderPipelineDesc, Vector<usize>, 8,
                            yacsl::memory::MainArenaAllocator, Hash>(8);
 
   for (usize const obj_index : desc.objects.indices()) {
@@ -42,7 +43,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
 
   for (auto const& [pipeline_desc, mapped_indices] : index_map) {
     draw_calls.push(GPUScene::DrawCall{
-        .pipeline   = GraphicsPipeline(pipeline_desc, VK_NULL_HANDLE),
+        .pipeline   = RenderPipeline(pipeline_desc, VK_NULL_HANDLE),
         .index_type = pipeline_desc.index_type == IndexType::U16
                           ? VK_INDEX_TYPE_UINT16
                           : VK_INDEX_TYPE_UINT32,
