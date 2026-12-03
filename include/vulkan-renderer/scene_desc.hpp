@@ -8,6 +8,7 @@ namespace vulkan_renderer {
 
 struct ObjectDesc {
   RenderPipelineDesc pipeline_desc;
+  IndexType          index_type = IndexType::U32;
 
   yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
   yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};

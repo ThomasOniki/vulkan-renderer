@@ -14,11 +14,19 @@ using yacsl::u8, yacsl::u32, yacsl::u64, yacsl::usize;
 using yacsl::containers::HashMap, yacsl::containers::Vector;
 
 namespace {
+struct Key {
+  RenderPipelineDesc pipeline_desc;
+  IndexType          index_type = IndexType::U16;
+
+  constexpr bool operator==(this Key const&, Key const&) = default;
+};
+
 struct Hash {
   constexpr usize operator()(this Hash const& /*self*/,
-                             RenderPipelineDesc const& pipeline) noexcept {
-    return static_cast<usize>(pipeline.index_type) * 1234 ^
-           pipeline.vertex_desc.stride;
+                             Key const& key) noexcept {
+    return static_cast<u32>(key.index_type) * 1234567 ^
+           key.pipeline_desc.vertex_desc.stride * 1234 ^
+           static_cast<u32>(key.pipeline_desc.vertex_desc.attributes.len());
   }
 };
 } // namespace
@@ -30,23 +38,27 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
   Vector<VkDrawIndexedIndirectCommand> indirect_commands;
   Vector<GPUScene::DrawCall, 16>       draw_calls;
 
-  auto index_map = HashMap<RenderPipelineDesc, Vector<usize>, 8,
-                           yacsl::memory::MainArenaAllocator, Hash>(8);
+  auto index_map =
+      HashMap<Key, Vector<usize>, 8, yacsl::memory::MainArenaAllocator, Hash>(
+          8);
 
   for (usize const obj_index : desc.objects.indices()) {
-    auto inserted = index_map.try_insert(desc.objects[obj_index].pipeline_desc,
-                                         1ZU, obj_index);
+    auto inserted = index_map.try_insert(
+        Key{
+            .pipeline_desc = desc.objects[obj_index].pipeline_desc,
+            .index_type    = desc.objects[obj_index].index_type,
+        },
+        1ZU, obj_index);
     if (inserted.is_error()) {
       inserted.error_unchecked().push(obj_index);
     }
   }
 
-  for (auto const& [pipeline_desc, mapped_indices] : index_map) {
+  for (auto const& [key, mapped_indices] : index_map) {
     draw_calls.push(GPUScene::DrawCall{
-        .pipeline   = RenderPipeline(pipeline_desc, VK_NULL_HANDLE),
-        .index_type = pipeline_desc.index_type == IndexType::U16
-                          ? VK_INDEX_TYPE_UINT16
-                          : VK_INDEX_TYPE_UINT32,
+        .pipeline   = RenderPipeline(key.pipeline_desc, VK_NULL_HANDLE),
+        .index_type = key.index_type == IndexType::U16 ? VK_INDEX_TYPE_UINT16
+                                                       : VK_INDEX_TYPE_UINT32,
         .indirect_draw_range =
             {
                 static_cast<u32>(indirect_commands.len()),
@@ -59,8 +71,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
       vertices.resize((vertices.len() + stride - 1) -
                       (vertices.len() + stride - 1) % stride);
 
-      auto index_size =
-          static_cast<yacsl::u32>(desc.objects[index].pipeline_desc.index_type);
+      auto index_size = static_cast<yacsl::u32>(desc.objects[index].index_type);
       indirect_commands.push(VkDrawIndexedIndirectCommand{
           .indexCount = static_cast<yacsl::u32>(
               desc.objects[index].indices.len() / index_size),

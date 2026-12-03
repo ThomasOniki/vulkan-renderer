@@ -60,11 +60,11 @@ int main() {
           .pipeline_desc =
               {
                   .vertex_desc = vertex_desc,
-                  .index_type  = IndexType::U16,
                   .shader_code = shader_code.slice(),
               },
-          .vertices = vertices.bytes(),
-          .indices  = indices.bytes(),
+          .index_type = IndexType::U16,
+          .vertices   = vertices.bytes(),
+          .indices    = indices.bytes(),
       },
   });
 

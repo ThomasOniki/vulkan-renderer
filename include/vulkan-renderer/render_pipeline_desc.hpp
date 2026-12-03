@@ -14,7 +14,6 @@ enum class IndexType : yacsl::u8 {
 
 struct RenderPipelineDesc {
   VertexDesc vertex_desc;
-  IndexType  index_type = IndexType::U32;
 
   // This must be a SPIRV 1.0 binary with entrypoints vsmain and fsmain.
   yacsl::ranges::Slice<yacsl::u8 const> shader_code = {nullptr, 0ZU};
