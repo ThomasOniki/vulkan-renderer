@@ -16,8 +16,8 @@ struct VertexAttribute {
 };
 
 struct VertexDesc {
-  yacsl::containers::Vector<VertexAttribute> attributes;
-  yacsl::u32                                 stride;
+  yacsl::containers::Vector32<VertexAttribute> attributes;
+  yacsl::u32                                   stride;
 
   constexpr bool operator==(this VertexDesc const&,
                             VertexDesc const&) noexcept = default;

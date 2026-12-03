@@ -38,7 +38,7 @@ public:
   }
 
 private:
-  yacsl::containers::Vector<VkVertexInputAttributeDescription>
+  yacsl::containers::Vector32<VkVertexInputAttributeDescription>
              vertex_attributes_;
   yacsl::u32 vertex_stride_;
 

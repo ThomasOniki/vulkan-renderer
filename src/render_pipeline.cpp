@@ -1,5 +1,5 @@
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -64,7 +64,7 @@ RenderPipeline::RenderPipeline(RenderPipelineDesc const& desc,
       layout_(create_layout()), render_pass_(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
     vertex_attributes_[index] = {
-        .location = static_cast<u32>(index),
+        .location = index,
         .binding  = 0,
         .format   = vertex_attribute_type_to_vkformat(
             desc.vertex_desc.attributes[index].type),
@@ -130,11 +130,10 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
 
   VkPipelineVertexInputStateCreateInfo vertex_input = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-      .vertexBindingDescriptionCount = 1,
-      .pVertexBindingDescriptions    = &vertex_binding,
-      .vertexAttributeDescriptionCount =
-          static_cast<u32>(self.vertex_attributes_.len()),
-      .pVertexAttributeDescriptions = self.vertex_attributes_.data(),
+      .vertexBindingDescriptionCount   = 1,
+      .pVertexBindingDescriptions      = &vertex_binding,
+      .vertexAttributeDescriptionCount = self.vertex_attributes_.len(),
+      .pVertexAttributeDescriptions    = self.vertex_attributes_.data(),
   };
   VkPipelineInputAssemblyStateCreateInfo input_assembly = {
       .sType    = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
