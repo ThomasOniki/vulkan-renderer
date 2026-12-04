@@ -13,6 +13,27 @@ class Renderer;
 
 class Scene {
 public:
+  struct Description {
+    // size = (usize)type
+    enum class IndexType : yacsl::u8 {
+      U16 = 2,
+      U32 = 4,
+    };
+
+    struct Object {
+      RenderPipeline::Description pipeline_desc;
+      IndexType                   index_type = IndexType::U32;
+
+      yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
+      yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
+
+      constexpr bool operator==(this Object const&,
+                                Object const&) noexcept = default;
+    };
+
+    yacsl::ranges::Slice<Object> objects;
+  };
+
   friend class Renderer;
 
   Scene() noexcept  = default;

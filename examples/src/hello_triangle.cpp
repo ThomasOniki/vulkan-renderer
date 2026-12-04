@@ -2,7 +2,6 @@
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene.hpp"
-#include "vulkan-renderer/scene_desc.hpp"
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -14,10 +13,8 @@
 #include <vulkan/vulkan_core.h>
 
 using vulkan_renderer::Renderer, vulkan_renderer::Window,
-    vulkan_renderer::Swapchain;
-using vulkan_renderer::SceneDesc, vulkan_renderer::ObjectDesc,
-    vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType,
-    vulkan_renderer::IndexType;
+    vulkan_renderer::Swapchain, vulkan_renderer::Scene;
+using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
@@ -53,24 +50,24 @@ int main() {
                          .value()
                          .read();
 
-  auto objects = StackArray<ObjectDesc, 1, usize>({
+  auto objects = StackArray<Scene::Description::Object, 1, usize>({
       {
           .pipeline_desc =
               {
                   .vertex_desc = vertex_desc,
                   .shader_code = shader_code.slice(),
               },
-          .index_type = IndexType::U16,
+          .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),
           .indices    = indices.bytes(),
       },
   });
 
-  auto scene_desc = SceneDesc{
+  auto scene_desc = Scene::Description{
       .objects = objects.slice(),
   };
 
-  vulkan_renderer::Scene scene = renderer.load_scene(scene_desc);
+  Scene scene = renderer.load_scene(scene_desc);
 
   auto window    = Window({800, 400}, "hello triangle");
   auto swapchain = Swapchain(window);

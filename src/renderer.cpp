@@ -16,8 +16,8 @@ using yacsl::containers::HashMap, yacsl::containers::Vector,
 
 namespace {
 struct Key {
-  RenderPipeline::Description pipeline_desc;
-  IndexType                   index_type = IndexType::U16;
+  RenderPipeline::Description   pipeline_desc;
+  Scene::Description::IndexType index_type = Scene::Description::IndexType::U16;
 
   constexpr bool operator==(this Key const&, Key const&) = default;
 };
@@ -33,7 +33,7 @@ struct Hash {
 } // namespace
 
 Scene Renderer::load_scene(this Renderer const& /*self*/,
-                           SceneDesc const& desc) noexcept {
+                           Scene::Description const& desc) noexcept {
   Vector<u8>                             vertices;
   Vector<u8>                             indices;
   Vector32<VkDrawIndexedIndirectCommand> indirect_commands;
@@ -58,8 +58,9 @@ Scene Renderer::load_scene(this Renderer const& /*self*/,
   for (auto const& [key, mapped_indices] : index_map) {
     draw_calls.push(Scene::DrawCall{
         .pipeline   = RenderPipeline(key.pipeline_desc, VK_NULL_HANDLE),
-        .index_type = key.index_type == IndexType::U16 ? VK_INDEX_TYPE_UINT16
-                                                       : VK_INDEX_TYPE_UINT32,
+        .index_type = key.index_type == Scene::Description::IndexType::U16
+                          ? VK_INDEX_TYPE_UINT16
+                          : VK_INDEX_TYPE_UINT32,
         .indirect_draw_range =
             {
                 indirect_commands.len(),
