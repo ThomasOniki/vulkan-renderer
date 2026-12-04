@@ -47,6 +47,7 @@ void CmdEncoder::begin(this CmdEncoder& self) noexcept {
   assert_eq(CONTEXT->vk.BeginCommandBuffer(self.cmd_encoder_, &info),
             VK_SUCCESS);
   self.began_ = true;
+  log_trace1("Began CmdEncoder {}", self.cmd_encoder_);
 }
 
 void CmdEncoder::end(this CmdEncoder& self) noexcept {
@@ -58,6 +59,7 @@ void CmdEncoder::end(this CmdEncoder& self) noexcept {
   }
   assert_eq(CONTEXT->vk.EndCommandBuffer(self.cmd_encoder_), VK_SUCCESS);
   self.began_ = false;
+  log_trace1("Ended CmdEncoder {}", self.cmd_encoder_);
 }
 
 void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
@@ -190,6 +192,7 @@ void CmdEncoder::submit(this CmdEncoder const& self,
   assert_eq(CONTEXT->vk.QueueSubmit(CONTEXT->queue, 1, &info,
                                     submit_info.signal_fence),
             VK_SUCCESS);
+  log_trace1("Submitted CmdEncoder {}", self.cmd_encoder_);
 }
 
 } // namespace vulkan_renderer
