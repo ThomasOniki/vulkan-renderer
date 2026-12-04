@@ -5,6 +5,7 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/type_aliases.hpp"
 
 using yacsl::u32, yacsl::containers::StackArray, yacsl::containers::Vector32,
@@ -12,18 +13,19 @@ using yacsl::u32, yacsl::containers::StackArray, yacsl::containers::Vector32,
 
 namespace vulkan_renderer {
 
-static yacsl::usize get_descriptor_pool_index() {
+static yacsl::usize
+get_descriptor_pool_index(BindGroup::Description const& group_desc) {
   auto sizes = StackArray<VkDescriptorPoolSize, 1>({
       VkDescriptorPoolSize{
           .type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-          .descriptorCount = 16,
+          .descriptorCount = yacsl::math::max(u32{16}, group_desc.ubos.len()),
       },
   });
 
   VkDescriptorPoolCreateInfo info = {
       .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
       .flags         = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
-      .maxSets       = 16,
+      .maxSets       = yacsl::math::max(u32{16}, +group_desc.instance_count),
       .poolSizeCount = sizes.len(),
       .pPoolSizes    = sizes.data(),
   };
@@ -37,7 +39,7 @@ static yacsl::usize get_descriptor_pool_index() {
 }
 
 BindGroup::BindGroup(Description const& desc) noexcept
-    : pool_index_(get_descriptor_pool_index()), sets_(desc.instance_count) {
+    : pool_index_(get_descriptor_pool_index(desc)), sets_(desc.instance_count) {
   Vector32<VkDescriptorSetLayoutBinding> bindings;
   for (auto const idx : desc.ubos.indices()) {
     bindings.push(VkDescriptorSetLayoutBinding{
