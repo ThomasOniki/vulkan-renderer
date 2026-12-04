@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/render_pipeline_desc.hpp"
+#include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -10,7 +10,17 @@ namespace vulkan_renderer {
 
 class RenderPipeline {
 public:
-  explicit RenderPipeline(RenderPipelineDesc const& desc,
+  struct Description {
+    VertexDesc vertex_desc;
+
+    // This must be a SPIRV 1.0 binary with entrypoints vsmain and fsmain.
+    yacsl::ranges::Slice<yacsl::u8 const> shader_code = {nullptr, 0ZU};
+
+    constexpr bool operator==(this Description const&,
+                              Description const&) noexcept = default;
+  };
+
+  explicit RenderPipeline(Description const& desc,
                           VkRenderPass render_pass = VK_NULL_HANDLE) noexcept
       VULKAN_RENDERER_API;
   ~RenderPipeline() noexcept VULKAN_RENDERER_API;

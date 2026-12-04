@@ -2,7 +2,6 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_scene.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
-#include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -17,8 +16,8 @@ using yacsl::containers::HashMap, yacsl::containers::Vector,
 
 namespace {
 struct Key {
-  RenderPipelineDesc pipeline_desc;
-  IndexType          index_type = IndexType::U16;
+  RenderPipeline::Description pipeline_desc;
+  IndexType                   index_type = IndexType::U16;
 
   constexpr bool operator==(this Key const&, Key const&) = default;
 };

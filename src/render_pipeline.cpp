@@ -1,6 +1,5 @@
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/context.hpp"
-#include "vulkan-renderer/render_pipeline_desc.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -56,8 +55,8 @@ static VkShaderModule create_shader_module(Slice<u8 const> code) noexcept {
 static VkFormat
 vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 
-RenderPipeline::RenderPipeline(RenderPipelineDesc const& desc,
-                               VkRenderPass              render_pass) noexcept
+RenderPipeline::RenderPipeline(Description const& desc,
+                               VkRenderPass       render_pass) noexcept
     : vertex_attributes_(desc.vertex_desc.attributes.len()),
       vertex_stride_(desc.vertex_desc.stride),
       shader_module_(create_shader_module(desc.shader_code)),
