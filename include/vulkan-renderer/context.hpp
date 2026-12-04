@@ -43,6 +43,9 @@ struct Context {
   VkQueue               queue                  = VK_NULL_HANDLE;
 
   struct DeviceInfo {
+    // max(minMemoryMapAlignment, nonCoherentAtomSize)
+    VkDeviceSize buffer_map_flush_align;
+
     yacsl::u32 queue_family_index         = 0;
     yacsl::u32 mappable_memory_type_index = VK_MAX_MEMORY_TYPES;
     yacsl::u32 optimal_memory_type_index  = VK_MAX_MEMORY_TYPES;
@@ -67,6 +70,7 @@ struct Context {
 
     PFN_vkDestroyInstance                          DestroyInstance;
     PFN_vkEnumeratePhysicalDevices                 EnumeratePhysicalDevices;
+		PFN_vkGetPhysicalDeviceProperties              GetPhysicalDeviceProperties;
     PFN_vkGetPhysicalDeviceQueueFamilyProperties   GetPhysicalDeviceQueueFamilyProperties;
     PFN_vkGetPhysicalDeviceMemoryProperties        GetPhysicalDeviceMemoryProperties;
     PFN_vkEnumerateDeviceExtensionProperties       EnumerateDeviceExtensionProperties;

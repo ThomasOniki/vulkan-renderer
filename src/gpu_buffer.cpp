@@ -6,6 +6,7 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
 #include "yacsl/fmt/formatter.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 #include <limits.h>
@@ -41,9 +42,15 @@ public:
 
 namespace vulkan_renderer {
 
-GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
+GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept
-    : size_(size), memory_type_(memory_type) {
+    : memory_type_(memory_type) {
+  VkDeviceSize align = memory_type == MemoryType::GPUOptimal
+                           ? 1
+                           : CONTEXT->device_info.buffer_map_flush_align;
+  padded_section_size_ =
+      yacsl::math::round_up_to_multiple(layout.section_size, align);
+
   if (memory_type_ == MemoryType::GPUOptimal) {
     usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
   }
@@ -51,7 +58,7 @@ GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
   yacsl::u32 const queue_family_index = CONTEXT->device_info.queue_family_index;
   VkBufferCreateInfo info             = {
       .sType                 = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-      .size                  = size,
+      .size                  = padded_section_size_,
       .usage                 = usage,
       .sharingMode           = VK_SHARING_MODE_EXCLUSIVE,
       .queueFamilyIndexCount = 1,
@@ -61,8 +68,10 @@ GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
                                      &CONTEXT->vk_cpu_alloc_callbacks,
                                      &buffer_),
             VK_SUCCESS);
-  log_debug("Created buffer {} with size {} and usage {}", buffer_, size,
-            StrongUsage{usage});
+  log_debug("Created buffer {} with {} sections of {} ({} with padding) bytes, "
+            "usage {}, section alignment {}",
+            buffer_, layout.section_count, layout.section_size,
+            padded_section_size_, StrongUsage{usage}, align);
 
   VkMemoryRequirements requirements;
   CONTEXT->vk.GetBufferMemoryRequirements(CONTEXT->device, buffer_,
@@ -103,29 +112,32 @@ void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   }
 }
 
-void GPUBuffer::write(this GPUBuffer&                                     self,
-                      yacsl::ranges::Slice<yacsl::u8 const, yacsl::usize> data,
-                      yacsl::usize offset) noexcept {
+void GPUBuffer::write(this GPUBuffer& self, WriteInfo info) noexcept {
   GPUBuffer*        to_map         = &self;
   Option<GPUBuffer> staging_buffer = yacsl::utils::NIL;
+  VkDeviceSize      map_offset     = info.section * self.padded_section_size_;
   if (self.memory_type_ == MemoryType::GPUOptimal) {
     to_map = &staging_buffer.emplace(
-        data.len(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryType::AlwaysMap);
+        Layout{.section_size = info.data.len(), .section_count = 1},
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryType::AlwaysMap);
+    map_offset = 0;
   }
 
   if (to_map->memory_type_ == MemoryType::MapOnWrite) {
-    assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, to_map->memory_, 0,
-                                    VK_WHOLE_SIZE, 0, &to_map->mapped_),
+    assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, to_map->memory_,
+                                    info.section * self.padded_section_size_,
+                                    self.padded_section_size_, 0,
+                                    &to_map->mapped_),
               VK_SUCCESS);
   }
 
-  memcpy(to_map->mapped_, data.data(), data.len());
+  memcpy(to_map->mapped_, info.data.data(), info.data.len());
 
   VkMappedMemoryRange memory_range = {
       .sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
       .memory = to_map->memory_,
-      .offset = 0,
-      .size   = VK_WHOLE_SIZE,
+      .offset = map_offset,
+      .size   = to_map->padded_section_size_,
   };
   assert_eq(
       CONTEXT->vk.FlushMappedMemoryRanges(CONTEXT->device, 1, &memory_range),
@@ -140,8 +152,8 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
     cmd_encoder.begin();
     VkBufferCopy region = {
         .srcOffset = 0,
-        .dstOffset = offset,
-        .size      = data.len(),
+        .dstOffset = info.section * self.padded_section_size_,
+        .size      = info.data.len(),
     };
     cmd_encoder.copy_buffers(*to_map, self, {region});
     cmd_encoder.end();

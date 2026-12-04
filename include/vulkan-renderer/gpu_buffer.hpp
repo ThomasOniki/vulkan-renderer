@@ -15,16 +15,23 @@ public:
     AlwaysMap,
   };
 
+  struct Layout {
+    yacsl::usize section_size  = 0;
+    yacsl::u32   section_count = 1;
+  };
+
   // VK_BUFFER_USAGE_TRANSFER_SRC_BIT will be added automatically when
   // memory_type == MemoryType::Optimal
-  explicit GPUBuffer(yacsl::usize size, VkBufferUsageFlags usage,
+  explicit GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept VULKAN_RENDERER_API;
 
   explicit GPUBuffer(yacsl::ranges::Slice<yacsl::u8 const> data,
                      VkBufferUsageFlags                    usage,
                      MemoryType memory_type = MemoryType::GPUOptimal) noexcept
-      VULKAN_RENDERER_API : GPUBuffer(data.len(), usage, memory_type) {
-    write(data);
+      VULKAN_RENDERER_API
+      : GPUBuffer({.section_size = data.len(), .section_count = 1}, usage,
+                  memory_type) {
+    write({.data = data, .section = 0});
   }
 
   ~GPUBuffer() noexcept { deinit(); }
@@ -32,42 +39,46 @@ public:
   GPUBuffer() noexcept = default;
 
   GPUBuffer(GPUBuffer&& other) noexcept
-      : buffer_(other.buffer_), memory_(other.memory_), size_(other.size_),
+      : buffer_(other.buffer_), memory_(other.memory_),
+        padded_section_size_(other.padded_section_size_),
         memory_type_(other.memory_type_) {
     other.buffer_ = VK_NULL_HANDLE;
   }
 
   GPUBuffer& operator=(this GPUBuffer& self, GPUBuffer&& other) noexcept {
     self.deinit();
-    self.buffer_      = other.buffer_;
-    self.memory_      = other.memory_;
-    self.size_        = other.size_;
-    self.memory_type_ = other.memory_type_;
-    other.buffer_     = VK_NULL_HANDLE;
+    self.buffer_              = other.buffer_;
+    self.memory_              = other.memory_;
+    self.padded_section_size_ = other.padded_section_size_;
+    self.memory_type_         = other.memory_type_;
+    other.buffer_             = VK_NULL_HANDLE;
     return self;
   }
 
   GPUBuffer(GPUBuffer const&)                             = delete;
   GPUBuffer& operator=(this GPUBuffer&, GPUBuffer const&) = delete;
 
-  // May use a staging buffer if memory_type_ is Optimal.
-  void write(this GPUBuffer&                                     self,
-             yacsl::ranges::Slice<yacsl::u8 const, yacsl::usize> data,
-             yacsl::usize offset = 0) noexcept VULKAN_RENDERER_API;
+  struct WriteInfo {
+    yacsl::ranges::Slice<yacsl::u8 const> data;
+    yacsl::u32                            section = 0;
+  };
 
-  [[nodiscard]] auto size(this GPUBuffer const& self) noexcept {
-    return self.size_;
+  // May use a staging buffer if memory_type_ is GPUOptimal.
+  void write(this GPUBuffer& self, WriteInfo info) noexcept VULKAN_RENDERER_API;
+
+  [[nodiscard]] auto padded_section_size(this GPUBuffer const& self) noexcept {
+    return self.padded_section_size_;
   }
   [[nodiscard]] auto handle(this GPUBuffer const& self) noexcept {
     return self.buffer_;
   }
 
 private:
-  VkBuffer       buffer_      = VK_NULL_HANDLE;
-  VkDeviceMemory memory_      = VK_NULL_HANDLE;
-  yacsl::usize   size_        = 0;
-  void*          mapped_      = nullptr;
-  MemoryType     memory_type_ = MemoryType::GPUOptimal;
+  VkBuffer       buffer_              = VK_NULL_HANDLE;
+  VkDeviceMemory memory_              = VK_NULL_HANDLE;
+  yacsl::usize   padded_section_size_ = 0;
+  void*          mapped_              = nullptr;
+  MemoryType     memory_type_         = MemoryType::GPUOptimal;
 
 private:
   void deinit(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;

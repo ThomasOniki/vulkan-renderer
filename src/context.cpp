@@ -4,6 +4,7 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -29,6 +30,7 @@ using yacsl::memory::Alignment;
 static void set_alloc_callbacks(Context* ctx) noexcept;
 static void create_instance(Context* ctx) noexcept;
 static void pick_physical_device(Context* ctx) noexcept;
+static void get_physical_device_properties(Context* ctx) noexcept;
 static void find_queue_family_index(Context* ctx) noexcept;
 static void find_memory_type_indices(Context* ctx) noexcept;
 static void create_device(Context* ctx) noexcept;
@@ -54,6 +56,7 @@ ContextInitializer::ContextInitializer() noexcept {
   create_instance(ctx);
   load_instance_functions(ctx);
   pick_physical_device(ctx);
+  get_physical_device_properties(ctx);
   find_queue_family_index(ctx);
   find_memory_type_indices(ctx);
   create_device(ctx);
@@ -171,6 +174,14 @@ static void pick_physical_device(Context* ctx) noexcept {
       ctx->vk.EnumeratePhysicalDevices(ctx->instance, &count, devices.data()),
       VK_SUCCESS);
   ctx->physical_device = devices[0];
+}
+
+static void get_physical_device_properties(Context* ctx) noexcept {
+  VkPhysicalDeviceProperties properties;
+  ctx->vk.GetPhysicalDeviceProperties(ctx->physical_device, &properties);
+  ctx->device_info.buffer_map_flush_align =
+      yacsl::math::max(properties.limits.minMemoryMapAlignment,
+                       properties.limits.nonCoherentAtomSize);
 }
 
 static void find_queue_family_index(Context* ctx) noexcept {
@@ -379,6 +390,7 @@ void load_instance_functions(Context* ctx) noexcept {
   // clang-format off
   load(table.DestroyInstance,                          "vkDestroyInstance");
   load(table.EnumeratePhysicalDevices,                 "vkEnumeratePhysicalDevices");
+  load(table.GetPhysicalDeviceProperties,              "vkGetPhysicalDeviceProperties");
   load(table.GetPhysicalDeviceQueueFamilyProperties,   "vkGetPhysicalDeviceQueueFamilyProperties");
   load(table.GetPhysicalDeviceMemoryProperties,        "vkGetPhysicalDeviceMemoryProperties");
   load(table.EnumerateDeviceExtensionProperties,       "vkEnumerateDeviceExtensionProperties");

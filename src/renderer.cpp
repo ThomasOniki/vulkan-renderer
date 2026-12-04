@@ -104,12 +104,13 @@ void Renderer::render_scene(this Renderer const& /*self*/, CmdEncoder& encoder,
                             Scene const& scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
   encoder.bind_vertex_buffer(scene.vertex_buffer_,
-                             {0, scene.vertex_buffer_.size()});
+                             {0, scene.vertex_buffer_.padded_section_size()});
   for (auto& draw_call : scene.draw_calls_) {
     if (index_type != draw_call.index_type) {
       index_type = draw_call.index_type;
       encoder.bind_index_buffer(scene.index_buffer_,
-                                {0, scene.index_buffer_.size()}, index_type);
+                                {0, scene.index_buffer_.padded_section_size()},
+                                index_type);
     }
     encoder.bind_pipeline(draw_call.pipeline);
 
