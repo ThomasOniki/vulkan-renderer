@@ -182,6 +182,8 @@ static void get_physical_device_properties(Context* ctx) noexcept {
   ctx->device_info.buffer_map_flush_align =
       yacsl::math::max(properties.limits.minMemoryMapAlignment,
                        properties.limits.nonCoherentAtomSize);
+  ctx->device_info.ubo_align =
+      properties.limits.minUniformBufferOffsetAlignment;
 }
 
 static void find_queue_family_index(Context* ctx) noexcept {

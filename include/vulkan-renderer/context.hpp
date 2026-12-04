@@ -45,6 +45,7 @@ struct Context {
   struct DeviceInfo {
     // max(minMemoryMapAlignment, nonCoherentAtomSize)
     VkDeviceSize buffer_map_flush_align;
+    VkDeviceSize ubo_align;
 
     yacsl::u32 queue_family_index         = 0;
     yacsl::u32 mappable_memory_type_index = VK_MAX_MEMORY_TYPES;

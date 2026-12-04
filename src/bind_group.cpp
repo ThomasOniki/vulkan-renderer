@@ -13,7 +13,12 @@ using yacsl::u32, yacsl::containers::StackArray, yacsl::containers::Vector32,
 namespace vulkan_renderer {
 
 static yacsl::usize get_descriptor_pool_index() {
-  auto sizes = StackArray<VkDescriptorPoolSize, 0>({});
+  auto sizes = StackArray<VkDescriptorPoolSize, 1>({
+      VkDescriptorPoolSize{
+          .type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+          .descriptorCount = 16,
+      },
+  });
 
   VkDescriptorPoolCreateInfo info = {
       .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
@@ -34,7 +39,15 @@ static yacsl::usize get_descriptor_pool_index() {
 BindGroup::BindGroup(Description const& desc) noexcept
     : pool_index_(get_descriptor_pool_index()), sets_(desc.instance_count) {
   Vector32<VkDescriptorSetLayoutBinding> bindings;
-  VkDescriptorSetLayoutCreateInfo        layout_info = {
+  for (auto const idx : desc.ubos.indices()) {
+    bindings.push(VkDescriptorSetLayoutBinding{
+        .binding         = idx,
+        .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+        .descriptorCount = 1,
+        .stageFlags      = desc.ubos[idx].visibility,
+    });
+  }
+  VkDescriptorSetLayoutCreateInfo layout_info = {
       .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
       .bindingCount = bindings.len(),
       .pBindings    = bindings.data(),
@@ -57,6 +70,28 @@ BindGroup::BindGroup(Description const& desc) noexcept
             VK_SUCCESS);
   log_debug("Allocated descriptor sets {} with pool {}", sets_,
             CONTEXT->descriptor_pools[pool_index_].handle);
+
+  Vector32<VkWriteDescriptorSet> writes;
+  for (u32 i = 0; i < desc.instance_count; ++i) {
+    for (auto const idx : desc.ubos.indices()) {
+      VkDescriptorBufferInfo buf_info = {
+          .buffer = desc.ubos[idx].buffer->handle(),
+          .offset = desc.ubos[idx].buffer->padded_section_size() * i,
+          .range  = desc.ubos[idx].buffer->padded_section_size(),
+      };
+      writes.push(VkWriteDescriptorSet{
+          .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+          .dstSet          = sets_[i],
+          .dstBinding      = idx,
+          .descriptorCount = 1,
+          .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+          .pBufferInfo     = &buf_info,
+      });
+    }
+  }
+
+  CONTEXT->vk.UpdateDescriptorSets(CONTEXT->device, writes.len(), writes.data(),
+                                   0, nullptr);
 }
 
 BindGroup::~BindGroup() noexcept {

@@ -48,6 +48,11 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
   VkDeviceSize align = memory_type == MemoryType::GPUOptimal
                            ? 1
                            : CONTEXT->device_info.buffer_map_flush_align;
+
+  if ((usage & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT) > 0) {
+    align = yacsl::math::max(+align, +CONTEXT->device_info.ubo_align);
+  }
+
   padded_section_size_ =
       yacsl::math::round_up_to_multiple(layout.section_size, align);
 
@@ -58,7 +63,7 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
   yacsl::u32 const queue_family_index = CONTEXT->device_info.queue_family_index;
   VkBufferCreateInfo info             = {
       .sType                 = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-      .size                  = padded_section_size_,
+      .size                  = layout.section_count * padded_section_size_,
       .usage                 = usage,
       .sharingMode           = VK_SHARING_MODE_EXCLUSIVE,
       .queueFamilyIndexCount = 1,

@@ -1,8 +1,11 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan/vulkan_core.h"
+#include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace vulkan_renderer {
@@ -10,7 +13,16 @@ namespace vulkan_renderer {
 class BindGroup {
 public:
   struct Description {
-    yacsl::u32     instance_count                            = 0;
+    yacsl::u32 instance_count = 0;
+
+    struct Buffer {
+      yacsl::containers::RefWrapper<GPUBuffer> buffer;
+      VkShaderStageFlags visibility = VK_SHADER_STAGE_FLAG_BITS_MAX_ENUM;
+    };
+
+    // These must have instance_count sections.
+    yacsl::ranges::Slice<Buffer const, yacsl::u32> ubos;
+
     constexpr bool operator==(this Description, Description) = default;
   };
 
