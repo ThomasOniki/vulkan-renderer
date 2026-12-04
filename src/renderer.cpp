@@ -1,7 +1,7 @@
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
-#include "vulkan-renderer/gpu_scene.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/scene.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -32,12 +32,12 @@ struct Hash {
 };
 } // namespace
 
-GPUScene Renderer::load_scene(this Renderer const& /*self*/,
-                              SceneDesc const& desc) noexcept {
+Scene Renderer::load_scene(this Renderer const& /*self*/,
+                           SceneDesc const& desc) noexcept {
   Vector<u8>                             vertices;
   Vector<u8>                             indices;
   Vector32<VkDrawIndexedIndirectCommand> indirect_commands;
-  Vector<GPUScene::DrawCall, 16>         draw_calls;
+  Vector<Scene::DrawCall, 16>            draw_calls;
 
   auto index_map =
       HashMap<Key, Vector<usize>, 8, yacsl::memory::MainArenaAllocator, Hash>(
@@ -56,7 +56,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
   }
 
   for (auto const& [key, mapped_indices] : index_map) {
-    draw_calls.push(GPUScene::DrawCall{
+    draw_calls.push(Scene::DrawCall{
         .pipeline   = RenderPipeline(key.pipeline_desc, VK_NULL_HANDLE),
         .index_type = key.index_type == IndexType::U16 ? VK_INDEX_TYPE_UINT16
                                                        : VK_INDEX_TYPE_UINT32,
@@ -87,7 +87,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
     }
   }
 
-  GPUScene scene;
+  Scene scene;
   scene.vertex_buffer_ =
       GPUBuffer(vertices.bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
   scene.index_buffer_ =
@@ -100,7 +100,7 @@ GPUScene Renderer::load_scene(this Renderer const& /*self*/,
 }
 
 void Renderer::render_scene(this Renderer const& /*self*/, CmdEncoder& encoder,
-                            GPUScene const& scene) noexcept {
+                            Scene const& scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
   encoder.bind_vertex_buffer(scene.vertex_buffer_,
                              {0, scene.vertex_buffer_.size()});

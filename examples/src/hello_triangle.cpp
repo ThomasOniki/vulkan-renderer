@@ -1,7 +1,7 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/context.hpp"
-#include "vulkan-renderer/gpu_scene.hpp"
 #include "vulkan-renderer/renderer.hpp"
+#include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/scene_desc.hpp"
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -17,7 +17,7 @@ using vulkan_renderer::Renderer, vulkan_renderer::Window,
     vulkan_renderer::Swapchain;
 using vulkan_renderer::SceneDesc, vulkan_renderer::ObjectDesc,
     vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType,
-    vulkan_renderer::IndexType, vulkan_renderer::GPUScene;
+    vulkan_renderer::IndexType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
@@ -70,7 +70,7 @@ int main() {
       .objects = objects.slice(),
   };
 
-  GPUScene gpu_scene = renderer.load_scene(scene_desc);
+  vulkan_renderer::Scene scene = renderer.load_scene(scene_desc);
 
   auto window    = Window({800, 400}, "hello triangle");
   auto swapchain = Swapchain(window);
@@ -82,7 +82,7 @@ int main() {
     auto& encoder = cmd_encoders[swapchain.current_frame_index()];
     encoder.begin_rendering(swapchain.current_render_target(),
                             {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
-    renderer.render_scene(encoder, gpu_scene);
+    renderer.render_scene(encoder, scene);
     encoder.end();
 
     swapchain.draw_frame(encoder);

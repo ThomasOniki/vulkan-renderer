@@ -11,18 +11,18 @@ namespace vulkan_renderer {
 
 class Renderer;
 
-class GPUScene {
+class Scene {
 public:
   friend class Renderer;
 
-  GPUScene() noexcept  = default;
-  ~GPUScene() noexcept = default;
+  Scene() noexcept  = default;
+  ~Scene() noexcept = default;
 
-  GPUScene(GPUScene&&)            = default;
-  GPUScene& operator=(GPUScene&&) = default;
+  Scene(Scene&&)            = default;
+  Scene& operator=(Scene&&) = default;
 
-  GPUScene(GPUScene const&)            = delete;
-  GPUScene& operator=(GPUScene const&) = delete;
+  Scene(Scene const&)            = delete;
+  Scene& operator=(Scene const&) = delete;
 
 private:
   struct DrawCall {
