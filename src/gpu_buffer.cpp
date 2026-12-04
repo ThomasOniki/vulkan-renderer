@@ -16,7 +16,7 @@ using yacsl::debug::assert_eq, yacsl::debug::log_debug;
 GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept
     : size_(size), memory_type_(memory_type) {
-  if (memory_type_ != MemoryType::Mappable) {
+  if (memory_type_ == MemoryType::GPUOptimal) {
     usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
   }
 
@@ -43,9 +43,9 @@ GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
   VkMemoryAllocateInfo alloc_info = {
       .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
       .allocationSize  = requirements.size,
-      .memoryTypeIndex = memory_type == MemoryType::Mappable
-                             ? CONTEXT->device_info.mappable_memory_type_index
-                             : CONTEXT->device_info.optimal_memory_type_index,
+      .memoryTypeIndex = memory_type == MemoryType::GPUOptimal
+                             ? CONTEXT->device_info.optimal_memory_type_index
+                             : CONTEXT->device_info.mappable_memory_type_index,
   };
   assert_eq(CONTEXT->vk.AllocateMemory(CONTEXT->device, &alloc_info,
                                        &CONTEXT->vk_cpu_alloc_callbacks,
@@ -54,10 +54,19 @@ GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
 
   assert_eq(CONTEXT->vk.BindBufferMemory(CONTEXT->device, buffer_, memory_, 0),
             VK_SUCCESS);
+
+  if (memory_type == MemoryType::AlwaysMap) {
+    assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, memory_, 0, VK_WHOLE_SIZE,
+                                    0, &mapped_),
+              VK_SUCCESS);
+  }
 }
 
 void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   if (self.buffer_ != VK_NULL_HANDLE) {
+    if (self.memory_type_ == MemoryType::AlwaysMap) {
+      CONTEXT->vk.UnmapMemory(CONTEXT->device, self.memory_);
+    }
     CONTEXT->vk.FreeMemory(CONTEXT->device, self.memory_,
                            &CONTEXT->vk_cpu_alloc_callbacks);
     CONTEXT->vk.DestroyBuffer(CONTEXT->device, self.buffer_,
@@ -71,16 +80,17 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
                       yacsl::usize offset) noexcept {
   GPUBuffer*        to_map         = &self;
   Option<GPUBuffer> staging_buffer = yacsl::utils::NIL;
-  if (self.memory_type_ != MemoryType::Mappable) {
+  if (self.memory_type_ == MemoryType::GPUOptimal) {
     to_map = &staging_buffer.emplace(
-        data.len(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryType::Mappable);
+        data.len(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryType::AlwaysMap);
   }
 
-  void* mem = nullptr;
-  assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, to_map->memory_, 0,
-                                  VK_WHOLE_SIZE, 0, &mem),
-            VK_SUCCESS);
-  memcpy(mem, data.data(), data.len());
+  if (to_map->memory_type_ == MemoryType::MapOnWrite) {
+    assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, to_map->memory_, 0,
+                                    VK_WHOLE_SIZE, 0, &to_map->mapped_),
+              VK_SUCCESS);
+    memcpy(to_map->mapped_, data.data(), data.len());
+  }
 
   VkMappedMemoryRange memory_range = {
       .sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
@@ -92,7 +102,9 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
       CONTEXT->vk.FlushMappedMemoryRanges(CONTEXT->device, 1, &memory_range),
       VK_SUCCESS);
 
-  CONTEXT->vk.UnmapMemory(CONTEXT->device, to_map->memory_);
+  if (to_map->memory_type_ == MemoryType::MapOnWrite) {
+    CONTEXT->vk.UnmapMemory(CONTEXT->device, to_map->memory_);
+  }
 
   if (to_map != &self) {
     auto cmd_encoder = CmdEncoder();

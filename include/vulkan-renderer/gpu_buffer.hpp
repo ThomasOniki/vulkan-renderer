@@ -10,8 +10,9 @@ namespace vulkan_renderer {
 class GPUBuffer {
 public:
   enum class MemoryType : yacsl::u8 {
-    Mappable,
-    Optimal,
+    GPUOptimal,
+    MapOnWrite,
+    AlwaysMap,
   };
 
   // VK_BUFFER_USAGE_TRANSFER_SRC_BIT will be added automatically when
@@ -19,10 +20,10 @@ public:
   explicit GPUBuffer(yacsl::usize size, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept VULKAN_RENDERER_API;
 
-  explicit GPUBuffer(
-      yacsl::ranges::Slice<yacsl::u8 const> data, VkBufferUsageFlags usage,
-      MemoryType memory_type = MemoryType::Optimal) noexcept VULKAN_RENDERER_API
-      : GPUBuffer(data.len(), usage, memory_type) {
+  explicit GPUBuffer(yacsl::ranges::Slice<yacsl::u8 const> data,
+                     VkBufferUsageFlags                    usage,
+                     MemoryType memory_type = MemoryType::GPUOptimal) noexcept
+      VULKAN_RENDERER_API : GPUBuffer(data.len(), usage, memory_type) {
     write(data);
   }
 
@@ -65,7 +66,8 @@ private:
   VkBuffer       buffer_      = VK_NULL_HANDLE;
   VkDeviceMemory memory_      = VK_NULL_HANDLE;
   yacsl::usize   size_        = 0;
-  MemoryType     memory_type_ = MemoryType::Mappable;
+  void*          mapped_      = nullptr;
+  MemoryType     memory_type_ = MemoryType::GPUOptimal;
 
 private:
   void deinit(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;
