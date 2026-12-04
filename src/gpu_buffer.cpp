@@ -89,8 +89,9 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
     assert_eq(CONTEXT->vk.MapMemory(CONTEXT->device, to_map->memory_, 0,
                                     VK_WHOLE_SIZE, 0, &to_map->mapped_),
               VK_SUCCESS);
-    memcpy(to_map->mapped_, data.data(), data.len());
   }
+
+  memcpy(to_map->mapped_, data.data(), data.len());
 
   VkMappedMemoryRange memory_range = {
       .sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
