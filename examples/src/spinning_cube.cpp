@@ -3,6 +3,9 @@
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/window.hpp"
+#include "yacsl/containers/stack_array.hpp"
+
+using yacsl::containers::StackArray;
 
 int main() {
   auto context_init = vulkan_renderer::ContextInitializer();
@@ -14,12 +17,16 @@ int main() {
       .instance_count = vulkan_renderer::Swapchain::FRAMES_IN_FLIGHT,
   });
 
+  StackArray<vulkan_renderer::CmdEncoder,
+             vulkan_renderer::Swapchain::FRAMES_IN_FLIGHT>
+      cmd_encoders;
+
   while (!window.should_close()) {
-    auto encoder = vulkan_renderer::CmdEncoder();
-    encoder.begin_rendering(swapchain.current_render_target(),
-                            {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
-    encoder.end();
-    swapchain.draw_frame(encoder);
+    cmd_encoders[swapchain.current_frame_index()].begin_rendering(
+        swapchain.current_render_target(),
+        {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
+    cmd_encoders[swapchain.current_frame_index()].end();
+    swapchain.draw_frame(cmd_encoders[swapchain.current_frame_index()]);
     window.update();
   }
 }
