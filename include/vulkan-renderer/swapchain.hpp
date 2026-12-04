@@ -38,6 +38,10 @@ public:
     return self.render_pass_;
   }
 
+  [[nodiscard]] auto current_frame_index(this Swapchain const& self) noexcept {
+    return self.frame_index_;
+  }
+
   [[nodiscard]] auto image_count(this Swapchain const& self) noexcept {
     return self.image_views_.len();
   }

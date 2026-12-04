@@ -7,14 +7,12 @@
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/os/file.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using vulkan_renderer::CmdEncoder;
 using vulkan_renderer::Renderer, vulkan_renderer::Window,
     vulkan_renderer::Swapchain;
 using vulkan_renderer::SceneDesc, vulkan_renderer::ObjectDesc,
@@ -77,15 +75,11 @@ int main() {
   auto window    = Window({800, 400}, "hello triangle");
   auto swapchain = Swapchain(window);
 
-  yacsl::containers::Vector<CmdEncoder, 4> cmd_encoders;
-  cmd_encoders.reserve(swapchain.image_count());
-
-  for (yacsl::usize i = 0; i < swapchain.image_count(); ++i) {
-    cmd_encoders.push(CmdEncoder());
-  }
+  StackArray<vulkan_renderer::CmdEncoder, Swapchain::FRAMES_IN_FLIGHT>
+      cmd_encoders;
 
   while (!window.should_close()) {
-    auto& encoder = cmd_encoders[swapchain.current_image_index()];
+    auto& encoder = cmd_encoders[swapchain.current_frame_index()];
     encoder.begin_rendering(swapchain.current_render_target(),
                             {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
     renderer.render_scene(encoder, gpu_scene);
