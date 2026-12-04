@@ -118,6 +118,7 @@ void GPUBuffer::write(this GPUBuffer&                                     self,
     cmd_encoder.copy_buffers(*to_map, self, {region});
     cmd_encoder.end();
     cmd_encoder.submit({});
+    log_debug("Waiting for queue {}...", CONTEXT->queue);
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
   }
 }

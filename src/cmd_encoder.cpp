@@ -11,7 +11,8 @@
 #include <vulkan/vulkan_core.h>
 
 using yacsl::containers::StackArray, yacsl::containers::Vector;
-using yacsl::debug::assert_eq, yacsl::debug::log_trace1;
+using yacsl::debug::assert_eq, yacsl::debug::log_debug,
+    yacsl::debug::log_trace1;
 using yacsl::ranges::Slice, yacsl::u32, yacsl::u64;
 
 namespace vulkan_renderer {
@@ -26,13 +27,16 @@ CmdEncoder::CmdEncoder() noexcept {
   assert_eq(
       CONTEXT->vk.AllocateCommandBuffers(CONTEXT->device, &info, &cmd_encoder_),
       VK_SUCCESS);
+  log_debug("Allocated command encoder {}", cmd_encoder_);
 }
 
 CmdEncoder::~CmdEncoder() noexcept {
   if (cmd_encoder_ != VK_NULL_HANDLE) {
+    log_debug("Waiting for queue {}...", CONTEXT->queue);
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
     CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool, 1,
                                    &cmd_encoder_);
+    log_debug("Freed command encoder {}", cmd_encoder_);
   }
 }
 
