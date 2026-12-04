@@ -4,14 +4,42 @@
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/fmt/format_string.hpp"
+#include "yacsl/fmt/formatter.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
+#include <limits.h>
 #include <vulkan/vulkan_core.h>
-
-namespace vulkan_renderer {
 
 using yacsl::u8, yacsl::u32, yacsl::usize, yacsl::containers::Option;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug;
+
+namespace {
+enum class StrongUsage : VkBufferUsageFlags {};
+} // namespace
+
+template <> class yacsl::fmt::Formatter<StrongUsage> {
+public:
+  constexpr char const* parse(this Formatter& /*self*/,
+                              char const* fmt) noexcept {
+    return fmt + 2;
+  }
+  void format(this Formatter const& /*self*/, containers::String& buf,
+              StrongUsage flags) noexcept {
+    if (flags != StrongUsage{0}) {
+      for (u32 i = 0; i < sizeof(VkBufferUsageFlags) * CHAR_BIT; ++i) {
+        auto const masked = static_cast<VkBufferUsageFlags>(flags) & (1U << i);
+        if (masked > 0) {
+          fmt::format_to(buf, "{}|",
+                         static_cast<VkBufferUsageFlagBits>(masked));
+        }
+      }
+      buf.resize(buf.len() - 1);
+    }
+  }
+};
+
+namespace vulkan_renderer {
 
 GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept
@@ -34,7 +62,7 @@ GPUBuffer::GPUBuffer(usize size, VkBufferUsageFlags usage,
                                      &buffer_),
             VK_SUCCESS);
   log_debug("Created buffer {} with size {} and usage {}", buffer_, size,
-            usage);
+            StrongUsage{usage});
 
   VkMemoryRequirements requirements;
   CONTEXT->vk.GetBufferMemoryRequirements(CONTEXT->device, buffer_,
