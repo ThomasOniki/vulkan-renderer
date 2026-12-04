@@ -13,8 +13,9 @@ public:
   struct Description {
     VertexDesc vertex_desc;
 
-    // This must be a SPIRV 1.0 binary with entrypoints vsmain and fsmain.
-    yacsl::ranges::Slice<yacsl::u8 const> shader_code = {nullptr, 0ZU};
+    // These must be a SPIRV 1.0 binaries with entrypoints called main
+    yacsl::ranges::Slice<yacsl::u8 const> vertex_shader_code   = {nullptr, 0ZU};
+    yacsl::ranges::Slice<yacsl::u8 const> fragment_shader_code = {nullptr, 0ZU};
 
     constexpr bool operator==(this Description const&,
                               Description const&) noexcept = default;
@@ -28,8 +29,10 @@ public:
   RenderPipeline(RenderPipeline&& other) noexcept
       : vertex_attributes_(yacsl::memory::move(other.vertex_attributes_)),
         vertex_stride_(other.vertex_stride_),
-        shader_module_(other.shader_module_), layout_(other.layout_),
-        pipeline_(other.pipeline_), render_pass_(other.render_pass_) {
+        vertex_shader_module_(other.vertex_shader_module_),
+        fragment_shader_module_(other.fragment_shader_module_),
+        layout_(other.layout_), pipeline_(other.pipeline_),
+        render_pass_(other.render_pass_) {
     other.layout_   = VK_NULL_HANDLE;
     other.pipeline_ = VK_NULL_HANDLE;
   }
@@ -46,13 +49,17 @@ public:
   [[nodiscard]] auto pipeline(this RenderPipeline const& self) noexcept {
     return self.pipeline_;
   }
+  [[nodiscard]] auto layout(this RenderPipeline const& self) noexcept {
+    return self.layout_;
+  }
 
 private:
   yacsl::containers::Vector32<VkVertexInputAttributeDescription>
              vertex_attributes_;
   yacsl::u32 vertex_stride_;
 
-  VkShaderModule   shader_module_;
+  VkShaderModule   vertex_shader_module_;
+  VkShaderModule   fragment_shader_module_;
   VkPipelineLayout layout_;
   VkPipeline       pipeline_ = VK_NULL_HANDLE;
   VkRenderPass     render_pass_;

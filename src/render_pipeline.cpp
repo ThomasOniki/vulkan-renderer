@@ -59,7 +59,8 @@ RenderPipeline::RenderPipeline(Description const& desc,
                                VkRenderPass       render_pass) noexcept
     : vertex_attributes_(desc.vertex_desc.attributes.len()),
       vertex_stride_(desc.vertex_desc.stride),
-      shader_module_(create_shader_module(desc.shader_code)),
+      vertex_shader_module_(create_shader_module(desc.vertex_shader_code)),
+      fragment_shader_module_(create_shader_module(desc.fragment_shader_code)),
       layout_(create_layout()), render_pass_(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
     vertex_attributes_[index] = {
@@ -86,9 +87,13 @@ RenderPipeline::~RenderPipeline() noexcept {
     CONTEXT->vk.DestroyPipelineLayout(CONTEXT->device, layout_,
                                       &CONTEXT->vk_cpu_alloc_callbacks);
     log_debug("Destroyed pipeline layout {}", layout_);
-    CONTEXT->vk.DestroyShaderModule(CONTEXT->device, shader_module_,
+
+    CONTEXT->vk.DestroyShaderModule(CONTEXT->device, fragment_shader_module_,
                                     &CONTEXT->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed shader module {}", shader_module_);
+    CONTEXT->vk.DestroyShaderModule(CONTEXT->device, vertex_shader_module_,
+                                    &CONTEXT->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed shader modules {} and {}", vertex_shader_module_,
+              fragment_shader_module_);
   }
 }
 
@@ -111,14 +116,14 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
       {
           .sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
           .stage  = VK_SHADER_STAGE_VERTEX_BIT,
-          .module = self.shader_module_,
-          .pName  = "vsmain",
+          .module = self.vertex_shader_module_,
+          .pName  = "main",
       },
       {
           .sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
           .stage  = VK_SHADER_STAGE_FRAGMENT_BIT,
-          .module = self.shader_module_,
-          .pName  = "fsmain",
+          .module = self.fragment_shader_module_,
+          .pName  = "main",
       },
   });
   VkVertexInputBindingDescription vertex_binding = {

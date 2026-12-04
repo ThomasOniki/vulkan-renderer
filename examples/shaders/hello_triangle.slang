@@ -3,7 +3,5 @@ struct VSOutput {
 };
 
 [shader("vertex")]
-VSOutput vsmain(float2 pos: POSITION) { return { { pos, 0, 1 } }; }
+VSOutput main(float2 pos: POSITION) { return { { pos, 0, 1 } }; }
 
-[shader("fragment")]
-float4 fsmain() { return { 1, 0, 0, 1 }; }

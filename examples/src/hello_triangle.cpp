@@ -44,18 +44,25 @@ int main() {
       .stride = sizeof(Vertex),
   };
 
-  auto shader_code = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                           "/shaders/hello_triangle.spv",
-                                           yacsl::os::File::OpenFlags::Read)
-                         .value()
-                         .read();
+  auto vertex_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
+                                            "/shaders/hello_triangle.spv",
+                                            yacsl::os::File::OpenFlags::Read)
+                          .value()
+                          .read();
+
+  auto fragment_spirv =
+      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR "/shaders/red.spv",
+                            yacsl::os::File::OpenFlags::Read)
+          .value()
+          .read();
 
   auto objects = StackArray<Scene::Description::Object, 1, usize>({
       {
           .pipeline_desc =
               {
-                  .vertex_desc = vertex_desc,
-                  .shader_code = shader_code.slice(),
+                  .vertex_desc          = vertex_desc,
+                  .vertex_shader_code   = vertex_spirv.slice(),
+                  .fragment_shader_code = fragment_spirv.slice(),
               },
           .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),
