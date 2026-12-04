@@ -93,6 +93,7 @@ struct Context {
     PFN_vkCmdBindPipeline                          CmdBindPipeline;
     PFN_vkCmdBindIndexBuffer                       CmdBindIndexBuffer;
     PFN_vkCmdBindVertexBuffers                     CmdBindVertexBuffers;
+    PFN_vkCmdDrawIndexed                           CmdDrawIndexed;
     PFN_vkCmdDrawIndexedIndirect                   CmdDrawIndexedIndirect;
     PFN_vkQueueSubmit                              QueueSubmit;
     PFN_vkCreateBuffer                             CreateBuffer;

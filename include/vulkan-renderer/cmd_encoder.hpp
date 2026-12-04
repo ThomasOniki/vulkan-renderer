@@ -4,6 +4,7 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
+#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -22,7 +23,7 @@ public:
   };
 
   struct SubmitInfo {
-    yacsl::ranges::Slice<const WaitInfo, yacsl::u32> wait_infoes = {};
+    yacsl::ranges::Slice<const WaitInfo, yacsl::u32> wait_infoes;
     VkSemaphore signal_semaphore = VK_NULL_HANDLE;
     VkFence     signal_fence     = VK_NULL_HANDLE;
   };
@@ -55,6 +56,13 @@ public:
   bind_vertex_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
+
+  struct IndexedDraw {
+    yacsl::ranges::IntegerRange<yacsl::u32> indices;
+    yacsl::ranges::IntegerRange<yacsl::u32> instances  = {0, 1};
+    yacsl::i32                              vbo_offset = 0;
+  };
+  void draw_indexed(this CmdEncoder& self, IndexedDraw draw) noexcept;
 
   void draw_indexed_indirect(
       this CmdEncoder& self, GPUBuffer const& indirect_buffer,

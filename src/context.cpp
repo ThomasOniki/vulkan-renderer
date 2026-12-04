@@ -418,6 +418,7 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.CmdBindPipeline,                          "vkCmdBindPipeline");
   load(table.CmdBindIndexBuffer,                       "vkCmdBindIndexBuffer");
   load(table.CmdBindVertexBuffers,                     "vkCmdBindVertexBuffers");
+  load(table.CmdDrawIndexed,                           "vkCmdDrawIndexed");
   load(table.CmdDrawIndexedIndirect,                   "vkCmdDrawIndexedIndirect");
   load(table.QueueSubmit,                              "vkQueueSubmit");
   load(table.CreateBuffer,                             "vkCreateBuffer");

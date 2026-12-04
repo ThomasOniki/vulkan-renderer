@@ -135,6 +135,14 @@ void CmdEncoder::bind_vertex_buffer(
              *range.begin(), *range.end(), buffer.handle(), self.cmd_encoder_);
 }
 
+void CmdEncoder::draw_indexed(this CmdEncoder& self,
+                              IndexedDraw      draw) noexcept {
+  CONTEXT->vk.CmdDrawIndexed(
+      self.cmd_encoder_, draw.indices.end() - draw.indices.begin(),
+      draw.instances.end() - draw.instances.begin(), draw.indices.begin(),
+      draw.vbo_offset, draw.instances.begin());
+}
+
 void CmdEncoder::draw_indexed_indirect(
     this CmdEncoder& self, GPUBuffer const& indirect_buffer,
     yacsl::ranges::IntegerRange<yacsl::u32> draws, yacsl::u32 stride) noexcept {
