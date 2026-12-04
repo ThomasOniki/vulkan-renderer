@@ -31,8 +31,8 @@ static yacsl::usize get_descriptor_pool_index() {
   return CONTEXT->descriptor_pools.len() - 1;
 }
 
-BindGroup::BindGroup(Description const& /*desc*/) noexcept
-    : pool_index_(get_descriptor_pool_index()) {
+BindGroup::BindGroup(Description const& desc) noexcept
+    : pool_index_(get_descriptor_pool_index()), sets_(desc.instance_count) {
   Vector32<VkDescriptorSetLayoutBinding> bindings;
   VkDescriptorSetLayoutCreateInfo        layout_info = {
       .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
@@ -44,25 +44,28 @@ BindGroup::BindGroup(Description const& /*desc*/) noexcept
                 &layout_),
             VK_SUCCESS);
 
+  auto layouts = Vector32<VkDescriptorSetLayout>(desc.instance_count, layout_);
+
   VkDescriptorSetAllocateInfo alloc_info = {
       .sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
       .descriptorPool     = CONTEXT->descriptor_pools[pool_index_].handle,
-      .descriptorSetCount = 1,
-      .pSetLayouts        = &layout_,
+      .descriptorSetCount = layouts.len(),
+      .pSetLayouts        = layouts.data(),
   };
-  assert_eq(
-      CONTEXT->vk.AllocateDescriptorSets(CONTEXT->device, &alloc_info, &set_),
-      VK_SUCCESS);
-  log_debug("Allocated descriptor set {} with pool {}", set_,
+  assert_eq(CONTEXT->vk.AllocateDescriptorSets(CONTEXT->device, &alloc_info,
+                                               sets_.data()),
+            VK_SUCCESS);
+  log_debug("Allocated descriptor sets {} with pool {}", sets_,
             CONTEXT->descriptor_pools[pool_index_].handle);
 }
 
 BindGroup::~BindGroup() noexcept {
   CONTEXT->vk.DestroyDescriptorSetLayout(CONTEXT->device, layout_,
                                          &CONTEXT->vk_cpu_alloc_callbacks);
-  CONTEXT->vk.FreeDescriptorSets(
-      CONTEXT->device, CONTEXT->descriptor_pools[pool_index_].handle, 1, &set_);
-  log_debug("Freed descriptor set {} from pool {}", set_,
+  CONTEXT->vk.FreeDescriptorSets(CONTEXT->device,
+                                 CONTEXT->descriptor_pools[pool_index_].handle,
+                                 sets_.len(), sets_.data());
+  log_debug("Freed descriptor sets {} from pool {}", sets_,
             CONTEXT->descriptor_pools[pool_index_].handle);
 }
 

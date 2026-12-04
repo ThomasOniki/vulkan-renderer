@@ -10,7 +10,9 @@ int main() {
   auto window    = vulkan_renderer::Window({800, 800}, "spinning cube");
   auto swapchain = vulkan_renderer::Swapchain(window);
 
-  auto bind_group = vulkan_renderer::BindGroup({});
+  auto bind_group = vulkan_renderer::BindGroup({
+      .instance_count = vulkan_renderer::Swapchain::FRAMES_IN_FLIGHT,
+  });
 
   while (!window.should_close()) {
     auto encoder = vulkan_renderer::CmdEncoder();

@@ -2,6 +2,7 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan/vulkan_core.h"
+#include "yacsl/containers/vector.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace vulkan_renderer {
@@ -9,6 +10,7 @@ namespace vulkan_renderer {
 class BindGroup {
 public:
   struct Description {
+    yacsl::u32     instance_count                            = 0;
     constexpr bool operator==(this Description, Description) = default;
   };
 
@@ -21,9 +23,9 @@ public:
   BindGroup& operator=(this BindGroup& self, BindGroup const&) = delete;
 
 private:
-  yacsl::usize          pool_index_;
-  VkDescriptorSetLayout layout_ = VK_NULL_HANDLE;
-  VkDescriptorSet       set_    = VK_NULL_HANDLE;
+  yacsl::usize                                 pool_index_;
+  VkDescriptorSetLayout                        layout_ = VK_NULL_HANDLE;
+  yacsl::containers::Vector32<VkDescriptorSet> sets_;
 };
 
 } // namespace vulkan_renderer
