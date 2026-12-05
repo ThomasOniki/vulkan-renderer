@@ -1,7 +1,7 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -18,7 +18,7 @@ using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
 int main() {
-  auto context_init = vulkan_renderer::ContextInitializer();
+  auto context_init = vulkan_renderer::StateInitializer();
   auto renderer     = Renderer();
 
   struct Vertex {

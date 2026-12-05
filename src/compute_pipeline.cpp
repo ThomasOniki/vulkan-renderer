@@ -1,6 +1,6 @@
 #include "vulkan-renderer/compute_pipeline.hpp"
 #include "pipelines.hpp"
-#include "vulkan-renderer/context.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include <vulkan/vulkan_core.h>
@@ -26,23 +26,23 @@ ComputePipeline::ComputePipeline(Description const& desc) noexcept
       .basePipelineHandle = VK_NULL_HANDLE,
       .basePipelineIndex  = -1,
   };
-  assert_eq(CONTEXT->vk.CreateComputePipelines(
-                CONTEXT->device, CONTEXT->pipeline_cache, 1, &info,
-                &CONTEXT->vk_cpu_alloc_callbacks, &pipeline_),
+  assert_eq(STATE->vk.CreateComputePipelines(
+                STATE->device, STATE->pipeline_cache, 1, &info,
+                &STATE->vk_cpu_alloc_callbacks, &pipeline_),
             VK_SUCCESS);
   log_debug("Create compute pipeline {}", pipeline_);
 
-  CONTEXT->vk.DestroyShaderModule(CONTEXT->device, shader_module,
-                                  &CONTEXT->vk_cpu_alloc_callbacks);
+  STATE->vk.DestroyShaderModule(STATE->device, shader_module,
+                                &STATE->vk_cpu_alloc_callbacks);
   log_debug("Destroyed shader module {}", shader_module);
 }
 
 ComputePipeline::~ComputePipeline() noexcept {
-  CONTEXT->vk.DestroyPipeline(CONTEXT->device, pipeline_,
-                              &CONTEXT->vk_cpu_alloc_callbacks);
+  STATE->vk.DestroyPipeline(STATE->device, pipeline_,
+                            &STATE->vk_cpu_alloc_callbacks);
   log_debug("Destroyed compute pipeline {}", pipeline_);
-  CONTEXT->vk.DestroyPipelineLayout(CONTEXT->device, layout_,
-                                    &CONTEXT->vk_cpu_alloc_callbacks);
+  STATE->vk.DestroyPipelineLayout(STATE->device, layout_,
+                                  &STATE->vk_cpu_alloc_callbacks);
   log_debug("Destroyed compute pipeline layout {}", pipeline_);
 }
 

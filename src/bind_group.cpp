@@ -1,5 +1,5 @@
 #include "vulkan-renderer/bind_group.hpp"
-#include "vulkan-renderer/context.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -33,13 +33,13 @@ get_descriptor_pool_index(BindGroup::Description const& group_desc) {
       .poolSizeCount = sizes.len(),
       .pPoolSizes    = sizes.data(),
   };
-  assert_eq(CONTEXT->vk.CreateDescriptorPool(
-                CONTEXT->device, &info, &CONTEXT->vk_cpu_alloc_callbacks,
-                &CONTEXT->descriptor_pools.push().handle),
+  assert_eq(STATE->vk.CreateDescriptorPool(
+                STATE->device, &info, &STATE->vk_cpu_alloc_callbacks,
+                &STATE->descriptor_pools.push().handle),
             VK_SUCCESS);
   log_debug("Created descriptor pool {}",
-            CONTEXT->descriptor_pools.last().handle);
-  return CONTEXT->descriptor_pools.len() - 1;
+            STATE->descriptor_pools.last().handle);
+  return STATE->descriptor_pools.len() - 1;
 }
 
 BindGroup::BindGroup(Description const& desc) noexcept
@@ -66,24 +66,24 @@ BindGroup::BindGroup(Description const& desc) noexcept
       .bindingCount = bindings.len(),
       .pBindings    = bindings.data(),
   };
-  assert_eq(CONTEXT->vk.CreateDescriptorSetLayout(
-                CONTEXT->device, &layout_info, &CONTEXT->vk_cpu_alloc_callbacks,
-                &layout_),
+  assert_eq(STATE->vk.CreateDescriptorSetLayout(STATE->device, &layout_info,
+                                                &STATE->vk_cpu_alloc_callbacks,
+                                                &layout_),
             VK_SUCCESS);
 
   auto layouts = Vector32<VkDescriptorSetLayout>(desc.instance_count, layout_);
 
   VkDescriptorSetAllocateInfo alloc_info = {
       .sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-      .descriptorPool     = CONTEXT->descriptor_pools[pool_index_].handle,
+      .descriptorPool     = STATE->descriptor_pools[pool_index_].handle,
       .descriptorSetCount = layouts.len(),
       .pSetLayouts        = layouts.data(),
   };
-  assert_eq(CONTEXT->vk.AllocateDescriptorSets(CONTEXT->device, &alloc_info,
-                                               sets_.data()),
+  assert_eq(STATE->vk.AllocateDescriptorSets(STATE->device, &alloc_info,
+                                             sets_.data()),
             VK_SUCCESS);
   log_debug("Allocated descriptor sets {} with pool {}", sets_,
-            CONTEXT->descriptor_pools[pool_index_].handle);
+            STATE->descriptor_pools[pool_index_].handle);
 
   Vector32<VkWriteDescriptorSet> writes;
   for (u32 i = 0; i < desc.instance_count; ++i) {
@@ -119,19 +119,19 @@ BindGroup::BindGroup(Description const& desc) noexcept
     }
   }
 
-  CONTEXT->vk.UpdateDescriptorSets(CONTEXT->device, writes.len(), writes.data(),
-                                   0, nullptr);
+  STATE->vk.UpdateDescriptorSets(STATE->device, writes.len(), writes.data(), 0,
+                                 nullptr);
 }
 
 BindGroup::~BindGroup() noexcept {
   if (layout_ != VK_NULL_HANDLE) {
-    CONTEXT->vk.DestroyDescriptorSetLayout(CONTEXT->device, layout_,
-                                           &CONTEXT->vk_cpu_alloc_callbacks);
-    CONTEXT->vk.FreeDescriptorSets(
-        CONTEXT->device, CONTEXT->descriptor_pools[pool_index_].handle,
-        sets_.len(), sets_.data());
+    STATE->vk.DestroyDescriptorSetLayout(STATE->device, layout_,
+                                         &STATE->vk_cpu_alloc_callbacks);
+    STATE->vk.FreeDescriptorSets(STATE->device,
+                                 STATE->descriptor_pools[pool_index_].handle,
+                                 sets_.len(), sets_.data());
     log_debug("Freed descriptor sets {} from pool {}", sets_,
-              CONTEXT->descriptor_pools[pool_index_].handle);
+              STATE->descriptor_pools[pool_index_].handle);
   }
 }
 

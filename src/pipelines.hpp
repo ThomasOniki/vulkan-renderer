@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vulkan-renderer/context.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -21,8 +21,8 @@ inline VkPipelineLayout create_pipeline_layout(
 
   VkPipelineLayout layout = nullptr;
   yacsl::debug::assert_eq(
-      CONTEXT->vk.CreatePipelineLayout(
-          CONTEXT->device, &info, &CONTEXT->vk_cpu_alloc_callbacks, &layout),
+      STATE->vk.CreatePipelineLayout(STATE->device, &info,
+                                     &STATE->vk_cpu_alloc_callbacks, &layout),
       VK_SUCCESS);
   yacsl::debug::log_debug("Created pipeline layout {}", layout);
   return layout;
@@ -42,8 +42,8 @@ create_shader_module(yacsl::ranges::Slice<yacsl::u8 const> code) noexcept {
 
   VkShaderModule module = VK_NULL_HANDLE;
   yacsl::debug::assert_eq(
-      CONTEXT->vk.CreateShaderModule(CONTEXT->device, &info,
-                                     &CONTEXT->vk_cpu_alloc_callbacks, &module),
+      STATE->vk.CreateShaderModule(STATE->device, &info,
+                                   &STATE->vk_cpu_alloc_callbacks, &module),
       VK_SUCCESS);
   yacsl::debug::log_debug("Created shader module {}", module);
 

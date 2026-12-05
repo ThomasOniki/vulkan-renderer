@@ -2,7 +2,6 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/containers/string.hpp"
-#include "yacsl/math/matrix.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -10,7 +9,7 @@ using GLFWwindow = struct GLFWwindow;
 
 namespace vulkan_renderer {
 
-struct Context;
+struct State;
 
 class Window {
 public:

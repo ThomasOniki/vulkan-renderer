@@ -1,8 +1,8 @@
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compute_pipeline.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -12,7 +12,7 @@ using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer,
     vulkan_renderer::BindGroup;
 
 int main() {
-  auto context_init = vulkan_renderer::ContextInitializer();
+  auto context_init = vulkan_renderer::StateInitializer();
 
   StackArray<yacsl::u32, 5, yacsl::usize> ssbo_data = {1, 2, 3, 4, 5};
   yacsl::debug::log_info("values: {}", ssbo_data);

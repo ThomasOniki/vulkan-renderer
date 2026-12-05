@@ -1,8 +1,8 @@
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
-#include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -16,7 +16,7 @@
 using yacsl::containers::StackArray;
 
 int main() {
-  auto context_init = vulkan_renderer::ContextInitializer();
+  auto context_init = vulkan_renderer::StateInitializer();
 
   auto window    = vulkan_renderer::Window({800, 800}, "spinning cube");
   auto swapchain = vulkan_renderer::Swapchain(window);

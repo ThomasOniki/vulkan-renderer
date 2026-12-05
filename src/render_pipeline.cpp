@@ -1,6 +1,6 @@
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "pipelines.hpp"
-#include "vulkan-renderer/context.hpp"
+#include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -45,18 +45,18 @@ RenderPipeline::RenderPipeline(Description const& desc,
 RenderPipeline::~RenderPipeline() noexcept {
   if (layout_ != VK_NULL_HANDLE) {
     if (pipeline_ != VK_NULL_HANDLE) {
-      CONTEXT->vk.DestroyPipeline(CONTEXT->device, pipeline_,
-                                  &CONTEXT->vk_cpu_alloc_callbacks);
+      STATE->vk.DestroyPipeline(STATE->device, pipeline_,
+                                &STATE->vk_cpu_alloc_callbacks);
       log_debug("Destroyed graphics pipeline {}", pipeline_);
     }
-    CONTEXT->vk.DestroyPipelineLayout(CONTEXT->device, layout_,
-                                      &CONTEXT->vk_cpu_alloc_callbacks);
+    STATE->vk.DestroyPipelineLayout(STATE->device, layout_,
+                                    &STATE->vk_cpu_alloc_callbacks);
     log_debug("Destroyed graphics pipeline layout {}", layout_);
 
-    CONTEXT->vk.DestroyShaderModule(CONTEXT->device, fragment_shader_module_,
-                                    &CONTEXT->vk_cpu_alloc_callbacks);
-    CONTEXT->vk.DestroyShaderModule(CONTEXT->device, vertex_shader_module_,
-                                    &CONTEXT->vk_cpu_alloc_callbacks);
+    STATE->vk.DestroyShaderModule(STATE->device, fragment_shader_module_,
+                                  &STATE->vk_cpu_alloc_callbacks);
+    STATE->vk.DestroyShaderModule(STATE->device, vertex_shader_module_,
+                                  &STATE->vk_cpu_alloc_callbacks);
     log_debug("Destroyed shader modules {} and {}", vertex_shader_module_,
               fragment_shader_module_);
   }
@@ -69,8 +69,8 @@ void RenderPipeline::update_render_pass(this RenderPipeline& self,
     self.render_pass_             = render_pass;
     self.init();
     if (old_pipeline != VK_NULL_HANDLE) {
-      CONTEXT->vk.DestroyPipeline(CONTEXT->device, old_pipeline,
-                                  &CONTEXT->vk_cpu_alloc_callbacks);
+      STATE->vk.DestroyPipeline(STATE->device, old_pipeline,
+                                &STATE->vk_cpu_alloc_callbacks);
       log_debug("Destroyed graphics pipeline {}", old_pipeline);
     }
   }
@@ -173,9 +173,9 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
       .basePipelineIndex   = -1,
   };
 
-  assert_eq(CONTEXT->vk.CreateGraphicsPipelines(
-                CONTEXT->device, CONTEXT->pipeline_cache, 1, &info,
-                &CONTEXT->vk_cpu_alloc_callbacks, &self.pipeline_),
+  assert_eq(STATE->vk.CreateGraphicsPipelines(
+                STATE->device, STATE->pipeline_cache, 1, &info,
+                &STATE->vk_cpu_alloc_callbacks, &self.pipeline_),
             VK_SUCCESS);
   log_debug("Created graphics pipeline {} with render pass {}", self.pipeline_,
             self.render_pass_);

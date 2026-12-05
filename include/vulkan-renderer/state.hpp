@@ -10,26 +10,26 @@
 
 namespace vulkan_renderer {
 
-struct Context;
+struct State;
 
 // This variable is set by ContextInitializer().
 // You need to set it to the main thread's value if you use multiple threads.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-thread_local inline constinit Context const* CONTEXT = nullptr;
+thread_local inline constinit State const* STATE = nullptr;
 
-struct ContextInitializer {
-  explicit ContextInitializer() noexcept VULKAN_RENDERER_API;
-  ~ContextInitializer() noexcept VULKAN_RENDERER_API;
+struct StateInitializer {
+  explicit StateInitializer() noexcept VULKAN_RENDERER_API;
+  ~StateInitializer() noexcept VULKAN_RENDERER_API;
 
-  ContextInitializer(ContextInitializer const&)            = delete;
-  ContextInitializer(ContextInitializer&&)                 = delete;
-  ContextInitializer& operator=(this ContextInitializer&,
-                                ContextInitializer const&) = delete;
-  ContextInitializer& operator=(this ContextInitializer&,
-                                ContextInitializer&&)      = delete;
+  StateInitializer(StateInitializer const&)            = delete;
+  StateInitializer(StateInitializer&&)                 = delete;
+  StateInitializer& operator=(this StateInitializer&,
+                              StateInitializer const&) = delete;
+  StateInitializer& operator=(this StateInitializer&,
+                              StateInitializer&&)      = delete;
 };
 
-struct Context {
+struct State {
   using Allocations = yacsl::containers::HashMap<void*, yacsl::usize, 16>;
 
   struct VulkanCPUAllocCallbacks;
