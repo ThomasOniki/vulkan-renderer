@@ -26,7 +26,7 @@ CmdEncoder::CmdEncoder() noexcept {
   assert_eq(
       CONTEXT->vk.AllocateCommandBuffers(CONTEXT->device, &info, &cmd_encoder_),
       VK_SUCCESS);
-  log_debug("Allocated command encoder {}", cmd_encoder_);
+  log_debug("Allocated command buffer {}", cmd_encoder_);
 }
 
 CmdEncoder::~CmdEncoder() noexcept {
@@ -35,7 +35,7 @@ CmdEncoder::~CmdEncoder() noexcept {
     CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
     CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool, 1,
                                    &cmd_encoder_);
-    log_debug("Freed command encoder {}", cmd_encoder_);
+    log_debug("Freed command buffer {}", cmd_encoder_);
   }
 }
 
@@ -46,7 +46,7 @@ void CmdEncoder::begin(this CmdEncoder& self) noexcept {
   assert_eq(CONTEXT->vk.BeginCommandBuffer(self.cmd_encoder_, &info),
             VK_SUCCESS);
   self.began_ = true;
-  log_trace1("Began CmdEncoder {}", self.cmd_encoder_);
+  log_trace1("Began command buffer {}", self.cmd_encoder_);
 }
 
 void CmdEncoder::end(this CmdEncoder& self) noexcept {
@@ -58,7 +58,7 @@ void CmdEncoder::end(this CmdEncoder& self) noexcept {
   }
   assert_eq(CONTEXT->vk.EndCommandBuffer(self.cmd_encoder_), VK_SUCCESS);
   self.began_ = false;
-  log_trace1("Ended CmdEncoder {}", self.cmd_encoder_);
+  log_trace1("Ended command buffer {}", self.cmd_encoder_);
 }
 
 void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
@@ -66,6 +66,8 @@ void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
                               Slice<VkBufferCopy const, u32> regions) noexcept {
   CONTEXT->vk.CmdCopyBuffer(self.cmd_encoder_, src.handle(), dst.handle(),
                             regions.len(), regions.data());
+  log_trace1("Copied {} regions of buffer {} to buffer {}", regions.len(),
+             src.handle(), dst.handle());
 }
 
 void CmdEncoder::begin_rendering(this CmdEncoder&    self,
@@ -118,6 +120,7 @@ void CmdEncoder::bind_pipeline(this CmdEncoder& self,
   pipeline.update_render_pass(self.render_pass_);
   CONTEXT->vk.CmdBindPipeline(
       self.cmd_encoder_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.pipeline());
+  log_trace1("Bound pipeline {}", pipeline.pipeline());
 }
 
 void CmdEncoder::bind_index_buffer(
@@ -125,8 +128,8 @@ void CmdEncoder::bind_index_buffer(
     yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
   CONTEXT->vk.CmdBindIndexBuffer(self.cmd_encoder_, buffer.handle(),
                                  range.begin(), type);
-  log_trace1("Bound bytes [{}, {}) of index buffer {} (command buffer {})",
-             *range.begin(), *range.end(), buffer.handle(), self.cmd_encoder_);
+  log_trace1("Bound bytes [{}, {}) of index buffer {}", *range.begin(),
+             *range.end(), buffer.handle());
 }
 
 void CmdEncoder::bind_vertex_buffer(
@@ -136,8 +139,8 @@ void CmdEncoder::bind_vertex_buffer(
   StackArray<VkDeviceSize, 1> offsets = {range.begin()};
   CONTEXT->vk.CmdBindVertexBuffers(self.cmd_encoder_, 0, handles.len(),
                                    handles.data(), offsets.data());
-  log_trace1("Bound bytes [{}, {}) of vertex buffer {} (command buffer {})",
-             *range.begin(), *range.end(), buffer.handle(), self.cmd_encoder_);
+  log_trace1("Bound bytes [{}, {}) of vertex buffer {}", *range.begin(),
+             *range.end(), buffer.handle());
 }
 
 void CmdEncoder::bind_group(this CmdEncoder& self, VkDescriptorSet group,
@@ -145,7 +148,7 @@ void CmdEncoder::bind_group(this CmdEncoder& self, VkDescriptorSet group,
   CONTEXT->vk.CmdBindDescriptorSets(self.cmd_encoder_,
                                     VK_PIPELINE_BIND_POINT_GRAPHICS,
                                     pipeline_layout, 0, 1, &group, 0, nullptr);
-  log_trace1("Bound group {} (CmdEncoder {})", group, self.cmd_encoder_);
+  log_trace1("Bound group {}", group);
 }
 
 void CmdEncoder::draw_indexed(this CmdEncoder& self,
@@ -154,6 +157,9 @@ void CmdEncoder::draw_indexed(this CmdEncoder& self,
       self.cmd_encoder_, draw.indices.end() - draw.indices.begin(),
       draw.instances.end() - draw.instances.begin(), draw.indices.begin(),
       draw.vbo_offset, draw.instances.begin());
+  log_trace1("Drew indexed with indices [{}, {}), instances [{}, {})",
+             *draw.indices.begin(), *draw.indices.end(),
+             *draw.instances.begin(), *draw.instances.end());
 }
 
 void CmdEncoder::draw_indexed_indirect(
@@ -162,15 +168,8 @@ void CmdEncoder::draw_indexed_indirect(
   CONTEXT->vk.CmdDrawIndexedIndirect(self.cmd_encoder_,
                                      indirect_buffer.handle(), draws.begin(),
                                      draws.end() - draws.begin(), stride);
-  log_trace1("CmdDrawIndexedIndirect(\n"
-             "  command buffer: {},\n"
-             "  buffer: {},\n"
-             "  offset: {},\n"
-             "  draw count: {},\n"
-             "  stride: {}\n"
-             "}",
-             self.cmd_encoder_, indirect_buffer.handle(), *draws.begin(),
-             draws.end() - draws.begin(), stride);
+  log_trace1("Drew indexed with indirect buffer {}, draws [{}, {}), stride {}",
+             indirect_buffer.handle(), *draws.begin(), *draws.end(), stride);
 }
 
 void CmdEncoder::submit(this CmdEncoder const& self,
@@ -199,7 +198,7 @@ void CmdEncoder::submit(this CmdEncoder const& self,
   assert_eq(CONTEXT->vk.QueueSubmit(CONTEXT->queue, 1, &info,
                                     submit_info.signal_fence),
             VK_SUCCESS);
-  log_trace1("Submitted CmdEncoder {}", self.cmd_encoder_);
+  log_trace1("Submitted command buffer {}", self.cmd_encoder_);
 }
 
 } // namespace vulkan_renderer
