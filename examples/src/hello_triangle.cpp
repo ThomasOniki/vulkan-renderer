@@ -18,8 +18,8 @@ using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
 int main() {
-  auto context_init = vulkan_renderer::StateInitializer();
-  auto renderer     = Renderer();
+  auto state_init = vulkan_renderer::StateInitializer();
+  auto renderer   = Renderer();
 
   struct Vertex {
     Vec2<f32> position;

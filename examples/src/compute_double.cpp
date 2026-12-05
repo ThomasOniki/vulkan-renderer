@@ -12,7 +12,7 @@ using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer,
     vulkan_renderer::BindGroup;
 
 int main() {
-  auto context_init = vulkan_renderer::StateInitializer();
+  auto state_init = vulkan_renderer::StateInitializer();
 
   StackArray<yacsl::u32, 5, yacsl::usize> ssbo_data = {1, 2, 3, 4, 5};
   yacsl::debug::log_info("values: {}", ssbo_data);

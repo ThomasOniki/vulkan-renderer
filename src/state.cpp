@@ -49,7 +49,7 @@ StateInitializer::StateInitializer() noexcept {
   new (state) State();
   STATE = state;
 
-  log_info("Initializing context {}...", state);
+  log_info("Initializing state {}...", state);
 
   set_alloc_callbacks(state);
   load_global_functions(state);
@@ -66,11 +66,11 @@ StateInitializer::StateInitializer() noexcept {
   create_cmd_pool(state);
   create_pipeline_cache(state);
 
-  log_info("Initialized context {}.", STATE);
+  log_info("Initialized state {}.", STATE);
 }
 
 StateInitializer::~StateInitializer() noexcept {
-  log_info("Deinitializing context {}...", STATE);
+  log_info("Deinitializing state {}...", STATE);
 
   for (auto const& pool : STATE->descriptor_pools) {
     STATE->vk.DestroyDescriptorPool(STATE->device, pool.handle,
@@ -95,7 +95,7 @@ StateInitializer::~StateInitializer() noexcept {
 
   STATE->~State();
 
-  log_info("Deinitialized context {}", STATE);
+  log_info("Deinitialized state {}", STATE);
   yacsl::debug::flush_logger();
 
   STATE = nullptr;

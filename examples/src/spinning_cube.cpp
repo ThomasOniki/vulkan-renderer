@@ -16,7 +16,7 @@
 using yacsl::containers::StackArray;
 
 int main() {
-  auto context_init = vulkan_renderer::StateInitializer();
+  auto state_init = vulkan_renderer::StateInitializer();
 
   auto window    = vulkan_renderer::Window({800, 800}, "spinning cube");
   auto swapchain = vulkan_renderer::Swapchain(window);

@@ -12,7 +12,7 @@ namespace vulkan_renderer {
 
 struct State;
 
-// This variable is set by ContextInitializer().
+// This variable is set by StateInitializer().
 // You need to set it to the main thread's value if you use multiple threads.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 thread_local inline constinit State const* STATE = nullptr;
