@@ -7,7 +7,6 @@
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/math/matrix.hpp"
 #include "yacsl/os/file.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -44,16 +43,17 @@ int main() {
       .stride = sizeof(Vertex),
   };
 
-  auto vertex_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                            "/shaders/hello_triangle.spv",
-                                            yacsl::os::File::OpenFlags::Read)
-                          .value()
-                          .read();
-  auto fragment_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR "/shaders/red.spv",
+  auto vertex_spirv =
+      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
+                            "/shaders/vertex/hello_triangle.spv",
                             yacsl::os::File::OpenFlags::Read)
           .value()
           .read();
+  auto fragment_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
+                                              "/shaders/fragment/red.spv",
+                                              yacsl::os::File::OpenFlags::Read)
+                            .value()
+                            .read();
 
   auto objects = StackArray<Scene::Description::Object, 1, usize>({
       {

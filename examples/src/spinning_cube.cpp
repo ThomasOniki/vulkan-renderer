@@ -6,13 +6,12 @@
 #include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
-#include "vulkan/vulkan_core.h"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/debug/log.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/type_aliases.hpp"
+#include <vulkan/vulkan_core.h>
 
 using yacsl::containers::StackArray;
 
@@ -78,15 +77,15 @@ int main() {
                                         VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 
   auto vertex_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                            "/shaders/spinning_cube.spv",
+                                            "/shaders/vertex/spinning_cube.spv",
                                             yacsl::os::File::OpenFlags::Read)
                           .value()
                           .read();
-  auto fragment_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR "/shaders/red.spv",
-                            yacsl::os::File::OpenFlags::Read)
-          .value()
-          .read();
+  auto fragment_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
+                                              "/shaders/fragment/red.spv",
+                                              yacsl::os::File::OpenFlags::Read)
+                            .value()
+                            .read();
 
   auto vertex_desc = vulkan_renderer::VertexDesc{
       .attributes =
