@@ -34,6 +34,15 @@ public:
   BindGroup& operator=(this BindGroup& self, BindGroup&&)      = delete;
   BindGroup& operator=(this BindGroup& self, BindGroup const&) = delete;
 
+  [[nodiscard]] auto layout(this BindGroup const& self) noexcept {
+    return self.layout_;
+  }
+
+  [[nodiscard]] auto instance(this BindGroup const& self,
+                              yacsl::u32            index) noexcept {
+    return self.sets_[index];
+  }
+
 private:
   yacsl::usize                                 pool_index_;
   VkDescriptorSetLayout                        layout_ = VK_NULL_HANDLE;

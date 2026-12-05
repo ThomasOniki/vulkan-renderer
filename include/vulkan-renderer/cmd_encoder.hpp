@@ -57,12 +57,17 @@ public:
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
+  void
+  bind_group(this CmdEncoder& self, VkDescriptorSet group,
+             VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
+
   struct IndexedDraw {
     yacsl::ranges::IntegerRange<yacsl::u32> indices;
     yacsl::ranges::IntegerRange<yacsl::u32> instances  = {0, 1};
     yacsl::i32                              vbo_offset = 0;
   };
-  void draw_indexed(this CmdEncoder& self, IndexedDraw draw) noexcept;
+  void draw_indexed(this CmdEncoder& self,
+                    IndexedDraw      draw) noexcept VULKAN_RENDERER_API;
 
   void draw_indexed_indirect(
       this CmdEncoder& self, GPUBuffer const& indirect_buffer,

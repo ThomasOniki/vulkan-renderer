@@ -7,6 +7,7 @@
 #include "yacsl/fmt/format_string.hpp"
 #include "yacsl/fmt/formatter.hpp"
 #include "yacsl/math/arithmetic.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 #include <limits.h>
@@ -134,9 +135,11 @@ void GPUBuffer::write(this GPUBuffer& self, WriteInfo info) noexcept {
                                     self.padded_section_size_, 0,
                                     &to_map->mapped_),
               VK_SUCCESS);
+    yacsl::memory::copy(info.data, static_cast<yacsl::u8*>(to_map->mapped_));
+  } else {
+    yacsl::memory::copy(info.data,
+                        static_cast<yacsl::u8*>(to_map->mapped_) + map_offset);
   }
-
-  memcpy(to_map->mapped_, info.data.data(), info.data.len());
 
   VkMappedMemoryRange memory_range = {
       .sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,

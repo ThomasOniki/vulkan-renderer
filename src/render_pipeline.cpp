@@ -16,10 +16,13 @@ using yacsl::u8, yacsl::u32, yacsl::containers::StackArray,
 
 namespace vulkan_renderer {
 
-static VkPipelineLayout create_layout() noexcept {
+static VkPipelineLayout
+create_layout(yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
+                  set_layouts) noexcept {
   VkPipelineLayoutCreateInfo info = {
       .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      .setLayoutCount         = 0,
+      .setLayoutCount         = set_layouts.len(),
+      .pSetLayouts            = set_layouts.data(),
       .pushConstantRangeCount = 0,
   };
 
@@ -58,10 +61,12 @@ vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 RenderPipeline::RenderPipeline(Description const& desc,
                                VkRenderPass       render_pass) noexcept
     : vertex_attributes_(desc.vertex_desc.attributes.len()),
+      bind_group_layouts_(desc.bind_group_layouts),
       vertex_stride_(desc.vertex_desc.stride),
       vertex_shader_module_(create_shader_module(desc.vertex_shader_code)),
       fragment_shader_module_(create_shader_module(desc.fragment_shader_code)),
-      layout_(create_layout()), render_pass_(render_pass) {
+      layout_(create_layout(desc.bind_group_layouts)),
+      render_pass_(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
     vertex_attributes_[index] = {
         .location = index,
@@ -70,7 +75,7 @@ RenderPipeline::RenderPipeline(Description const& desc,
             desc.vertex_desc.attributes[index].type),
         .offset = desc.vertex_desc.attributes[index].offset,
     };
-  };
+  }
 
   if (render_pass != VK_NULL_HANDLE) {
     init();

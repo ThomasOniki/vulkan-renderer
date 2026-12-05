@@ -71,7 +71,7 @@ struct Context {
 
     PFN_vkDestroyInstance                          DestroyInstance;
     PFN_vkEnumeratePhysicalDevices                 EnumeratePhysicalDevices;
-		PFN_vkGetPhysicalDeviceProperties              GetPhysicalDeviceProperties;
+    PFN_vkGetPhysicalDeviceProperties              GetPhysicalDeviceProperties;
     PFN_vkGetPhysicalDeviceQueueFamilyProperties   GetPhysicalDeviceQueueFamilyProperties;
     PFN_vkGetPhysicalDeviceMemoryProperties        GetPhysicalDeviceMemoryProperties;
     PFN_vkEnumerateDeviceExtensionProperties       EnumerateDeviceExtensionProperties;
@@ -98,6 +98,7 @@ struct Context {
     PFN_vkCmdBindPipeline                          CmdBindPipeline;
     PFN_vkCmdBindIndexBuffer                       CmdBindIndexBuffer;
     PFN_vkCmdBindVertexBuffers                     CmdBindVertexBuffers;
+    PFN_vkCmdBindDescriptorSets                    CmdBindDescriptorSets;
     PFN_vkCmdDrawIndexed                           CmdDrawIndexed;
     PFN_vkCmdDrawIndexedIndirect                   CmdDrawIndexedIndirect;
     PFN_vkQueueSubmit                              QueueSubmit;

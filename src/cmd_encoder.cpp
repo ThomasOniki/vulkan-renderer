@@ -5,7 +5,6 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/math/matrix.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
@@ -139,6 +138,14 @@ void CmdEncoder::bind_vertex_buffer(
                                    handles.data(), offsets.data());
   log_trace1("Bound bytes [{}, {}) of vertex buffer {} (command buffer {})",
              *range.begin(), *range.end(), buffer.handle(), self.cmd_encoder_);
+}
+
+void CmdEncoder::bind_group(this CmdEncoder& self, VkDescriptorSet group,
+                            VkPipelineLayout pipeline_layout) noexcept {
+  CONTEXT->vk.CmdBindDescriptorSets(self.cmd_encoder_,
+                                    VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                    pipeline_layout, 0, 1, &group, 0, nullptr);
+  log_trace1("Bound group {} (CmdEncoder {})", group, self.cmd_encoder_);
 }
 
 void CmdEncoder::draw_indexed(this CmdEncoder& self,

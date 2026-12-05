@@ -3,6 +3,7 @@
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -16,6 +17,9 @@ public:
     // These must be a SPIRV 1.0 binaries with entrypoints called main
     yacsl::ranges::Slice<yacsl::u8 const> vertex_shader_code   = {nullptr, 0ZU};
     yacsl::ranges::Slice<yacsl::u8 const> fragment_shader_code = {nullptr, 0ZU};
+
+    yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
+        bind_group_layouts;
 
     constexpr bool operator==(this Description const&,
                               Description const&) noexcept = default;
@@ -55,8 +59,9 @@ public:
 
 private:
   yacsl::containers::Vector32<VkVertexInputAttributeDescription>
-             vertex_attributes_;
-  yacsl::u32 vertex_stride_;
+                                                     vertex_attributes_;
+  yacsl::containers::Vector32<VkDescriptorSetLayout> bind_group_layouts_;
+  yacsl::u32                                         vertex_stride_;
 
   VkShaderModule   vertex_shader_module_;
   VkShaderModule   fragment_shader_module_;

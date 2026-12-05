@@ -49,7 +49,6 @@ int main() {
                                             yacsl::os::File::OpenFlags::Read)
                           .value()
                           .read();
-
   auto fragment_spirv =
       yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR "/shaders/red.spv",
                             yacsl::os::File::OpenFlags::Read)
@@ -63,6 +62,7 @@ int main() {
                   .vertex_desc          = vertex_desc,
                   .vertex_shader_code   = vertex_spirv.slice(),
                   .fragment_shader_code = fragment_spirv.slice(),
+                  .bind_group_layouts   = {},
               },
           .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),
