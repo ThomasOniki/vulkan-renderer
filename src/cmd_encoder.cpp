@@ -1,4 +1,6 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
+#include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/compute_pipeline.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -31,8 +33,7 @@ CmdEncoder::CmdEncoder() noexcept {
 
 CmdEncoder::~CmdEncoder() noexcept {
   if (cmd_encoder_ != VK_NULL_HANDLE) {
-    log_debug("Waiting for queue {}...", CONTEXT->queue);
-    CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
+    wait_queue_idle();
     CONTEXT->vk.FreeCommandBuffers(CONTEXT->device, CONTEXT->cmd_pool, 1,
                                    &cmd_encoder_);
     log_debug("Freed command buffer {}", cmd_encoder_);
@@ -120,7 +121,7 @@ void CmdEncoder::bind_pipeline(this CmdEncoder& self,
   pipeline.update_render_pass(self.render_pass_);
   CONTEXT->vk.CmdBindPipeline(
       self.cmd_encoder_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.pipeline());
-  log_trace1("Bound pipeline {}", pipeline.pipeline());
+  log_trace1("Bound graphics pipeline {}", pipeline.pipeline());
 }
 
 void CmdEncoder::bind_index_buffer(
@@ -146,9 +147,21 @@ void CmdEncoder::bind_vertex_buffer(
 void CmdEncoder::bind_group(this CmdEncoder& self, VkDescriptorSet group,
                             VkPipelineLayout pipeline_layout) noexcept {
   CONTEXT->vk.CmdBindDescriptorSets(self.cmd_encoder_,
-                                    VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                    self.render_pass_ != VK_NULL_HANDLE
+                                        ? VK_PIPELINE_BIND_POINT_GRAPHICS
+                                        : VK_PIPELINE_BIND_POINT_COMPUTE,
                                     pipeline_layout, 0, 1, &group, 0, nullptr);
-  log_trace1("Bound group {}", group);
+  log_trace1("Bound descriptor set {}", group);
+}
+
+void CmdEncoder::draw(this CmdEncoder& self, Draw draw) noexcept {
+  CONTEXT->vk.CmdDraw(self.cmd_encoder_,
+                      draw.vertices.end() - draw.vertices.begin(),
+                      draw.instances.end() - draw.instances.begin(),
+                      draw.vertices.begin(), draw.instances.begin());
+  log_trace1("Drew with vertices [{}, {}), instances [{}, {})",
+             *draw.vertices.begin(), *draw.vertices.end(),
+             *draw.instances.begin(), *draw.instances.end());
 }
 
 void CmdEncoder::draw_indexed(this CmdEncoder& self,
@@ -157,9 +170,10 @@ void CmdEncoder::draw_indexed(this CmdEncoder& self,
       self.cmd_encoder_, draw.indices.end() - draw.indices.begin(),
       draw.instances.end() - draw.instances.begin(), draw.indices.begin(),
       draw.vbo_offset, draw.instances.begin());
-  log_trace1("Drew indexed with indices [{}, {}), instances [{}, {})",
-             *draw.indices.begin(), *draw.indices.end(),
-             *draw.instances.begin(), *draw.instances.end());
+  log_trace1(
+      "Drew indexed with indices [{}, {}), instances [{}, {}), VBO offset {}",
+      *draw.indices.begin(), *draw.indices.end(), *draw.instances.begin(),
+      *draw.instances.end(), draw.vbo_offset);
 }
 
 void CmdEncoder::draw_indexed_indirect(
@@ -170,6 +184,21 @@ void CmdEncoder::draw_indexed_indirect(
                                      draws.end() - draws.begin(), stride);
   log_trace1("Drew indexed with indirect buffer {}, draws [{}, {}), stride {}",
              indirect_buffer.handle(), *draws.begin(), *draws.end(), stride);
+}
+
+void CmdEncoder::bind_pipeline(this CmdEncoder& self,
+                               ComputePipeline& pipeline) noexcept {
+  CONTEXT->vk.CmdBindPipeline(self.cmd_encoder_, VK_PIPELINE_BIND_POINT_COMPUTE,
+                              pipeline.pipeline());
+  log_trace1("Bound compute pipeline {}", pipeline.pipeline());
+}
+
+void CmdEncoder::dispatch(this CmdEncoder&              self,
+                          yacsl::math::Vec3<yacsl::u32> dimensions) noexcept {
+  CONTEXT->vk.CmdDispatch(self.cmd_encoder_, dimensions[0], dimensions[1],
+                          dimensions[2]);
+  log_trace1("Dispatched {}x{}x{} threads", dimensions[0], dimensions[1],
+             dimensions[2]);
 }
 
 void CmdEncoder::submit(this CmdEncoder const& self,
@@ -199,6 +228,11 @@ void CmdEncoder::submit(this CmdEncoder const& self,
                                     submit_info.signal_fence),
             VK_SUCCESS);
   log_trace1("Submitted command buffer {}", self.cmd_encoder_);
+}
+
+void CmdEncoder::wait_queue_idle() noexcept {
+  log_debug("Waiting for queue {}...", CONTEXT->queue);
+  CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
 }
 
 } // namespace vulkan_renderer

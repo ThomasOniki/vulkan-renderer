@@ -14,7 +14,7 @@ public:
   struct Description {
     VertexDesc vertex_desc;
 
-    // These must be a SPIRV 1.0 binaries with entrypoints called main
+    // These must be SPIRV 1.0 binaries with entrypoints called main
     yacsl::ranges::Slice<yacsl::u8 const> vertex_shader_code   = {nullptr, 0ZU};
     yacsl::ranges::Slice<yacsl::u8 const> fragment_shader_code = {nullptr, 0ZU};
 

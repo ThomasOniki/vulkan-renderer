@@ -1,12 +1,12 @@
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/context.hpp"
-#include "vulkan/vulkan_core.h"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/type_aliases.hpp"
+#include <vulkan/vulkan_core.h>
 
 using yacsl::u32, yacsl::containers::StackArray, yacsl::containers::Vector32,
     yacsl::debug::assert_eq, yacsl::debug::log_debug;
@@ -15,17 +15,21 @@ namespace vulkan_renderer {
 
 static yacsl::usize
 get_descriptor_pool_index(BindGroup::Description const& group_desc) {
-  auto sizes = StackArray<VkDescriptorPoolSize, 1>({
+  auto sizes = StackArray<VkDescriptorPoolSize, 2>({
       VkDescriptorPoolSize{
           .type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
           .descriptorCount = yacsl::math::max(u32{16}, group_desc.ubos.len()),
+      },
+      VkDescriptorPoolSize{
+          .type            = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+          .descriptorCount = yacsl::math::max(u32{16}, group_desc.ssbos.len()),
       },
   });
 
   VkDescriptorPoolCreateInfo info = {
       .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
       .flags         = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
-      .maxSets       = yacsl::math::max(u32{16}, +group_desc.instance_count),
+      .maxSets       = yacsl::math::max(u32{16}, group_desc.instance_count),
       .poolSizeCount = sizes.len(),
       .pPoolSizes    = sizes.data(),
   };
@@ -47,6 +51,14 @@ BindGroup::BindGroup(Description const& desc) noexcept
         .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
         .descriptorCount = 1,
         .stageFlags      = desc.ubos[idx].visibility,
+    });
+  }
+  for (auto const idx : desc.ssbos.indices()) {
+    bindings.push(VkDescriptorSetLayoutBinding{
+        .binding         = desc.ubos.len() + idx,
+        .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+        .descriptorCount = 1,
+        .stageFlags      = desc.ssbos[idx].visibility,
     });
   }
   VkDescriptorSetLayoutCreateInfo layout_info = {
@@ -90,6 +102,21 @@ BindGroup::BindGroup(Description const& desc) noexcept
           .pBufferInfo     = &buf_info,
       });
     }
+    for (auto const idx : desc.ssbos.indices()) {
+      VkDescriptorBufferInfo buf_info = {
+          .buffer = desc.ssbos[idx].buffer->handle(),
+          .offset = desc.ssbos[idx].buffer->padded_section_size() * i,
+          .range  = desc.ssbos[idx].buffer->padded_section_size(),
+      };
+      writes.push(VkWriteDescriptorSet{
+          .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+          .dstSet          = sets_[i],
+          .dstBinding      = desc.ubos.len() + idx,
+          .descriptorCount = 1,
+          .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+          .pBufferInfo     = &buf_info,
+      });
+    }
   }
 
   CONTEXT->vk.UpdateDescriptorSets(CONTEXT->device, writes.len(), writes.data(),
@@ -97,13 +124,15 @@ BindGroup::BindGroup(Description const& desc) noexcept
 }
 
 BindGroup::~BindGroup() noexcept {
-  CONTEXT->vk.DestroyDescriptorSetLayout(CONTEXT->device, layout_,
-                                         &CONTEXT->vk_cpu_alloc_callbacks);
-  CONTEXT->vk.FreeDescriptorSets(CONTEXT->device,
-                                 CONTEXT->descriptor_pools[pool_index_].handle,
-                                 sets_.len(), sets_.data());
-  log_debug("Freed descriptor sets {} from pool {}", sets_,
-            CONTEXT->descriptor_pools[pool_index_].handle);
+  if (layout_ != VK_NULL_HANDLE) {
+    CONTEXT->vk.DestroyDescriptorSetLayout(CONTEXT->device, layout_,
+                                           &CONTEXT->vk_cpu_alloc_callbacks);
+    CONTEXT->vk.FreeDescriptorSets(
+        CONTEXT->device, CONTEXT->descriptor_pools[pool_index_].handle,
+        sets_.len(), sets_.data());
+    log_debug("Freed descriptor sets {} from pool {}", sets_,
+              CONTEXT->descriptor_pools[pool_index_].handle);
+  }
 }
 
 } // namespace vulkan_renderer

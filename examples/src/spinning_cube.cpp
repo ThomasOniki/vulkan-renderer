@@ -39,6 +39,7 @@ int main() {
           {
               {.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT},
           },
+      .ssbos = {},
   });
 
   struct Vertex {
@@ -125,10 +126,8 @@ int main() {
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 10}) *
                yacsl::math::rotate_y(time),
     };
-    ubo.write({
-        .data    = {reinterpret_cast<yacsl::u8*>(&ubo_data), sizeof(ubo_data)},
-        .section = swapchain.current_frame_index(),
-    });
+    ubo.write({reinterpret_cast<yacsl::u8*>(&ubo_data), sizeof(ubo_data)},
+              {.section = swapchain.current_frame_index()});
     time += 0.001F;
 
     auto& encoder = cmd_encoders[swapchain.current_frame_index()];

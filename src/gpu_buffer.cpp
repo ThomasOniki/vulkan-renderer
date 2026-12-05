@@ -8,12 +8,15 @@
 #include "yacsl/fmt/formatter.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/ranges/integer_range.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 #include <limits.h>
 #include <vulkan/vulkan_core.h>
 
-using yacsl::u8, yacsl::u32, yacsl::usize, yacsl::containers::Option;
+using yacsl::u8, yacsl::u32, yacsl::usize, yacsl::containers::Option,
+    yacsl::ranges::Slice;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug;
 
 namespace {
@@ -51,7 +54,10 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                            : CONTEXT->device_info.buffer_map_flush_align;
 
   if ((usage & VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT) > 0) {
-    align = yacsl::math::max(+align, +CONTEXT->device_info.ubo_align);
+    align = yacsl::math::max(align, CONTEXT->device_info.ubo_align);
+  }
+  if ((usage & VK_BUFFER_USAGE_STORAGE_BUFFER_BIT) > 0) {
+    align = yacsl::math::max(align, CONTEXT->device_info.ssbo_align);
   }
 
   padded_section_size_ =
@@ -118,13 +124,37 @@ void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   }
 }
 
-void GPUBuffer::write(this GPUBuffer& self, WriteInfo info) noexcept {
+static void copy(GPUBuffer const& src, GPUBuffer const& dst,
+                 yacsl::ranges::IntegerRange<VkDeviceSize> dst_range) noexcept {
+  auto cmd_encoder = CmdEncoder();
+  cmd_encoder.begin();
+  VkBufferCopy region = {
+      .srcOffset = 0,
+      .dstOffset = dst_range.begin(),
+      .size      = dst_range.end() - dst_range.begin(),
+  };
+  cmd_encoder.copy_buffers(src, dst, {region});
+  cmd_encoder.end();
+  cmd_encoder.submit({});
+  CmdEncoder::wait_queue_idle();
+}
+
+void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
+                       bool write) noexcept {
   GPUBuffer*        to_map         = &self;
   Option<GPUBuffer> staging_buffer = yacsl::utils::NIL;
   VkDeviceSize      map_offset     = info.section * self.padded_section_size_;
+
+  yacsl::usize data_len = 0;
+  if (write) {
+    data_len = static_cast<Slice<u8 const>*>(pvoid_data)->len();
+  } else {
+    data_len = static_cast<Slice<u8>*>(pvoid_data)->len();
+  }
+
   if (self.memory_type_ == MemoryType::GPUOptimal) {
     to_map = &staging_buffer.emplace(
-        Layout{.section_size = info.data.len(), .section_count = 1},
+        Layout{.section_size = data_len, .section_count = 1},
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryType::AlwaysMap);
     map_offset = 0;
   }
@@ -135,10 +165,27 @@ void GPUBuffer::write(this GPUBuffer& self, WriteInfo info) noexcept {
                                     self.padded_section_size_, 0,
                                     &to_map->mapped_),
               VK_SUCCESS);
-    yacsl::memory::copy(info.data, static_cast<yacsl::u8*>(to_map->mapped_));
+
+    if (write) {
+      auto& data = *static_cast<Slice<u8 const>*>(pvoid_data);
+      yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->mapped_));
+    } else {
+      auto& data = *static_cast<Slice<u8>*>(pvoid_data);
+      yacsl::memory::copy(
+          {static_cast<yacsl::u8*>(to_map->mapped_), data.len()}, data.data());
+    }
+
   } else {
-    yacsl::memory::copy(info.data,
-                        static_cast<yacsl::u8*>(to_map->mapped_) + map_offset);
+    if (write) {
+      auto& data = *static_cast<Slice<u8 const>*>(pvoid_data);
+      yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->mapped_) +
+                                    map_offset);
+    } else {
+      auto& data = *static_cast<Slice<u8>*>(pvoid_data);
+      yacsl::memory::copy(
+          {static_cast<yacsl::u8*>(to_map->mapped_) + map_offset, data.len()},
+          data.data());
+    }
   }
 
   VkMappedMemoryRange memory_range = {
@@ -156,18 +203,11 @@ void GPUBuffer::write(this GPUBuffer& self, WriteInfo info) noexcept {
   }
 
   if (to_map != &self) {
-    auto cmd_encoder = CmdEncoder();
-    cmd_encoder.begin();
-    VkBufferCopy region = {
-        .srcOffset = 0,
-        .dstOffset = info.section * self.padded_section_size_,
-        .size      = info.data.len(),
-    };
-    cmd_encoder.copy_buffers(*to_map, self, {region});
-    cmd_encoder.end();
-    cmd_encoder.submit({});
-    log_debug("Waiting for queue {}...", CONTEXT->queue);
-    CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
+    copy(*to_map, self,
+         {
+             info.section * self.padded_section_size_,
+             info.section * self.padded_section_size_ + data_len,
+         });
   }
 }
 

@@ -246,7 +246,7 @@ void Swapchain::recreate_swapchain(this Swapchain& self) noexcept {
 }
 
 void Swapchain::destroy_swapchain(this Swapchain& self) noexcept {
-  log_debug("Waiting for queue {}...", CONTEXT->queue);
+  CmdEncoder::wait_queue_idle();
   CONTEXT->vk.QueueWaitIdle(CONTEXT->queue);
 
   for (yacsl::u32 i = 0; i < self.image_count(); ++i) {

@@ -46,6 +46,7 @@ struct Context {
     // max(minMemoryMapAlignment, nonCoherentAtomSize)
     VkDeviceSize buffer_map_flush_align;
     VkDeviceSize ubo_align;
+    VkDeviceSize ssbo_align;
 
     yacsl::u32 queue_family_index         = 0;
     yacsl::u32 mappable_memory_type_index = VK_MAX_MEMORY_TYPES;
@@ -99,8 +100,10 @@ struct Context {
     PFN_vkCmdBindIndexBuffer                       CmdBindIndexBuffer;
     PFN_vkCmdBindVertexBuffers                     CmdBindVertexBuffers;
     PFN_vkCmdBindDescriptorSets                    CmdBindDescriptorSets;
+		PFN_vkCmdDraw                                  CmdDraw;
     PFN_vkCmdDrawIndexed                           CmdDrawIndexed;
     PFN_vkCmdDrawIndexedIndirect                   CmdDrawIndexedIndirect;
+		PFN_vkCmdDispatch                              CmdDispatch;
     PFN_vkQueueSubmit                              QueueSubmit;
     PFN_vkCreateBuffer                             CreateBuffer;
     PFN_vkDestroyBuffer                            DestroyBuffer;
@@ -136,6 +139,7 @@ struct Context {
     PFN_vkCreatePipelineLayout                     CreatePipelineLayout;
     PFN_vkDestroyPipelineLayout                    DestroyPipelineLayout;
     PFN_vkCreateGraphicsPipelines                  CreateGraphicsPipelines;
+    PFN_vkCreateComputePipelines                   CreateComputePipelines;
     PFN_vkDestroyPipeline                          DestroyPipeline;
     PFN_vkCreateDescriptorPool                     CreateDescriptorPool;
     PFN_vkDestroyDescriptorPool                    DestroyDescriptorPool;

@@ -1,9 +1,11 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/compute_pipeline.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
+#include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -48,7 +50,6 @@ public:
 
   void bind_pipeline(this CmdEncoder& self,
                      RenderPipeline&  pipeline) noexcept VULKAN_RENDERER_API;
-
   void bind_index_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
                          VkIndexType type) noexcept VULKAN_RENDERER_API;
@@ -60,6 +61,12 @@ public:
   void
   bind_group(this CmdEncoder& self, VkDescriptorSet group,
              VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
+
+  struct Draw {
+    yacsl::ranges::IntegerRange<yacsl::u32> vertices;
+    yacsl::ranges::IntegerRange<yacsl::u32> instances = {0, 1};
+  };
+  void draw(this CmdEncoder& self, Draw draw) noexcept VULKAN_RENDERER_API;
 
   struct IndexedDraw {
     yacsl::ranges::IntegerRange<yacsl::u32> indices;
@@ -75,8 +82,17 @@ public:
       yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
       VULKAN_RENDERER_API;
 
+  void bind_pipeline(this CmdEncoder& self,
+                     ComputePipeline& pipeline) noexcept VULKAN_RENDERER_API;
+
+  void dispatch(this CmdEncoder&              self,
+                yacsl::math::Vec3<yacsl::u32> dimensions) noexcept
+      VULKAN_RENDERER_API;
+
   void submit(this CmdEncoder const& self,
               SubmitInfo             submit_info) noexcept VULKAN_RENDERER_API;
+
+  static void wait_queue_idle() noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto handle(this CmdEncoder const& self) noexcept {
     return self.cmd_encoder_;

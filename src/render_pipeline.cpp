@@ -1,59 +1,19 @@
 #include "vulkan-renderer/render_pipeline.hpp"
+#include "pipelines.hpp"
 #include "vulkan-renderer/context.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 using yacsl::u8, yacsl::u32, yacsl::containers::StackArray,
-    yacsl::ranges::Slice, yacsl::containers::Vector, yacsl::debug::assert_eq,
-    yacsl::debug::log_debug;
+    yacsl::debug::assert_eq, yacsl::debug::log_debug;
 
 namespace vulkan_renderer {
-
-static VkPipelineLayout
-create_layout(yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
-                  set_layouts) noexcept {
-  VkPipelineLayoutCreateInfo info = {
-      .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      .setLayoutCount         = set_layouts.len(),
-      .pSetLayouts            = set_layouts.data(),
-      .pushConstantRangeCount = 0,
-  };
-
-  VkPipelineLayout layout = nullptr;
-  assert_eq(CONTEXT->vk.CreatePipelineLayout(CONTEXT->device, &info,
-                                             &CONTEXT->vk_cpu_alloc_callbacks,
-                                             &layout),
-            VK_SUCCESS);
-  log_debug("Created pipeline layout {}", layout);
-  return layout;
-}
-
-static VkShaderModule create_shader_module(Slice<u8 const> code) noexcept {
-  auto u32_code = Vector<u32>((code.len() + 3) / 4 * 4);
-  yacsl::memory::copy(code, u32_code.bytes().data());
-
-  VkShaderModuleCreateInfo info = {
-      .sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-      .codeSize = u32_code.len(),
-      .pCode    = u32_code.data(),
-  };
-
-  VkShaderModule module = VK_NULL_HANDLE;
-  assert_eq(CONTEXT->vk.CreateShaderModule(CONTEXT->device, &info,
-                                           &CONTEXT->vk_cpu_alloc_callbacks,
-                                           &module),
-            VK_SUCCESS);
-  log_debug("Created shader module {}", module);
-
-  return module;
-}
 
 static VkFormat
 vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
@@ -65,7 +25,7 @@ RenderPipeline::RenderPipeline(Description const& desc,
       vertex_stride_(desc.vertex_desc.stride),
       vertex_shader_module_(create_shader_module(desc.vertex_shader_code)),
       fragment_shader_module_(create_shader_module(desc.fragment_shader_code)),
-      layout_(create_layout(desc.bind_group_layouts)),
+      layout_(create_pipeline_layout(desc.bind_group_layouts)),
       render_pass_(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
     vertex_attributes_[index] = {

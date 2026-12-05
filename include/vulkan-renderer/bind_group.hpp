@@ -2,11 +2,12 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan/vulkan_core.h"
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
+#include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
@@ -22,6 +23,7 @@ public:
 
     // These must have instance_count sections.
     yacsl::ranges::Slice<Buffer const, yacsl::u32> ubos;
+    yacsl::ranges::Slice<Buffer const, yacsl::u32> ssbos;
 
     constexpr bool operator==(this Description, Description) = default;
   };
@@ -29,7 +31,12 @@ public:
   explicit BindGroup(Description const& desc) noexcept VULKAN_RENDERER_API;
   ~BindGroup() noexcept VULKAN_RENDERER_API;
 
-  BindGroup(BindGroup&&)                                       = delete;
+  BindGroup(BindGroup&& other) noexcept
+      : pool_index_(other.pool_index_), layout_(other.layout_),
+        sets_(yacsl::memory::move(other.sets_)) {
+    other.layout_ = VK_NULL_HANDLE;
+  }
+
   BindGroup(BindGroup const&)                                  = delete;
   BindGroup& operator=(this BindGroup& self, BindGroup&&)      = delete;
   BindGroup& operator=(this BindGroup& self, BindGroup const&) = delete;

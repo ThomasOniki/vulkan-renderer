@@ -31,7 +31,7 @@ public:
       VULKAN_RENDERER_API
       : GPUBuffer({.section_size = data.len(), .section_count = 1}, usage,
                   memory_type) {
-    write({.data = data, .section = 0});
+    write(data);
   }
 
   ~GPUBuffer() noexcept { deinit(); }
@@ -58,13 +58,19 @@ public:
   GPUBuffer(GPUBuffer const&)                             = delete;
   GPUBuffer& operator=(this GPUBuffer&, GPUBuffer const&) = delete;
 
-  struct WriteInfo {
-    yacsl::ranges::Slice<yacsl::u8 const> data;
-    yacsl::u32                            section = 0;
+  struct RWInfo {
+    yacsl::u32 section;
   };
 
   // May use a staging buffer if memory_type_ is GPUOptimal.
-  void write(this GPUBuffer& self, WriteInfo info) noexcept VULKAN_RENDERER_API;
+  void write(this GPUBuffer& self, yacsl::ranges::Slice<yacsl::u8 const> data,
+             RWInfo info = {0}) noexcept {
+    self.access(info, &data, true);
+  }
+  void read(this GPUBuffer& self, yacsl::ranges::Slice<yacsl::u8> data,
+            RWInfo info = {0}) noexcept {
+    self.access(info, &data, false);
+  }
 
   [[nodiscard]] auto padded_section_size(this GPUBuffer const& self) noexcept {
     return self.padded_section_size_;
@@ -72,6 +78,10 @@ public:
   [[nodiscard]] auto handle(this GPUBuffer const& self) noexcept {
     return self.buffer_;
   }
+
+private:
+  void access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
+              bool write) noexcept VULKAN_RENDERER_API;
 
 private:
   VkBuffer       buffer_              = VK_NULL_HANDLE;

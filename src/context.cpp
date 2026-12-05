@@ -435,6 +435,7 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.CmdBindDescriptorSets,                    "vkCmdBindDescriptorSets");
   load(table.CmdDrawIndexed,                           "vkCmdDrawIndexed");
   load(table.CmdDrawIndexedIndirect,                   "vkCmdDrawIndexedIndirect");
+  load(table.CmdDispatch,                              "vkCmdDispatch");
   load(table.QueueSubmit,                              "vkQueueSubmit");
   load(table.CreateBuffer,                             "vkCreateBuffer");
   load(table.DestroyBuffer,                            "vkDestroyBuffer");
@@ -470,6 +471,7 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.CreatePipelineLayout,                     "vkCreatePipelineLayout");
   load(table.DestroyPipelineLayout,                    "vkDestroyPipelineLayout");
   load(table.CreateGraphicsPipelines,                  "vkCreateGraphicsPipelines");
+  load(table.CreateComputePipelines,                   "vkCreateComputePipelines");
   load(table.DestroyPipeline,                          "vkDestroyPipeline");
   load(table.CreateDescriptorPool,                     "vkCreateDescriptorPool");
   load(table.DestroyDescriptorPool,                    "vkDestroyDescriptorPool");
