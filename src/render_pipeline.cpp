@@ -47,11 +47,11 @@ RenderPipeline::~RenderPipeline() noexcept {
     if (pipeline_ != VK_NULL_HANDLE) {
       CONTEXT->vk.DestroyPipeline(CONTEXT->device, pipeline_,
                                   &CONTEXT->vk_cpu_alloc_callbacks);
-      log_debug("Destroyed pipeline {}", pipeline_);
+      log_debug("Destroyed graphics pipeline {}", pipeline_);
     }
     CONTEXT->vk.DestroyPipelineLayout(CONTEXT->device, layout_,
                                       &CONTEXT->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed pipeline layout {}", layout_);
+    log_debug("Destroyed graphics pipeline layout {}", layout_);
 
     CONTEXT->vk.DestroyShaderModule(CONTEXT->device, fragment_shader_module_,
                                     &CONTEXT->vk_cpu_alloc_callbacks);
@@ -71,7 +71,7 @@ void RenderPipeline::update_render_pass(this RenderPipeline& self,
     if (old_pipeline != VK_NULL_HANDLE) {
       CONTEXT->vk.DestroyPipeline(CONTEXT->device, old_pipeline,
                                   &CONTEXT->vk_cpu_alloc_callbacks);
-      log_debug("Destroyed pipeline {}", old_pipeline);
+      log_debug("Destroyed graphics pipeline {}", old_pipeline);
     }
   }
 }
@@ -177,7 +177,7 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
                 CONTEXT->device, CONTEXT->pipeline_cache, 1, &info,
                 &CONTEXT->vk_cpu_alloc_callbacks, &self.pipeline_),
             VK_SUCCESS);
-  log_debug("Created pipeline {} with render pass {}", self.pipeline_,
+  log_debug("Created graphics pipeline {} with render pass {}", self.pipeline_,
             self.render_pass_);
 }
 
