@@ -42,14 +42,16 @@ Window::Window(Vec2<u32> size, char const* title) noexcept {
       });
   // NOLINTEND(bugprone-easily-swappable-parameters)
 
-  log_debug("Created {}x{} window {} called {?} with {}x{} framebuffer", width,
-            height, handle_, title, framebuffer_size_[0], framebuffer_size_[1]);
+  yacsl::debug::log_info(
+      "Created window {} with title {?}, size {}x{}, framebuffer size {}x{}",
+      handle_, title, width, height, framebuffer_size_[0],
+      framebuffer_size_[1]);
 }
 
 Window::~Window() noexcept {
   glfwDestroyWindow(handle_);
 
-  log_debug("Destroyed window {}", handle_);
+  yacsl::debug::log_info("Destroyed window {}", handle_);
   detail::glfw_release();
 }
 
