@@ -34,8 +34,8 @@ struct State {
 
   struct VulkanCPUAllocCallbacks;
 
-  yacsl::memory::Arena  vkcpu_arena;
-  Allocations           vkcpu_allocs           = Allocations(16);
+  yacsl::memory::Arena  vk_cpu_arena;
+  Allocations           vk_cpu_allocs          = Allocations(16);
   VkAllocationCallbacks vk_cpu_alloc_callbacks = {};
   VkInstance            instance               = VK_NULL_HANDLE;
   VkPhysicalDevice      physical_device        = VK_NULL_HANDLE;

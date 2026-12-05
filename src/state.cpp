@@ -309,9 +309,9 @@ alloc_callback(void* pstate, yacsl::usize size, yacsl::usize alignment,
                VkSystemAllocationScope /*scope*/) noexcept {
   auto& state = *static_cast<State*>(pstate);
   void* ptr =
-      state.vkcpu_arena.allocate(size, yacsl::memory::Alignment{alignment})
+      state.vk_cpu_arena.allocate(size, yacsl::memory::Alignment{alignment})
           .data();
-  state.vkcpu_allocs.insert(ptr, size);
+  state.vk_cpu_allocs.insert(ptr, size);
   return ptr;
 }
 static VKAPI_ATTR void* VKAPI_CALL realloc_callback(
@@ -319,19 +319,19 @@ static VKAPI_ATTR void* VKAPI_CALL realloc_callback(
     VkSystemAllocationScope /*scope*/) noexcept {
   auto& state = *static_cast<State*>(pstate);
   void* ptr =
-      state.vkcpu_arena.allocate(size, yacsl::memory::Alignment{alignment})
+      state.vk_cpu_arena.allocate(size, yacsl::memory::Alignment{alignment})
           .data();
   if (original != nullptr) {
-    memcpy(ptr, original, state.vkcpu_allocs.get(original));
-    state.vkcpu_allocs.remove(original);
+    memcpy(ptr, original, state.vk_cpu_allocs.get(original));
+    state.vk_cpu_allocs.remove(original);
   }
-  state.vkcpu_allocs.insert(ptr, size);
+  state.vk_cpu_allocs.insert(ptr, size);
   return ptr;
 }
 static VKAPI_ATTR void VKAPI_CALL free_callback(void* pstate,
                                                 void* ptr) noexcept {
   auto& self = *static_cast<State*>(pstate);
-  self.vkcpu_allocs.remove(ptr);
+  self.vk_cpu_allocs.remove(ptr);
 }
 static VKAPI_ATTR void VKAPI_CALL internal_alloc_callback(
     void* /*pself*/, usize /*size*/, VkInternalAllocationType /*type*/,
