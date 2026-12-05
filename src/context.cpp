@@ -96,7 +96,7 @@ ContextInitializer::~ContextInitializer() noexcept {
 
   CONTEXT->~Context();
 
-  log_info("Deinitialized context {}.", CONTEXT);
+  log_info("Deinitialized context {}", CONTEXT);
 
   CONTEXT = nullptr;
 }
