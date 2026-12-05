@@ -3,7 +3,6 @@
 #include "vulkan-renderer/context.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/math/matrix.hpp"
 
 using yacsl::u32, yacsl::math::Vec2, yacsl::debug::assert_eq,
     yacsl::debug::log_debug;

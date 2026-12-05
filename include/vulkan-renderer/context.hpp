@@ -100,10 +100,10 @@ struct Context {
     PFN_vkCmdBindIndexBuffer                       CmdBindIndexBuffer;
     PFN_vkCmdBindVertexBuffers                     CmdBindVertexBuffers;
     PFN_vkCmdBindDescriptorSets                    CmdBindDescriptorSets;
-		PFN_vkCmdDraw                                  CmdDraw;
+    PFN_vkCmdDraw                                  CmdDraw;
     PFN_vkCmdDrawIndexed                           CmdDrawIndexed;
     PFN_vkCmdDrawIndexedIndirect                   CmdDrawIndexedIndirect;
-		PFN_vkCmdDispatch                              CmdDispatch;
+    PFN_vkCmdDispatch                              CmdDispatch;
     PFN_vkQueueSubmit                              QueueSubmit;
     PFN_vkCreateBuffer                             CreateBuffer;
     PFN_vkDestroyBuffer                            DestroyBuffer;

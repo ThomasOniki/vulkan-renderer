@@ -434,6 +434,7 @@ void load_device_functions(Context* ctx) noexcept {
   load(table.CmdBindIndexBuffer,                       "vkCmdBindIndexBuffer");
   load(table.CmdBindVertexBuffers,                     "vkCmdBindVertexBuffers");
   load(table.CmdBindDescriptorSets,                    "vkCmdBindDescriptorSets");
+  load(table.CmdDraw,                                  "vkCmdDraw");
   load(table.CmdDrawIndexed,                           "vkCmdDrawIndexed");
   load(table.CmdDrawIndexedIndirect,                   "vkCmdDrawIndexedIndirect");
   load(table.CmdDispatch,                              "vkCmdDispatch");
