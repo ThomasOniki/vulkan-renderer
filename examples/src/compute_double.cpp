@@ -64,5 +64,4 @@ int main() {
 
   ssbo.read(ssbo_data.bytes());
   yacsl::debug::log_info("doubled values: {}", ssbo_data);
-  yacsl::debug::flush_logger();
 }

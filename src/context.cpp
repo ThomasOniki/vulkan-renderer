@@ -97,6 +97,7 @@ ContextInitializer::~ContextInitializer() noexcept {
   CONTEXT->~Context();
 
   log_info("Deinitialized context {}", CONTEXT);
+  yacsl::debug::flush_logger();
 
   CONTEXT = nullptr;
 }
