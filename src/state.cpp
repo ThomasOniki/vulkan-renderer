@@ -5,8 +5,8 @@
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/arithmetic.hpp"
-#include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/arena.hpp"
+#include "yacsl/memory/raw_memory.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <string.h>
 #include <vulkan/vulkan_core.h>
@@ -25,7 +25,6 @@ namespace vulkan_renderer {
 using yacsl::u32, yacsl::usize;
 using yacsl::containers::Vector, yacsl::containers::StackArray;
 using yacsl::debug::assert_eq, yacsl::debug::assert_;
-using yacsl::memory::Alignment;
 
 static void set_alloc_callbacks(State* state) noexcept;
 static void create_instance(State* state) noexcept;
@@ -42,10 +41,10 @@ static void load_instance_functions(State* state) noexcept;
 static void load_device_functions(State* state) noexcept;
 
 StateInitializer::StateInitializer() noexcept {
-  auto* state = reinterpret_cast<State*>(
+  auto* state = static_cast<State*>(
       MainArenaAllocator::get()
-          .allocate(sizeof(State), yacsl::memory::Alignment{alignof(State)})
-          .data());
+          .allocate({.size = sizeof(State), .align = alignof(State)})
+          .data);
   new (state) State();
   STATE = state;
 
@@ -309,25 +308,44 @@ alloc_callback(void* pstate, yacsl::usize size, yacsl::usize alignment,
                VkSystemAllocationScope /*scope*/) noexcept {
   auto& state = *static_cast<State*>(pstate);
   void* ptr =
-      state.vk_cpu_arena.allocate(size, yacsl::memory::Alignment{alignment})
-          .data();
+      state.vk_cpu_arena
+          .allocate({
+              .size  = yacsl::math::round_up_to_multiple(size, alignment),
+              .align = alignment,
+          })
+          .data;
   state.vk_cpu_allocs.insert(ptr, size);
   return ptr;
 }
 static VKAPI_ATTR void* VKAPI_CALL realloc_callback(
     void* pstate, void* original, yacsl::usize size, yacsl::usize alignment,
     VkSystemAllocationScope /*scope*/) noexcept {
-  auto& state = *static_cast<State*>(pstate);
-  void* ptr =
-      state.vk_cpu_arena.allocate(size, yacsl::memory::Alignment{alignment})
-          .data();
+  auto& state    = *static_cast<State*>(pstate);
+  usize old_size = 0;
   if (original != nullptr) {
-    memcpy(ptr, original, state.vk_cpu_allocs.get(original));
-    state.vk_cpu_allocs.remove(original);
+    old_size = state.vk_cpu_allocs.remove(original);
+  }
+  void* ptr = state.vk_cpu_arena
+                  .reallocate_nocopy(
+                      {
+                          .data = original,
+                          .layout =
+                              {
+                                  .size  = old_size,
+                                  .align = alignment,
+                              },
+                      },
+                      yacsl::math::round_up_to_multiple(size, alignment))
+                  .data;
+  if (ptr != original) {
+    memcpy(ptr, original, yacsl::math::min(old_size, size));
+    state.vk_cpu_arena.deallocate(
+        {.data = original, .layout = {.size = old_size, .align = alignment}});
   }
   state.vk_cpu_allocs.insert(ptr, size);
   return ptr;
 }
+
 static VKAPI_ATTR void VKAPI_CALL free_callback(void* pstate,
                                                 void* ptr) noexcept {
   auto& self = *static_cast<State*>(pstate);
