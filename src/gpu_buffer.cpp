@@ -128,7 +128,7 @@ static void copy(GPUBuffer const& src, GPUBuffer const& dst,
   VkBufferCopy region = {
       .srcOffset = 0,
       .dstOffset = dst_range.begin(),
-      .size      = dst_range.end() - dst_range.begin(),
+      .size      = dst_range.len(),
   };
   cmd_encoder.copy_buffers(src, dst, {region});
   cmd_encoder.end();

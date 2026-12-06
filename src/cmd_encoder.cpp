@@ -153,10 +153,9 @@ void CmdEncoder::bind_group(this CmdEncoder& self, VkDescriptorSet group,
 }
 
 void CmdEncoder::draw(this CmdEncoder& self, Draw draw) noexcept {
-  STATE->vk.CmdDraw(self.cmd_encoder_,
-                    draw.vertices.end() - draw.vertices.begin(),
-                    draw.instances.end() - draw.instances.begin(),
-                    draw.vertices.begin(), draw.instances.begin());
+  STATE->vk.CmdDraw(self.cmd_encoder_, draw.vertices.len(),
+                    draw.instances.len(), draw.vertices.begin(),
+                    draw.instances.begin());
   log_trace1("Drew with vertices [{}, {}), instances [{}, {})",
              *draw.vertices.begin(), *draw.vertices.end(),
              *draw.instances.begin(), *draw.instances.end());
@@ -164,10 +163,9 @@ void CmdEncoder::draw(this CmdEncoder& self, Draw draw) noexcept {
 
 void CmdEncoder::draw_indexed(this CmdEncoder& self,
                               IndexedDraw      draw) noexcept {
-  STATE->vk.CmdDrawIndexed(
-      self.cmd_encoder_, draw.indices.end() - draw.indices.begin(),
-      draw.instances.end() - draw.instances.begin(), draw.indices.begin(),
-      draw.vbo_offset, draw.instances.begin());
+  STATE->vk.CmdDrawIndexed(self.cmd_encoder_, draw.indices.len(),
+                           draw.instances.len(), draw.indices.begin(),
+                           draw.vbo_offset, draw.instances.begin());
   log_trace1(
       "Drew indexed with indices [{}, {}), instances [{}, {}), VBO offset {}",
       *draw.indices.begin(), *draw.indices.end(), *draw.instances.begin(),
@@ -178,8 +176,7 @@ void CmdEncoder::draw_indexed_indirect(
     this CmdEncoder& self, GPUBuffer const& indirect_buffer,
     yacsl::ranges::IntegerRange<yacsl::u32> draws, yacsl::u32 stride) noexcept {
   STATE->vk.CmdDrawIndexedIndirect(self.cmd_encoder_, indirect_buffer.handle(),
-                                   draws.begin(), draws.end() - draws.begin(),
-                                   stride);
+                                   draws.begin(), draws.len(), stride);
   log_trace1("Drew indexed with indirect buffer {}, draws [{}, {}), stride {}",
              indirect_buffer.handle(), *draws.begin(), *draws.end(), stride);
 }
