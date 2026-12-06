@@ -161,7 +161,7 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
            {
                .srcOffset = info.section * self.padded_section_size_,
                .dstOffset = 0,
-               .size      = info.section * self.padded_section_size_ + data_len,
+               .size      = data_len,
            });
     }
   }
@@ -213,7 +213,7 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
          {
              .srcOffset = 0,
              .dstOffset = info.section * self.padded_section_size_,
-             .size      = info.section * self.padded_section_size_ + data_len,
+             .size      = data_len,
          });
   }
 }
