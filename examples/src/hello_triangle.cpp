@@ -2,7 +2,6 @@
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
-#include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -12,8 +11,7 @@
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using vulkan_renderer::Renderer, vulkan_renderer::Window,
-    vulkan_renderer::Scene;
+using vulkan_renderer::Renderer, vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
@@ -77,22 +75,23 @@ int main() {
 
   Scene scene = renderer.load_scene(scene_desc);
 
-  auto window = Window({800, 400}, "hello triangle");
-  auto swapchain =
-      vulkan_renderer::Swapchain({.window = window, .frames_in_flight = 2});
+  auto window = vulkan_renderer::Window({
+      .size             = {800, 800},
+      .title            = "hello triangle",
+      .frames_in_flight = 2,
+  });
 
   auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
-      swapchain.frames_in_flight());
+      window.frames_in_flight());
 
   while (!window.should_close()) {
-    auto& encoder = cmd_encoders[swapchain.current_frame_index()];
-    encoder.begin_rendering(swapchain.current_render_target(),
+    auto& encoder = cmd_encoders[window.current_frame_index()];
+    encoder.begin_rendering(window.current_render_target(),
                             {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
     renderer.render_scene(encoder, scene);
     encoder.end();
 
-    swapchain.draw_frame(encoder);
-    window.update();
+    window.draw_frame(encoder);
   }
   yacsl::debug::flush_logger();
 }

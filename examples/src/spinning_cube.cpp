@@ -3,7 +3,6 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/state.hpp"
-#include "vulkan-renderer/swapchain.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -18,9 +17,11 @@ using yacsl::containers::StackArray;
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
 
-  auto window = vulkan_renderer::Window({800, 800}, "spinning cube");
-  auto swapchain =
-      vulkan_renderer::Swapchain({.window = window, .frames_in_flight = 2});
+  auto window = vulkan_renderer::Window({
+      .size             = {800, 800},
+      .title            = "spinning cube",
+      .frames_in_flight = 2,
+  });
 
   struct UBOData {
     alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
@@ -29,13 +30,13 @@ int main() {
   auto ubo = vulkan_renderer::GPUBuffer(
       {
           .section_size  = sizeof(UBOData),
-          .section_count = swapchain.frames_in_flight(),
+          .section_count = window.frames_in_flight(),
       },
       VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
       vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
 
   auto bind_group = vulkan_renderer::BindGroup({
-      .instance_count = swapchain.frames_in_flight(),
+      .instance_count = window.frames_in_flight(),
       .ubos =
           {
               {.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT},
@@ -109,7 +110,7 @@ int main() {
       });
 
   auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
-      swapchain.frames_in_flight());
+      window.frames_in_flight());
 
   float time = 0;
 
@@ -127,17 +128,17 @@ int main() {
                yacsl::math::rotate_y(time),
     };
     ubo.write({reinterpret_cast<yacsl::u8*>(&ubo_data), sizeof(ubo_data)},
-              {.section = swapchain.current_frame_index()});
+              {.section = window.current_frame_index()});
     time += 0.001F;
 
-    auto& encoder = cmd_encoders[swapchain.current_frame_index()];
-    encoder.begin_rendering(swapchain.current_render_target(),
+    auto& encoder = cmd_encoders[window.current_frame_index()];
+    encoder.begin_rendering(window.current_render_target(),
                             {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
 
     encoder.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
     encoder.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
                               VK_INDEX_TYPE_UINT16);
-    encoder.bind_group(bind_group.instance(swapchain.current_frame_index()),
+    encoder.bind_group(bind_group.instance(window.current_frame_index()),
                        pipeline.layout());
     encoder.bind_pipeline(pipeline);
 
@@ -149,7 +150,6 @@ int main() {
 
     encoder.end();
 
-    swapchain.draw_frame(encoder);
-    window.update();
+    window.draw_frame(encoder);
   }
 }
