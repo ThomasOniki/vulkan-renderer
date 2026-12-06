@@ -43,16 +43,17 @@ int main() {
   };
 
   auto vertex_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                            "/shaders/vertex/hello_triangle.spv",
+      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+                            "/vertex/hello_triangle.spv",
                             yacsl::os::File::OpenFlags::Read)
           .value()
           .read();
-  auto fragment_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                              "/shaders/fragment/red.spv",
-                                              yacsl::os::File::OpenFlags::Read)
-                            .value()
-                            .read();
+  auto fragment_spirv =
+      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+                            "/fragment/red.spv",
+                            yacsl::os::File::OpenFlags::Read)
+          .value()
+          .read();
 
   auto objects = StackArray<Scene::Description::Object, 1, usize>({
       {

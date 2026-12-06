@@ -39,8 +39,8 @@ int main() {
           },
   });
 
-  auto spirv    = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                        "/shaders/compute/double.spv",
+  auto spirv    = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+                                        "/compute/double.spv",
                                         yacsl::os::File::OpenFlags::Read)
                       .value()
                       .read();

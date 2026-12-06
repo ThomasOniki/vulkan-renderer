@@ -79,16 +79,18 @@ int main() {
   auto ibo = vulkan_renderer::GPUBuffer(indices.bytes(),
                                         VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 
-  auto vertex_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                            "/shaders/vertex/spinning_cube.spv",
-                                            yacsl::os::File::OpenFlags::Read)
-                          .value()
-                          .read();
-  auto fragment_spirv = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLES_DIR
-                                              "/shaders/fragment/red.spv",
-                                              yacsl::os::File::OpenFlags::Read)
-                            .value()
-                            .read();
+  auto vertex_spirv =
+      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+                            "/vertex/spinning_cube.spv",
+                            yacsl::os::File::OpenFlags::Read)
+          .value()
+          .read();
+  auto fragment_spirv =
+      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+                            "/fragment/red.spv",
+                            yacsl::os::File::OpenFlags::Read)
+          .value()
+          .read();
 
   auto vertex_desc = vulkan_renderer::VertexDesc{
       .attributes =
