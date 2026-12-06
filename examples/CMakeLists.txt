@@ -8,7 +8,7 @@ foreach(path IN LISTS VULKAN_RENDERER_EXAMPLE_SHADERS)
 
   add_custom_command(
     OUTPUT "${out}"
-    COMMAND slangc -profile spirv_1_0 -o "${out}" "${path}"
+    COMMAND slangc -profile spirv_1_0 -O3 -o "${out}" "${path}"
     MAIN_DEPENDENCY "${path}"
     VERBATIM)
 
