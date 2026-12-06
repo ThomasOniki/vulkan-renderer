@@ -8,7 +8,6 @@
 #include "yacsl/fmt/formatter.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/lifetimes.hpp"
-#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
@@ -49,7 +48,7 @@ namespace vulkan_renderer {
 GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept
     : memory_type_(memory_type) {
-  VkDeviceSize align = memory_type == MemoryType::GPUOptimal
+  VkDeviceSize align = memory_type <= MemoryType::GPUOptimalReadWrite
                            ? 1
                            : STATE->device_info.buffer_map_flush_align;
 
@@ -63,8 +62,13 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
   padded_section_size_ =
       yacsl::math::round_up_to_multiple(layout.section_size, align);
 
-  if (memory_type_ == MemoryType::GPUOptimal) {
+  if (memory_type_ == MemoryType::GPUOptimalReadOnly) {
+    usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+  } else if (memory_type_ == MemoryType::GPUOptimalWriteOnly) {
     usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+  } else if (memory_type_ == MemoryType::GPUOptimalReadWrite) {
+    usage |=
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
   }
 
   yacsl::u32 const   queue_family_index = STATE->device_info.queue_family_index;
@@ -90,7 +94,7 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
   VkMemoryAllocateInfo alloc_info = {
       .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
       .allocationSize  = requirements.size,
-      .memoryTypeIndex = memory_type == MemoryType::GPUOptimal
+      .memoryTypeIndex = memory_type <= MemoryType::GPUOptimalReadWrite
                              ? STATE->device_info.optimal_memory_type_index
                              : STATE->device_info.mappable_memory_type_index,
   };
@@ -122,14 +126,9 @@ void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
 }
 
 static void copy(GPUBuffer const& src, GPUBuffer const& dst,
-                 yacsl::ranges::IntegerRange<VkDeviceSize> dst_range) noexcept {
+                 VkBufferCopy region) noexcept {
   auto cmd_encoder = CmdEncoder();
   cmd_encoder.begin();
-  VkBufferCopy region = {
-      .srcOffset = 0,
-      .dstOffset = dst_range.begin(),
-      .size      = dst_range.len(),
-  };
   cmd_encoder.copy_buffers(src, dst, {region});
   cmd_encoder.end();
   cmd_encoder.submit({});
@@ -149,11 +148,22 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
     data_len = static_cast<Slice<u8>*>(pvoid_data)->len();
   }
 
-  if (self.memory_type_ == MemoryType::GPUOptimal) {
+  if (self.memory_type_ <= MemoryType::GPUOptimalReadWrite) {
     to_map = &staging_buffer.emplace(
         Layout{.section_size = data_len, .section_count = 1},
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryType::AlwaysMap);
+        write ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT
+              : VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+        MemoryType::AlwaysMap);
     map_offset = 0;
+
+    if (!write) {
+      copy(self, *to_map,
+           {
+               .srcOffset = info.section * self.padded_section_size_,
+               .dstOffset = 0,
+               .size      = info.section * self.padded_section_size_ + data_len,
+           });
+    }
   }
 
   if (to_map->memory_type_ == MemoryType::MapOnWrite) {
@@ -198,11 +208,12 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
     STATE->vk.UnmapMemory(STATE->device, to_map->memory_);
   }
 
-  if (to_map != &self) {
+  if (write && to_map != &self) {
     copy(*to_map, self,
          {
-             info.section * self.padded_section_size_,
-             info.section * self.padded_section_size_ + data_len,
+             .srcOffset = 0,
+             .dstOffset = info.section * self.padded_section_size_,
+             .size      = info.section * self.padded_section_size_ + data_len,
          });
   }
 }

@@ -17,15 +17,8 @@ int main() {
   StackArray<yacsl::u32, 5, yacsl::usize> ssbo_data = {1, 2, 3, 4, 5};
   yacsl::debug::log_info("values: {}", ssbo_data);
 
-  auto ssbo = GPUBuffer(
-      {
-          .section_size  = sizeof(ssbo_data),
-          .section_count = 1,
-      },
-      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-      vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
-
-  ssbo.write(ssbo_data.bytes());
+  auto ssbo = GPUBuffer(ssbo_data.bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                        GPUBuffer::MemoryType::GPUOptimalReadWrite);
 
   auto bind_group = BindGroup({
       .instance_count = 1,

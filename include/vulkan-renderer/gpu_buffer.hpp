@@ -10,7 +10,9 @@ namespace vulkan_renderer {
 class GPUBuffer {
 public:
   enum class MemoryType : yacsl::u8 {
-    GPUOptimal,
+    GPUOptimalReadOnly,
+    GPUOptimalWriteOnly,
+    GPUOptimalReadWrite,
     MapOnWrite,
     AlwaysMap,
   };
@@ -25,9 +27,9 @@ public:
   explicit GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept VULKAN_RENDERER_API;
 
-  explicit GPUBuffer(yacsl::ranges::Slice<yacsl::u8 const> data,
-                     VkBufferUsageFlags                    usage,
-                     MemoryType memory_type = MemoryType::GPUOptimal) noexcept
+  explicit GPUBuffer(
+      yacsl::ranges::Slice<yacsl::u8 const> data, VkBufferUsageFlags usage,
+      MemoryType memory_type = MemoryType::GPUOptimalWriteOnly) noexcept
       VULKAN_RENDERER_API
       : GPUBuffer({.section_size = data.len(), .section_count = 1}, usage,
                   memory_type) {
@@ -88,7 +90,7 @@ private:
   VkDeviceMemory memory_              = VK_NULL_HANDLE;
   yacsl::usize   padded_section_size_ = 0;
   void*          mapped_              = nullptr;
-  MemoryType     memory_type_         = MemoryType::GPUOptimal;
+  MemoryType     memory_type_         = MemoryType::GPUOptimalReadOnly;
 
 private:
   void deinit(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;
