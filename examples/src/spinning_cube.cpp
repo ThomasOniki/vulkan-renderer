@@ -18,8 +18,9 @@ using yacsl::containers::StackArray;
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
 
-  auto window    = vulkan_renderer::Window({800, 800}, "spinning cube");
-  auto swapchain = vulkan_renderer::Swapchain(window);
+  auto window = vulkan_renderer::Window({800, 800}, "spinning cube");
+  auto swapchain =
+      vulkan_renderer::Swapchain({.window = window, .frames_in_flight = 2});
 
   struct UBOData {
     alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
@@ -28,13 +29,13 @@ int main() {
   auto ubo = vulkan_renderer::GPUBuffer(
       {
           .section_size  = sizeof(UBOData),
-          .section_count = vulkan_renderer::Swapchain::FRAMES_IN_FLIGHT,
+          .section_count = swapchain.frames_in_flight(),
       },
       VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
       vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
 
   auto bind_group = vulkan_renderer::BindGroup({
-      .instance_count = vulkan_renderer::Swapchain::FRAMES_IN_FLIGHT,
+      .instance_count = swapchain.frames_in_flight(),
       .ubos =
           {
               {.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT},
@@ -107,9 +108,8 @@ int main() {
           .bind_group_layouts   = {bind_group.layout()},
       });
 
-  StackArray<vulkan_renderer::CmdEncoder,
-             vulkan_renderer::Swapchain::FRAMES_IN_FLIGHT>
-      cmd_encoders;
+  auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
+      swapchain.frames_in_flight());
 
   float time = 0;
 

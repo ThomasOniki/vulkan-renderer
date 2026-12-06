@@ -6,13 +6,14 @@
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/os/file.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 using vulkan_renderer::Renderer, vulkan_renderer::Window,
-    vulkan_renderer::Swapchain, vulkan_renderer::Scene;
+    vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
@@ -76,11 +77,12 @@ int main() {
 
   Scene scene = renderer.load_scene(scene_desc);
 
-  auto window    = Window({800, 400}, "hello triangle");
-  auto swapchain = Swapchain(window);
+  auto window = Window({800, 400}, "hello triangle");
+  auto swapchain =
+      vulkan_renderer::Swapchain({.window = window, .frames_in_flight = 2});
 
-  StackArray<vulkan_renderer::CmdEncoder, Swapchain::FRAMES_IN_FLIGHT>
-      cmd_encoders;
+  auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
+      swapchain.frames_in_flight());
 
   while (!window.should_close()) {
     auto& encoder = cmd_encoders[swapchain.current_frame_index()];

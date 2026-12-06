@@ -258,11 +258,14 @@ void Swapchain::destroy_swapchain(this Swapchain& self) noexcept {
   log_debug("Destroyed swapchain {}", self.swapchain_);
 }
 
-Swapchain::Swapchain(Window& window) noexcept
-    : window_(&window), surface_(window.create_surface()),
-      fb_size_(window.framebuffer_size()) {
+Swapchain::Swapchain(Info info) noexcept
+    : window_(&*info.window), surface_(info.window->create_surface()),
+      fb_size_(info.window->framebuffer_size()),
+      frames_in_flight_(info.frames_in_flight),
+      image_acquired_semaphores_(info.frames_in_flight),
+      render_finished_fences_(info.frames_in_flight) {
 
-  for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+  for (u32 i = 0; i < frames_in_flight_; ++i) {
     image_acquired_semaphores_[i] = create_semaphore();
     render_finished_fences_[i]    = create_fence();
   }
@@ -290,7 +293,7 @@ Swapchain::~Swapchain() noexcept {
                                &STATE->vk_cpu_alloc_callbacks);
   }
 
-  for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+  for (u32 i = 0; i < frames_in_flight_; ++i) {
     STATE->vk.DestroyFence(STATE->device, render_finished_fences_[i],
                            &STATE->vk_cpu_alloc_callbacks);
     STATE->vk.DestroySemaphore(STATE->device, image_acquired_semaphores_[i],
@@ -302,7 +305,7 @@ Swapchain::~Swapchain() noexcept {
 }
 
 void Swapchain::acquire_image(this Swapchain& self) noexcept {
-  self.frame_index_ = (self.frame_index_ + 1) % FRAMES_IN_FLIGHT;
+  self.frame_index_ = (self.frame_index_ + 1) % self.frames_in_flight_;
 
   u64 const no_timeout = yacsl::meta::Limits<u64>::MAX;
 
