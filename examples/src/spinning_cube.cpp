@@ -9,6 +9,7 @@
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
 #include "yacsl/math/vector.hpp"
+#include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -71,8 +72,8 @@ int main() {
   auto indices = StackArray<yacsl::u16, 24, yacsl::usize>({
       1, 0, 2, 1, 2, 3,
       4, 5, 6, 6, 5, 7,
-			2, 0, 4, 4, 6, 2,
-			1, 3, 5, 7, 5, 3,
+      2, 0, 4, 4, 6, 2,
+      1, 3, 5, 7, 5, 3,
   });
   // clang-format on
 
@@ -129,7 +130,7 @@ int main() {
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 10}) *
                yacsl::math::rotate_y(time),
     };
-    ubo.write({reinterpret_cast<yacsl::u8*>(&ubo_data), sizeof(ubo_data)},
+    ubo.write(yacsl::memory::bytes_of(ubo_data),
               {.section = window.current_frame_index()});
     time += 0.001F;
 
