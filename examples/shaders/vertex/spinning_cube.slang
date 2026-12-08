@@ -9,7 +9,7 @@ struct UniformData {
 ConstantBuffer<UniformData> ubo;
 
 [shader("vertex")]
-VSOutput main(float3 pos: POSITION) { 
+VSOutput main(float3 pos: POSITION) {
   float4 out_pos = mul(float4(pos, 1), ubo.mvp);
 
   return {
