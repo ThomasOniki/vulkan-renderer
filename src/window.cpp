@@ -199,11 +199,7 @@ void Window::create_swapchain(this Window& self) noexcept {
       .surface       = self.surface_,
       .minImageCount = capabilities.minImageCount,
       .imageFormat   = self.format_,
-      .imageExtent =
-          {
-              .width  = self.fb_size_[0],
-              .height = self.fb_size_[1],
-          },
+      .imageExtent   = {.width = self.fb_size_[0], .height = self.fb_size_[1]},
       .imageArrayLayers = 1,
       .imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
       .preTransform     = capabilities.currentTransform,
@@ -264,6 +260,8 @@ void Window::recreate_swapchain(this Window& self) noexcept {
   VkFormat old_format = self.format_;
   self.pick_format();
   self.pick_present_mode();
+
+  self.fb_size_ = self.new_fb_size_;
 
   if (self.format_ != old_format) {
     STATE->vk.DestroyRenderPass(STATE->device, self.render_pass_,
@@ -379,7 +377,7 @@ void Window::acquire_image(this Window& self) noexcept {
   if (result == VK_ERROR_OUT_OF_DATE_KHR) {
     self.recreate_swapchain();
     self.acquire_image();
-  } else {
+  } else if (result != VK_SUBOPTIMAL_KHR) {
     assert_eq(result, VK_SUCCESS);
   }
 }
@@ -411,7 +409,6 @@ void Window::draw_frame(this Window&      self,
 
   if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR ||
       self.new_fb_size_ != self.fb_size_) {
-    self.fb_size_ = self.new_fb_size_;
     self.recreate_swapchain();
   }
 
