@@ -17,13 +17,13 @@
 #include <dlfcn.h>
 #endif
 
-using yacsl::memory::MainArenaAllocator, yacsl::debug::log_info,
-    yacsl::debug::log_debug;
+using yacsl::debug::log_info, yacsl::debug::log_debug;
 
 namespace vulkan_renderer {
 
 using yacsl::u32, yacsl::usize;
-using yacsl::containers::Vector, yacsl::containers::StackArray;
+using yacsl::containers::Vector, yacsl::containers::Vector32,
+    yacsl::containers::StackArray;
 using yacsl::debug::assert_eq, yacsl::debug::assert_;
 
 static void set_alloc_callbacks(State* state) noexcept;
@@ -42,7 +42,7 @@ static void load_device_functions(State* state) noexcept;
 
 StateInitializer::StateInitializer() noexcept {
   auto* state = static_cast<State*>(
-      MainArenaAllocator::get()
+      yacsl::memory::MainArenaAllocator::get()
           .allocate({.size = sizeof(State), .align = alignof(State)})
           .data);
   new (state) State();
@@ -107,7 +107,7 @@ void create_instance(State* state) noexcept {
   StackArray<char const*, 0> layers = {};
 #endif
 
-  Vector<char const*, 10, yacsl::memory::MainArenaAllocator, u32> extensions;
+  Vector32<char const*, 10> extensions;
 
   VkInstanceCreateFlags flags = 0;
 
@@ -191,8 +191,7 @@ static void find_queue_family_index(State* state) noexcept {
   u32 count = 0;
   state->vk.GetPhysicalDeviceQueueFamilyProperties(state->physical_device,
                                                    &count, nullptr);
-  auto properties_vec = Vector<VkQueueFamilyProperties, 4,
-                               yacsl::memory::MainArenaAllocator, u32>(count);
+  auto properties_vec = Vector32<VkQueueFamilyProperties, 4>(count);
   state->vk.GetPhysicalDeviceQueueFamilyProperties(
       state->physical_device, &count, properties_vec.data());
 
@@ -234,7 +233,7 @@ static void find_memory_type_indices(State* state) noexcept {
 }
 
 static void create_device(State* state) noexcept {
-  Vector<char const*, 2, yacsl::memory::MainArenaAllocator, u32> extensions = {
+  Vector32<char const*, 2> extensions = {
       "VK_KHR_swapchain",
   };
 
