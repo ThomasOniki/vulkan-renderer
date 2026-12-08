@@ -161,7 +161,8 @@ void create_instance(State* state) noexcept {
 
   detail::glfw_release();
 
-  log_debug("Created instance {}", state->instance);
+  log_debug("Created instance {} with layers {?}, extensions {?}",
+            state->instance, layers, extensions);
 }
 
 static void pick_physical_device(State* state) noexcept {
@@ -277,7 +278,7 @@ static void create_device(State* state) noexcept {
                                    &state->device),
             VK_SUCCESS);
 
-  log_debug("Created device {}", state->device);
+  log_debug("Created device {} with extensions {?}", state->device, extensions);
 }
 
 static void create_cmd_pool(State* state) noexcept {
