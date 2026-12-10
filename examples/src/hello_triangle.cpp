@@ -32,14 +32,11 @@ int main() {
   constexpr auto indices  = StackArray<u16, 3, usize>{0, 1, 2};
 
   auto vertex_desc = VertexDesc{
-      .attributes =
-          {
-              {
-                  .type   = VertexAttributeType::F32x2,
-                  .offset = offsetof(Vertex, position),
-              },
-          },
-      .stride = sizeof(Vertex),
+      .attributes = {{
+          .type   = VertexAttributeType::F32x2,
+          .offset = offsetof(Vertex, position),
+      }},
+      .stride     = sizeof(Vertex),
   };
 
   auto vertex_spirv =
@@ -63,6 +60,7 @@ int main() {
                   .vertex_shader_code   = vertex_spirv.slice(),
                   .fragment_shader_code = fragment_spirv.slice(),
                   .bind_group_layouts   = {},
+                  .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
               },
           .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),

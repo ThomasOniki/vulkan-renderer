@@ -22,7 +22,7 @@ RenderPipeline::RenderPipeline(Description const& desc,
                                VkRenderPass       render_pass) noexcept
     : vertex_attributes_(desc.vertex_desc.attributes.len()),
       bind_group_layouts_(desc.bind_group_layouts),
-      vertex_stride_(desc.vertex_desc.stride),
+      vertex_stride_(desc.vertex_desc.stride), topology_(desc.topology),
       vertex_shader_module_(create_shader_module(desc.vertex_shader_code)),
       fragment_shader_module_(create_shader_module(desc.fragment_shader_code)),
       layout_(create_pipeline_layout(desc.bind_group_layouts)),
@@ -106,7 +106,7 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
   };
   VkPipelineInputAssemblyStateCreateInfo input_assembly = {
       .sType    = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-      .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+      .topology = self.topology_,
       .primitiveRestartEnable = VK_FALSE,
   };
   VkPipelineViewportStateCreateInfo viewport = {

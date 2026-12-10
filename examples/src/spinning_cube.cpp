@@ -110,6 +110,7 @@ int main() {
           .vertex_shader_code   = vertex_spirv.slice(),
           .fragment_shader_code = fragment_spirv.slice(),
           .bind_group_layouts   = {bind_group.layout()},
+          .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
       });
 
   auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(

@@ -21,6 +21,8 @@ public:
     yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
         bind_group_layouts;
 
+    VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+
     constexpr bool operator==(this Description const&,
                               Description const&) noexcept = default;
   };
@@ -63,11 +65,12 @@ private:
   yacsl::containers::Vector32<VkDescriptorSetLayout> bind_group_layouts_;
   yacsl::u32                                         vertex_stride_;
 
-  VkShaderModule   vertex_shader_module_;
-  VkShaderModule   fragment_shader_module_;
-  VkPipelineLayout layout_;
-  VkPipeline       pipeline_ = VK_NULL_HANDLE;
-  VkRenderPass     render_pass_;
+  VkPrimitiveTopology topology_;
+  VkShaderModule      vertex_shader_module_;
+  VkShaderModule      fragment_shader_module_;
+  VkPipelineLayout    layout_;
+  VkPipeline          pipeline_ = VK_NULL_HANDLE;
+  VkRenderPass        render_pass_;
 
 private:
   void init(this RenderPipeline& self) noexcept;
