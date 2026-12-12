@@ -10,9 +10,7 @@ Checks: >
   readability-*,
   clang-analyzer-*,
   fuchsia-virtual-inheritance,
-  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
-  -cppcoreguidelines-pro-bounds-constant-array-index,
-  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-bounds-*,
   -cppcoreguidelines-avoid-c-arrays,
   -cppcoreguidelines-pro-type-reinterpret-cast,
   -cppcoreguidelines-pro-type-union-access,
@@ -21,15 +19,15 @@ Checks: >
   -cppcoreguidelines-non-private-member-variables-in-classes,
   -cppcoreguidelines-pro-type-vararg,
   -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
-  -cppcoreguidelines-c-copy-assignment-signature,
   -cppcoreguidelines-no-malloc,
   -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-c-copy-assignment-signature,
   -misc-unconventional-assign-operator,
-  -misc-non-private-member-variables-in-classes,
+  -*-non-private-member-variables-in-classes,
   -misc-use-anonymous-namespace,
   -misc-multiple-inheritance,
-  -misc-misplaced-const,
   -misc-no-recursion,
+  -misc-include-cleaner,
   -readability-magic-numbers,
   -readability-math-missing-parentheses,
   -readability-redundant-access-specifiers,
@@ -37,18 +35,21 @@ Checks: >
   -modernize-deprecated-headers,
   -modernize-avoid-c-arrays,
   -modernize-use-trailing-return-type,
-  -modernize-use-std-print,
+  -modernize-use-std-*,
+  -modernize-pass-by-value,
+  -performance-unnecessary-value-param,
   -google-explicit-constructor,
   -cppcoreguidelines-explicit-constructor,
   -misc-explicit-constructor,
   -google-runtime-int,
   -google-readability-*,
   -bugprone-multi-level-implicit-pointer-conversion,
-  -bugprone-bitwise-pointer-cast,
   -bugprone-copy-constructor-mutates-argument,
   -bugprone-unhandled-self-assignment,
+  -bugprone-signed-bitwise,
   -llvm-header-guard,
   -clang-analyzer-optin.core.EnumCastOutOfRange,
+  -readability-trailing-comma,
 
 
 WarningsAsErrors: ""
@@ -76,6 +77,8 @@ CheckOptions:
   - key: readability-function-size.IgnoreMacros
     value: true
   - key: misc-include-cleaner.IgnoreHeaders
-    value: 'sys/fcntl\.h;sys/unistd\.h;sys/types\.h;sys/_types/.*\.h;_abort\.h;sys/syslimits\.h;_stdio\.h;stdio\.h'
+    value: 'sys/fcntl\.h;sys/unistd\.h;sys/types\.h;sys/_types/.*\.h;_abort\.h;sys/syslimits\.h;_stdio\.h;stdio\.h;bits/*\.h;fortify/*'
   - key: performance-unnecessary-value-param.AllowedTypes
     value: "yacsl::Slice.*"
+  - key: misc-const-correctness.AnalyzeValues
+    value: false
