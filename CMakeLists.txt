@@ -19,6 +19,8 @@ gen_export_header(vulkan-renderer "vulkan-renderer/compiler/export.hpp"
                   "VULKAN_RENDERER_API")
 
 add_warnings(vulkan-renderer)
+enable_clang_tidy(vulkan-renderer)
+enable_iwyu(vulkan-renderer)
 set_utf8(vulkan-renderer)
 set_hidden_visibility(vulkan-renderer)
 link_threads(vulkan-renderer)
@@ -31,10 +33,22 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/yacsl")
 target_link_libraries(vulkan-renderer PUBLIC yacsl::yacsl)
 
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw")
+set_target_properties(
+  glfw
+  PROPERTIES
+    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw/include>")
 target_link_libraries(vulkan-renderer PRIVATE glfw)
 
 set(VULKAN_HEADERS_ENABLE_INSTALL ON)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/Vulkan-Headers")
+set_target_properties(
+  Vulkan-Headers
+  PROPERTIES
+    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/Vulkan-Headers/include>"
+)
+
 target_link_libraries(vulkan-renderer PUBLIC Vulkan-Headers)
 
 if(NOT WIN32)
