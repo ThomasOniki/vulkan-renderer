@@ -12,6 +12,7 @@ namespace vulkan_renderer::detail {
 
 using yacsl::threads::Atomic, yacsl::threads::MemoryOrder, yacsl::u32;
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 inline constinit Atomic<u32> glfw_user_count = 0;
 
 inline void glfw_retain() {

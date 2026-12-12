@@ -34,7 +34,7 @@ public:
 
   RenderPipeline(RenderPipeline&& other) noexcept
       : vertex_attributes_(yacsl::memory::move(other.vertex_attributes_)),
-        vertex_stride_(other.vertex_stride_),
+        vertex_stride_(other.vertex_stride_), topology_(other.topology_),
         vertex_shader_module_(other.vertex_shader_module_),
         fragment_shader_module_(other.fragment_shader_module_),
         layout_(other.layout_), pipeline_(other.pipeline_),

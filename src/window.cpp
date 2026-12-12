@@ -356,7 +356,7 @@ Window::~Window() noexcept {
 void Window::acquire_image(this Window& self) noexcept {
   self.frame_index_ = (self.frame_index_ + 1) % self.frames_in_flight_;
 
-  u64 const no_timeout = yacsl::meta::Limits<u64>::MAX;
+  u64 no_timeout = yacsl::meta::Limits<u64>::MAX;
 
   assert_eq(
       STATE->vk.WaitForFences(STATE->device, 1,

@@ -32,7 +32,7 @@ public:
               StrongUsage flags) noexcept {
     if (flags != StrongUsage{0}) {
       for (u32 i = 0; i < sizeof(VkBufferUsageFlags) * CHAR_BIT; ++i) {
-        auto const masked = static_cast<VkBufferUsageFlags>(flags) & (1U << i);
+        auto masked = static_cast<VkBufferUsageFlags>(flags) & (1U << i);
         if (masked > 0) {
           fmt::format_to(buf, "{}|",
                          static_cast<VkBufferUsageFlagBits>(masked));
@@ -174,9 +174,10 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
               VK_SUCCESS);
 
     if (write) {
-      auto& data = *static_cast<Slice<u8 const>*>(pvoid_data);
+      auto const& data = *static_cast<Slice<u8 const>*>(pvoid_data);
       yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->mapped_));
     } else {
+      // NOLINTNEXTLINE(misc-const-correctness)
       auto& data = *static_cast<Slice<u8>*>(pvoid_data);
       yacsl::memory::copy(
           {static_cast<yacsl::u8*>(to_map->mapped_), data.len()}, data.data());
@@ -184,10 +185,11 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
 
   } else {
     if (write) {
-      auto& data = *static_cast<Slice<u8 const>*>(pvoid_data);
+      auto const& data = *static_cast<Slice<u8 const>*>(pvoid_data);
       yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->mapped_) +
                                     map_offset);
     } else {
+      // NOLINTNEXTLINE(misc-const-correctness)
       auto& data = *static_cast<Slice<u8>*>(pvoid_data);
       yacsl::memory::copy(
           {static_cast<yacsl::u8*>(to_map->mapped_) + map_offset, data.len()},

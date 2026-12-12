@@ -18,7 +18,7 @@ public:
 
     struct Buffer {
       yacsl::containers::RefWrapper<GPUBuffer> buffer;
-      VkShaderStageFlags visibility = VK_SHADER_STAGE_FLAG_BITS_MAX_ENUM;
+      VkShaderStageFlags                       visibility;
     };
 
     // These must have instance_count sections.

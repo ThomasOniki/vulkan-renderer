@@ -52,7 +52,7 @@ Checks: >
   -readability-trailing-comma,
 
 
-WarningsAsErrors: ""
+WarningsAsErrors: "*"
 FormatStyle: none
 ExtraArgsBefore: ["-DYACSL_LSP_ONLY"]
 RemovedArgs: ["-include-pch", "-emit-pch", "-Xclang"]

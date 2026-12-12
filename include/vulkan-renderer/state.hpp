@@ -44,9 +44,9 @@ struct State {
 
   struct DeviceInfo {
     // max(minMemoryMapAlignment, nonCoherentAtomSize)
-    VkDeviceSize buffer_map_flush_align;
-    VkDeviceSize ubo_align;
-    VkDeviceSize ssbo_align;
+    VkDeviceSize buffer_map_flush_align = 0;
+    VkDeviceSize ubo_align              = 0;
+    VkDeviceSize ssbo_align             = 0;
 
     yacsl::u32 queue_family_index         = 0;
     yacsl::u32 mappable_memory_type_index = VK_MAX_MEMORY_TYPES;

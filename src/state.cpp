@@ -213,7 +213,7 @@ static void find_memory_type_indices(State* state) noexcept {
                                               &mem_props);
 
   for (u32 i = 0; i < mem_props.memoryTypeCount; ++i) {
-    bool const host_visible = (mem_props.memoryTypes[i].propertyFlags &
+    bool host_visible = (mem_props.memoryTypes[i].propertyFlags &
                                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) > 0;
     bool const devicelocal  = (mem_props.memoryTypes[i].propertyFlags &
                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) > 0;

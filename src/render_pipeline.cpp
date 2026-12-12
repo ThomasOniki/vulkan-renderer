@@ -65,7 +65,7 @@ RenderPipeline::~RenderPipeline() noexcept {
 void RenderPipeline::update_render_pass(this RenderPipeline& self,
                                         VkRenderPass render_pass) noexcept {
   if (self.render_pass_ != render_pass) {
-    VkPipeline const old_pipeline = self.pipeline_;
+    VkPipeline old_pipeline = self.pipeline_;
     self.render_pass_             = render_pass;
     self.init();
     if (old_pipeline != VK_NULL_HANDLE) {
