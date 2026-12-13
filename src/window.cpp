@@ -55,10 +55,10 @@ void Window::create_window(this Window& self, Info info) noexcept {
 
   glfwSetCursorPosCallback(self.window_, [](GLFWwindow* window, double pos_x,
                                             double pos_y) noexcept {
-    auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
-    self.mouse_pos_normalized_ = Vec2<yacsl::f32>{
-        static_cast<f32>(pos_x / self.new_fb_size_[0]) * 2 - 1,
-        static_cast<f32>(pos_y / self.new_fb_size_[1]) * 2 - 1,
+    auto& self      = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+    self.mouse_pos_ = Vec2<yacsl::f32>{
+        static_cast<f32>(pos_x),
+        static_cast<f32>(pos_y),
     };
   });
 

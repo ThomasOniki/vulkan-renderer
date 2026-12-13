@@ -35,8 +35,15 @@ public:
   [[nodiscard]] bool
   should_close(this Window const& self) noexcept VULKAN_RENDERER_API;
 
-  [[nodiscard]] auto mouse_pos_normalized(this Window const& self) noexcept {
-    return self.mouse_pos_normalized_;
+  [[nodiscard]] auto mouse_pos(this Window const& self) noexcept {
+    return self.mouse_pos_;
+  }
+  [[nodiscard]] yacsl::math::Vec2<yacsl::f32>
+  mouse_pos_normalized(this Window const& self) noexcept {
+    return {
+        self.mouse_pos_[0] / static_cast<yacsl::f32>(self.fb_size_[0]) * 2 - 1,
+        self.mouse_pos_[1] / static_cast<yacsl::f32>(self.fb_size_[1]) * 2 - 1,
+    };
   }
 
   enum class Key : yacsl::u8;
@@ -126,10 +133,10 @@ public:
   };
 
 private:
-  GLFWwindow*                   window_               = nullptr;
-  yacsl::math::Vec2<yacsl::u32> fb_size_              = {0, 0};
-  yacsl::math::Vec2<yacsl::u32> new_fb_size_          = {0, 0};
-  yacsl::math::Vec2<yacsl::f32> mouse_pos_normalized_ = {0, 0};
+  GLFWwindow*                   window_      = nullptr;
+  yacsl::math::Vec2<yacsl::u32> fb_size_     = {0, 0};
+  yacsl::math::Vec2<yacsl::u32> new_fb_size_ = {0, 0};
+  yacsl::math::Vec2<yacsl::f32> mouse_pos_   = {0, 0};
 
   yacsl::containers::StackArray<bool, 'Z'> key_pressed_ = {};
 
