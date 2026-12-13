@@ -7,13 +7,16 @@
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/debug/panic.hpp"
+#include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
-using yacsl::u32, yacsl::u64, yacsl::containers::Vector;
-using yacsl::debug::assert_eq, yacsl::debug::panic, yacsl::debug::log_debug;
+using yacsl::u32, yacsl::u64, yacsl::f32, yacsl::math::Vec2,
+    yacsl::containers::Vector;
+using yacsl::debug::assert_eq, yacsl::debug::panic, yacsl::debug::log_debug,
+    yacsl::debug::log_warning;
 using yacsl::memory::MainArenaAllocator;
 
 namespace vulkan_renderer {
@@ -49,12 +52,54 @@ void Window::create_window(this Window& self, Info info) noexcept {
             static_cast<u32>(height),
         };
       });
+
+  glfwSetCursorPosCallback(self.window_, [](GLFWwindow* window, double pos_x,
+                                            double pos_y) noexcept {
+    auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+    self.mouse_pos_normalized_ = Vec2<yacsl::f32>{
+        static_cast<f32>(pos_x / self.new_fb_size_[0]) * 2 - 1,
+        static_cast<f32>(pos_y / self.new_fb_size_[1]) * 2 - 1,
+    };
+  });
+
+  glfwSetKeyCallback(self.window_, [](GLFWwindow* window, int key,
+                                      int /*scancode*/, int   action,
+                                      int /*mods*/) {
+    if (key > 'Z' || (key < 'A' && key != ' ')) {
+      log_warning("Received event for unknown glfw key id {}", key);
+      return;
+    }
+    auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+    if (action == GLFW_PRESS) {
+      self.key_pressed_[static_cast<u32>(key)] = true;
+    } else if (action == GLFW_RELEASE) {
+      self.key_pressed_[static_cast<u32>(key)] = false;
+    } else {
+      log_warning("Received unknown glfw key action {}", action);
+    }
+  });
+
+  glfwSetMouseButtonCallback(self.window_, [](GLFWwindow* window, int button,
+                                              int action, int /*mods*/) {
+    auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
+
+    if (button > 3) {
+      log_warning("Received mouse event for unknown glfw button id {}", button);
+    }
+    if (action == GLFW_PRESS) {
+      self.key_pressed_[static_cast<u32>(button)] = true;
+    } else if (action == GLFW_RELEASE) {
+      self.key_pressed_[static_cast<u32>(button)] = false;
+    } else {
+      log_warning("Received unknown mouse button action {}", action);
+    }
+  });
   // NOLINTEND(bugprone-easily-swappable-parameters)
 
-  yacsl::debug::log_info(
-      "Created window {} with title {?}, size {}x{}, framebuffer size {}x{}",
-      self.window_, info.title, info.size[0], info.size[1], self.fb_size_[0],
-      self.fb_size_[1]);
+  yacsl::debug::log_info("Created window {} with title {?}, size {}x{}, "
+                         "framebuffer size {}x{}",
+                         self.window_, info.title, info.size[0], info.size[1],
+                         self.fb_size_[0], self.fb_size_[1]);
 }
 
 void Window::create_surface(this Window& self) noexcept {
@@ -169,9 +214,9 @@ static VkImageView create_image_view(VkImage image, VkFormat format) noexcept {
   return image_view;
 }
 
-static VkFramebuffer create_framebuffer(VkRenderPass           render_pass,
-                                        VkImageView            image_view,
-                                        yacsl::math::Vec2<u32> size) noexcept {
+static VkFramebuffer create_framebuffer(VkRenderPass render_pass,
+                                        VkImageView  image_view,
+                                        Vec2<u32>    size) noexcept {
   VkFramebufferCreateInfo info = {
       .sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
       .renderPass      = render_pass,

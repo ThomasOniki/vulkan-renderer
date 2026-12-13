@@ -23,13 +23,10 @@ int main() {
   auto bind_group = BindGroup({
       .instance_count = 1,
       .ubos           = {},
-      .ssbos =
-          {
-              {
-                  .buffer     = ssbo,
-                  .visibility = VK_SHADER_STAGE_COMPUTE_BIT,
-              },
-          },
+      .ssbos          = {{
+          .buffer     = ssbo,
+          .visibility = VK_SHADER_STAGE_COMPUTE_BIT,
+      }},
   });
 
   auto spirv    = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR

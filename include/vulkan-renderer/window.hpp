@@ -3,6 +3,7 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/render_target.hpp"
+#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/string_view.hpp"
@@ -33,6 +34,19 @@ public:
 
   [[nodiscard]] bool
   should_close(this Window const& self) noexcept VULKAN_RENDERER_API;
+
+  [[nodiscard]] auto mouse_pos_normalized(this Window const& self) noexcept {
+    return self.mouse_pos_normalized_;
+  }
+
+  enum class Key : yacsl::u8;
+
+  [[nodiscard]] auto key_pressed(this Window const& self, Key key) noexcept {
+    return self.key_pressed_[static_cast<yacsl::u32>(key)];
+  }
+  [[nodiscard]] auto key_pressed(this Window const& self, char key) noexcept {
+    return self.key_pressed_[static_cast<yacsl::u32>(key)];
+  }
 
   [[nodiscard]] auto framebuffer_size(this Window const& self) noexcept {
     return self.fb_size_;
@@ -74,10 +88,50 @@ public:
     };
   }
 
+  enum class Key : yacsl::u8 {
+    LMB   = 0,
+    RMB   = 1,
+    MMB   = 2,
+    Left  = 3,
+    Right = 4,
+    Up    = 5,
+    Down  = 6,
+    Space = ' ',
+    A     = 'A',
+    B     = 'B',
+    C     = 'C',
+    D     = 'D',
+    E     = 'E',
+    F     = 'F',
+    G     = 'G',
+    H     = 'H',
+    I     = 'I',
+    J     = 'J',
+    K     = 'K',
+    L     = 'L',
+    M     = 'M',
+    N     = 'N',
+    O     = 'O',
+    P     = 'P',
+    Q     = 'Q',
+    R     = 'R',
+    S     = 'S',
+    T     = 'T',
+    U     = 'U',
+    V     = 'V',
+    W     = 'W',
+    X     = 'X',
+    Y     = 'Y',
+    Z     = 'Z',
+  };
+
 private:
-  GLFWwindow*                   window_      = nullptr;
-  yacsl::math::Vec2<yacsl::u32> fb_size_     = {0, 0};
-  yacsl::math::Vec2<yacsl::u32> new_fb_size_ = {0, 0};
+  GLFWwindow*                   window_               = nullptr;
+  yacsl::math::Vec2<yacsl::u32> fb_size_              = {0, 0};
+  yacsl::math::Vec2<yacsl::u32> new_fb_size_          = {0, 0};
+  yacsl::math::Vec2<yacsl::f32> mouse_pos_normalized_ = {0, 0};
+
+  yacsl::containers::StackArray<bool, 'Z'> key_pressed_ = {};
 
   VkSurfaceKHR     surface_      = VK_NULL_HANDLE;
   VkFormat         format_       = VK_FORMAT_UNDEFINED;
