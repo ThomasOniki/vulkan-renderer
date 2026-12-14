@@ -32,6 +32,8 @@ public:
       VULKAN_RENDERER_API;
   ~RenderPipeline() noexcept { deinit(); }
 
+  RenderPipeline() noexcept = default;
+
   RenderPipeline(RenderPipeline&& other) noexcept
       : vertex_attributes_(yacsl::memory::move(other.vertex_attributes_)),
         vertex_stride_(other.vertex_stride_), topology_(other.topology_),
@@ -76,14 +78,14 @@ private:
   yacsl::containers::Vector32<VkVertexInputAttributeDescription>
                                                      vertex_attributes_;
   yacsl::containers::Vector32<VkDescriptorSetLayout> bind_group_layouts_;
-  yacsl::u32                                         vertex_stride_;
+  yacsl::u32                                         vertex_stride_ = 0;
 
-  VkPrimitiveTopology topology_;
-  VkShaderModule      vertex_shader_module_;
-  VkShaderModule      fragment_shader_module_;
-  VkPipelineLayout    layout_;
-  VkPipeline          pipeline_ = VK_NULL_HANDLE;
-  VkRenderPass        render_pass_;
+  VkPrimitiveTopology topology_               = VK_PRIMITIVE_TOPOLOGY_MAX_ENUM;
+  VkShaderModule      vertex_shader_module_   = VK_NULL_HANDLE;
+  VkShaderModule      fragment_shader_module_ = VK_NULL_HANDLE;
+  VkPipelineLayout    layout_                 = VK_NULL_HANDLE;
+  VkPipeline          pipeline_               = VK_NULL_HANDLE;
+  VkRenderPass        render_pass_            = VK_NULL_HANDLE;
 
 private:
   void init(this RenderPipeline& self) noexcept;
