@@ -42,31 +42,11 @@ RenderPipeline::RenderPipeline(Description const& desc,
   }
 }
 
-RenderPipeline::~RenderPipeline() noexcept {
-  if (layout_ != VK_NULL_HANDLE) {
-    if (pipeline_ != VK_NULL_HANDLE) {
-      STATE->vk.DestroyPipeline(STATE->device, pipeline_,
-                                &STATE->vk_cpu_alloc_callbacks);
-      log_debug("Destroyed graphics pipeline {}", pipeline_);
-    }
-    STATE->vk.DestroyPipelineLayout(STATE->device, layout_,
-                                    &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed graphics pipeline layout {}", layout_);
-
-    STATE->vk.DestroyShaderModule(STATE->device, fragment_shader_module_,
-                                  &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyShaderModule(STATE->device, vertex_shader_module_,
-                                  &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed shader modules {} and {}", vertex_shader_module_,
-              fragment_shader_module_);
-  }
-}
-
 void RenderPipeline::update_render_pass(this RenderPipeline& self,
                                         VkRenderPass render_pass) noexcept {
   if (self.render_pass_ != render_pass) {
     VkPipeline old_pipeline = self.pipeline_;
-    self.render_pass_             = render_pass;
+    self.render_pass_       = render_pass;
     self.init();
     if (old_pipeline != VK_NULL_HANDLE) {
       STATE->vk.DestroyPipeline(STATE->device, old_pipeline,
@@ -179,6 +159,26 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
             VK_SUCCESS);
   log_debug("Created graphics pipeline {} with render pass {}", self.pipeline_,
             self.render_pass_);
+}
+
+void RenderPipeline::deinit(this RenderPipeline& self) noexcept {
+  if (self.layout_ != VK_NULL_HANDLE) {
+    if (self.pipeline_ != VK_NULL_HANDLE) {
+      STATE->vk.DestroyPipeline(STATE->device, self.pipeline_,
+                                &STATE->vk_cpu_alloc_callbacks);
+      log_debug("Destroyed graphics pipeline {}", self.pipeline_);
+    }
+    STATE->vk.DestroyPipelineLayout(STATE->device, self.layout_,
+                                    &STATE->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed graphics pipeline layout {}", self.layout_);
+
+    STATE->vk.DestroyShaderModule(STATE->device, self.fragment_shader_module_,
+                                  &STATE->vk_cpu_alloc_callbacks);
+    STATE->vk.DestroyShaderModule(STATE->device, self.vertex_shader_module_,
+                                  &STATE->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed shader modules {} and {}", self.vertex_shader_module_,
+              self.fragment_shader_module_);
+  }
 }
 
 VkFormat vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept {

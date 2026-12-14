@@ -30,7 +30,7 @@ public:
   explicit RenderPipeline(Description const& desc,
                           VkRenderPass render_pass = VK_NULL_HANDLE) noexcept
       VULKAN_RENDERER_API;
-  ~RenderPipeline() noexcept VULKAN_RENDERER_API;
+  ~RenderPipeline() noexcept { deinit(); }
 
   RenderPipeline(RenderPipeline&& other) noexcept
       : vertex_attributes_(yacsl::memory::move(other.vertex_attributes_)),
@@ -39,14 +39,27 @@ public:
         fragment_shader_module_(other.fragment_shader_module_),
         layout_(other.layout_), pipeline_(other.pipeline_),
         render_pass_(other.render_pass_) {
-    other.layout_   = VK_NULL_HANDLE;
-    other.pipeline_ = VK_NULL_HANDLE;
+    other.layout_ = VK_NULL_HANDLE;
   }
 
-  RenderPipeline(RenderPipeline const&)                             = delete;
-  RenderPipeline& operator=(this RenderPipeline&, RenderPipeline&&) = delete;
+  RenderPipeline& operator=(this RenderPipeline& self,
+                            RenderPipeline&&     other) noexcept {
+    self.deinit();
+    self.vertex_attributes_    = yacsl::memory::move(other.vertex_attributes_);
+    self.vertex_stride_        = other.vertex_stride_;
+    self.topology_             = other.topology_;
+    self.vertex_shader_module_ = other.vertex_shader_module_;
+    self.fragment_shader_module_ = other.fragment_shader_module_;
+    self.layout_                 = other.layout_;
+    self.pipeline_               = other.pipeline_;
+    self.render_pass_            = other.render_pass_;
+    other.layout_                = VK_NULL_HANDLE;
+    return self;
+  }
+
+  RenderPipeline(RenderPipeline const&)            = delete;
   RenderPipeline& operator=(this RenderPipeline&,
-                            RenderPipeline const&)                  = delete;
+                            RenderPipeline const&) = delete;
 
   // Called by RenderCmdEncoder::bind_pipeline()
   void update_render_pass(this RenderPipeline& self,
@@ -74,6 +87,7 @@ private:
 
 private:
   void init(this RenderPipeline& self) noexcept;
+  void deinit(this RenderPipeline& self) noexcept VULKAN_RENDERER_API;
 };
 
 } // namespace vulkan_renderer
