@@ -38,17 +38,7 @@ public:
   Texture(yacsl::containers::String path, VkFormat format) noexcept
       : Texture(path.c_str(), format) {}
 
-  [[nodiscard]] auto image(this Texture const& self) noexcept {
-    return self._image;
-  }
-  [[nodiscard]] auto image_view(this Texture const& self) noexcept {
-    return self._view;
-  }
-  [[nodiscard]] auto sampler(this Texture const& self) noexcept {
-    return self._sampler;
-  }
-
-private:
+public:
   VkImage        _image   = VK_NULL_HANDLE;
   VkDeviceMemory _memory  = VK_NULL_HANDLE;
   VkImageView    _view    = VK_NULL_HANDLE;

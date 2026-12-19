@@ -77,15 +77,8 @@ public:
   [[nodiscard]] auto padded_section_size(this GPUBuffer const& self) noexcept {
     return self._padded_section_size;
   }
-  [[nodiscard]] auto handle(this GPUBuffer const& self) noexcept {
-    return self._buffer;
-  }
 
-private:
-  void access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
-              bool write) noexcept VULKAN_RENDERER_API;
-
-private:
+public:
   VkBuffer       _buffer              = VK_NULL_HANDLE;
   VkDeviceMemory _memory              = VK_NULL_HANDLE;
   yacsl::usize   _padded_section_size = 0;
@@ -94,6 +87,8 @@ private:
 
 private:
   void deinit(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;
+  void access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
+              bool write) noexcept VULKAN_RENDERER_API;
 };
 
 } // namespace vulkan_renderer

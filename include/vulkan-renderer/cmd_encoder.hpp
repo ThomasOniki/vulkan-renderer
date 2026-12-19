@@ -94,19 +94,15 @@ public:
 
   static void wait_queue_idle() noexcept VULKAN_RENDERER_API;
 
-  [[nodiscard]] auto handle(this CmdEncoder const& self) noexcept {
-    return self._cmd_encoder;
-  }
-
-  CmdEncoder(CmdEncoder&& other) noexcept : _cmd_encoder(other._cmd_encoder) {
-    other._cmd_encoder = VK_NULL_HANDLE;
+  CmdEncoder(CmdEncoder&& other) noexcept : _handle(other._handle) {
+    other._handle = VK_NULL_HANDLE;
   }
   CmdEncoder(CmdEncoder const&)                              = delete;
   CmdEncoder& operator=(this CmdEncoder&, CmdEncoder&&)      = delete;
   CmdEncoder& operator=(this CmdEncoder&, CmdEncoder const&) = delete;
 
-private:
-  VkCommandBuffer _cmd_encoder = VK_NULL_HANDLE;
+public:
+  VkCommandBuffer _handle      = VK_NULL_HANDLE;
   VkRenderPass    _render_pass = VK_NULL_HANDLE;
   bool            _began       = false;
 };

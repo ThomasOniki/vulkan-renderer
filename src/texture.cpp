@@ -84,7 +84,7 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
                                 .layerCount     = 1},
     };
     STATE->vk.CmdPipelineBarrier(
-        cmd_encoder.handle(), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+        cmd_encoder._handle, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
         VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 
     VkBufferImageCopy region = {
@@ -106,17 +106,17 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
                 .depth  = 1,
             },
     };
-    STATE->vk.CmdCopyBufferToImage(
-        cmd_encoder.handle(), staging_buffer.handle(), _image,
-        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    STATE->vk.CmdCopyBufferToImage(cmd_encoder._handle, staging_buffer._buffer,
+                                   _image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   1, &region);
     yacsl::debug::log_trace1("Copied buffer {} to image {}",
-                             staging_buffer.handle(), _image);
+                             staging_buffer._buffer, _image);
 
     barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    STATE->vk.CmdPipelineBarrier(cmd_encoder.handle(),
+    STATE->vk.CmdPipelineBarrier(cmd_encoder._handle,
                                  VK_PIPELINE_STAGE_TRANSFER_BIT,
                                  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0,
                                  nullptr, 0, nullptr, 1, &barrier);

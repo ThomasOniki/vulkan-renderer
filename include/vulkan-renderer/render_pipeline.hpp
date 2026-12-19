@@ -67,14 +67,11 @@ public:
   void update_render_pass(this RenderPipeline& self,
                           VkRenderPass         render_pass) noexcept;
 
-  [[nodiscard]] auto pipeline(this RenderPipeline const& self) noexcept {
-    return self._pipeline;
-  }
   [[nodiscard]] auto layout(this RenderPipeline const& self) noexcept {
     return self._layout;
   }
 
-private:
+public:
   yacsl::containers::Vector32<VkVertexInputAttributeDescription>
                                                      _vertex_attributes;
   yacsl::containers::Vector32<VkDescriptorSetLayout> _bind_group_layouts;

@@ -30,11 +30,8 @@ public:
   [[nodiscard]] auto layout(this ComputePipeline const& self) noexcept {
     return self._layout;
   }
-  [[nodiscard]] auto pipeline(this ComputePipeline const& self) noexcept {
-    return self._pipeline;
-  }
 
-private:
+public:
   VkPipelineLayout _layout   = VK_NULL_HANDLE;
   VkPipeline       _pipeline = VK_NULL_HANDLE;
 };

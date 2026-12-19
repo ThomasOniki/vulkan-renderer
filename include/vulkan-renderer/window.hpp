@@ -58,14 +58,8 @@ public:
   [[nodiscard]] auto framebuffer_size(this Window const& self) noexcept {
     return self._fb_size;
   }
-  [[nodiscard]] auto surface(this Window const& self) noexcept {
-    return self._surface;
-  }
   [[nodiscard]] auto format(this Window const& self) noexcept {
     return self._format;
-  }
-  [[nodiscard]] auto swapchain(this Window const& self) noexcept {
-    return self._swapchain;
   }
   [[nodiscard]] auto render_pass(this Window const& self) noexcept {
     return self._render_pass;
