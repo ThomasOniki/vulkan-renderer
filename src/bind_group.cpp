@@ -109,7 +109,7 @@ BindGroup::BindGroup(Description const& desc) noexcept
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets_[i],
-          .dstBinding      = writes.len() % desc.instance_count,
+          .dstBinding      = writes.len() % bindings.len(),
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
           .pBufferInfo     = &buf_info,
@@ -124,7 +124,7 @@ BindGroup::BindGroup(Description const& desc) noexcept
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets_[i],
-          .dstBinding      = writes.len() % desc.instance_count,
+          .dstBinding      = writes.len() % bindings.len(),
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
           .pBufferInfo     = &buf_info,
@@ -139,7 +139,7 @@ BindGroup::BindGroup(Description const& desc) noexcept
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets_[i],
-          .dstBinding      = writes.len() % desc.instance_count,
+          .dstBinding      = writes.len() % bindings.len(),
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
           .pImageInfo      = &img_info,
