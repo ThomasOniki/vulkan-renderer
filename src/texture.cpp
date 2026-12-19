@@ -146,17 +146,17 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
             VK_SUCCESS);
 }
 
-Texture::~Texture() noexcept {
-  if (_image != VK_NULL_HANDLE) {
-    STATE->vk.DestroySampler(STATE->device, _sampler,
+void Texture::deinit(this Texture& self) noexcept {
+  if (self._image != VK_NULL_HANDLE) {
+    STATE->vk.DestroySampler(STATE->device, self._sampler,
                              &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyImageView(STATE->device, _view,
+    STATE->vk.DestroyImageView(STATE->device, self._view,
                                &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.FreeMemory(STATE->device, _memory,
+    STATE->vk.FreeMemory(STATE->device, self._memory,
                          &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyImage(STATE->device, _image,
+    STATE->vk.DestroyImage(STATE->device, self._image,
                            &STATE->vk_cpu_alloc_callbacks);
-    yacsl::debug::log_debug("Destroyed texture image {}", _image);
+    yacsl::debug::log_debug("Destroyed texture image {}", self._image);
   }
 }
 

@@ -13,13 +13,14 @@ public:
   Texture() noexcept = default;
   Texture(yacsl::image::Decoded decoded,
           VkFormat              format) noexcept VULKAN_RENDERER_API;
-  ~Texture() noexcept VULKAN_RENDERER_API;
+  ~Texture() noexcept { deinit(); }
 
   Texture(Texture&& other) noexcept
       : _image(other._image), _view(other._view), _sampler(other._sampler) {
     other._image = VK_NULL_HANDLE;
   }
   Texture& operator=(this Texture& self, Texture&& other) noexcept {
+    self.deinit();
     self._image   = other._image;
     self._view    = other._view;
     self._sampler = other._sampler;
@@ -43,6 +44,9 @@ public:
   VkDeviceMemory _memory  = VK_NULL_HANDLE;
   VkImageView    _view    = VK_NULL_HANDLE;
   VkSampler      _sampler = VK_NULL_HANDLE;
+
+private:
+  void deinit(this Texture& self) noexcept VULKAN_RENDERER_API;
 };
 
 } // namespace vulkan_renderer
