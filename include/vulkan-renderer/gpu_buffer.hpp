@@ -41,19 +41,19 @@ public:
   GPUBuffer() noexcept = default;
 
   GPUBuffer(GPUBuffer&& other) noexcept
-      : buffer_(other.buffer_), memory_(other.memory_),
-        padded_section_size_(other.padded_section_size_),
-        memory_type_(other.memory_type_) {
-    other.buffer_ = VK_NULL_HANDLE;
+      : _buffer(other._buffer), _memory(other._memory),
+        _padded_section_size(other._padded_section_size),
+        _memory_type(other._memory_type) {
+    other._buffer = VK_NULL_HANDLE;
   }
 
   GPUBuffer& operator=(this GPUBuffer& self, GPUBuffer&& other) noexcept {
     self.deinit();
-    self.buffer_              = other.buffer_;
-    self.memory_              = other.memory_;
-    self.padded_section_size_ = other.padded_section_size_;
-    self.memory_type_         = other.memory_type_;
-    other.buffer_             = VK_NULL_HANDLE;
+    self._buffer              = other._buffer;
+    self._memory              = other._memory;
+    self._padded_section_size = other._padded_section_size;
+    self._memory_type         = other._memory_type;
+    other._buffer             = VK_NULL_HANDLE;
     return self;
   }
 
@@ -64,7 +64,7 @@ public:
     yacsl::u32 section;
   };
 
-  // May use a staging buffer if memory_type_ is GPUOptimal.
+  // May use a staging buffer if _memory_type is GPUOptimal.
   void write(this GPUBuffer& self, yacsl::ranges::Slice<yacsl::u8 const> data,
              RWInfo info = {0}) noexcept {
     self.access(info, &data, true);
@@ -75,10 +75,10 @@ public:
   }
 
   [[nodiscard]] auto padded_section_size(this GPUBuffer const& self) noexcept {
-    return self.padded_section_size_;
+    return self._padded_section_size;
   }
   [[nodiscard]] auto handle(this GPUBuffer const& self) noexcept {
-    return self.buffer_;
+    return self._buffer;
   }
 
 private:
@@ -86,11 +86,11 @@ private:
               bool write) noexcept VULKAN_RENDERER_API;
 
 private:
-  VkBuffer       buffer_              = VK_NULL_HANDLE;
-  VkDeviceMemory memory_              = VK_NULL_HANDLE;
-  yacsl::usize   padded_section_size_ = 0;
-  void*          mapped_              = nullptr;
-  MemoryType     memory_type_         = MemoryType::GPUOptimalReadOnly;
+  VkBuffer       _buffer              = VK_NULL_HANDLE;
+  VkDeviceMemory _memory              = VK_NULL_HANDLE;
+  yacsl::usize   _padded_section_size = 0;
+  void*          _mapped              = nullptr;
+  MemoryType     _memory_type         = MemoryType::GPUOptimalReadOnly;
 
 private:
   void deinit(this GPUBuffer& self) noexcept VULKAN_RENDERER_API;

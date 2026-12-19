@@ -47,7 +47,7 @@ namespace vulkan_renderer {
 
 GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                      MemoryType memory_type) noexcept
-    : memory_type_(memory_type) {
+    : _memory_type(memory_type) {
   VkDeviceSize align = memory_type <= MemoryType::GPUOptimalReadWrite
                            ? 1
                            : STATE->device_info.buffer_map_flush_align;
@@ -59,14 +59,14 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
     align = yacsl::math::max(align, STATE->device_info.ssbo_align);
   }
 
-  padded_section_size_ =
+  _padded_section_size =
       yacsl::math::round_up_to_multiple(layout.section_size, align);
 
-  if (memory_type_ == MemoryType::GPUOptimalReadOnly) {
+  if (_memory_type == MemoryType::GPUOptimalReadOnly) {
     usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-  } else if (memory_type_ == MemoryType::GPUOptimalWriteOnly) {
+  } else if (_memory_type == MemoryType::GPUOptimalWriteOnly) {
     usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-  } else if (memory_type_ == MemoryType::GPUOptimalReadWrite) {
+  } else if (_memory_type == MemoryType::GPUOptimalReadWrite) {
     usage |=
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
   }
@@ -74,22 +74,22 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
   yacsl::u32 const   queue_family_index = STATE->device_info.queue_family_index;
   VkBufferCreateInfo info               = {
       .sType                 = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-      .size                  = layout.section_count * padded_section_size_,
+      .size                  = layout.section_count * _padded_section_size,
       .usage                 = usage,
       .sharingMode           = VK_SHARING_MODE_EXCLUSIVE,
       .queueFamilyIndexCount = 1,
       .pQueueFamilyIndices   = &queue_family_index,
   };
   assert_eq(STATE->vk.CreateBuffer(STATE->device, &info,
-                                   &STATE->vk_cpu_alloc_callbacks, &buffer_),
+                                   &STATE->vk_cpu_alloc_callbacks, &_buffer),
             VK_SUCCESS);
   log_debug("Created buffer {} with {} sections of {} ({} with padding) bytes, "
             "usage {}, section alignment {}",
-            buffer_, layout.section_count, layout.section_size,
-            padded_section_size_, StrongUsage{usage}, align);
+            _buffer, layout.section_count, layout.section_size,
+            _padded_section_size, StrongUsage{usage}, align);
 
   VkMemoryRequirements requirements;
-  STATE->vk.GetBufferMemoryRequirements(STATE->device, buffer_, &requirements);
+  STATE->vk.GetBufferMemoryRequirements(STATE->device, _buffer, &requirements);
 
   VkMemoryAllocateInfo alloc_info = {
       .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
@@ -99,29 +99,29 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
                              : STATE->device_info.mappable_memory_type_index,
   };
   assert_eq(STATE->vk.AllocateMemory(STATE->device, &alloc_info,
-                                     &STATE->vk_cpu_alloc_callbacks, &memory_),
+                                     &STATE->vk_cpu_alloc_callbacks, &_memory),
             VK_SUCCESS);
 
-  assert_eq(STATE->vk.BindBufferMemory(STATE->device, buffer_, memory_, 0),
+  assert_eq(STATE->vk.BindBufferMemory(STATE->device, _buffer, _memory, 0),
             VK_SUCCESS);
 
   if (memory_type == MemoryType::AlwaysMap) {
-    assert_eq(STATE->vk.MapMemory(STATE->device, memory_, 0, VK_WHOLE_SIZE, 0,
-                                  &mapped_),
+    assert_eq(STATE->vk.MapMemory(STATE->device, _memory, 0, VK_WHOLE_SIZE, 0,
+                                  &_mapped),
               VK_SUCCESS);
   }
 }
 
 void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
-  if (self.buffer_ != VK_NULL_HANDLE) {
-    if (self.memory_type_ == MemoryType::AlwaysMap) {
-      STATE->vk.UnmapMemory(STATE->device, self.memory_);
+  if (self._buffer != VK_NULL_HANDLE) {
+    if (self._memory_type == MemoryType::AlwaysMap) {
+      STATE->vk.UnmapMemory(STATE->device, self._memory);
     }
-    STATE->vk.FreeMemory(STATE->device, self.memory_,
+    STATE->vk.FreeMemory(STATE->device, self._memory,
                          &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyBuffer(STATE->device, self.buffer_,
+    STATE->vk.DestroyBuffer(STATE->device, self._buffer,
                             &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed buffer {}", self.buffer_);
+    log_debug("Destroyed buffer {}", self._buffer);
   }
 }
 
@@ -139,7 +139,7 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
                        bool write) noexcept {
   GPUBuffer*        to_map         = &self;
   Option<GPUBuffer> staging_buffer = yacsl::utils::NIL;
-  VkDeviceSize      map_offset     = info.section * self.padded_section_size_;
+  VkDeviceSize      map_offset     = info.section * self._padded_section_size;
 
   yacsl::usize data_len = 0;
   if (write) {
@@ -148,7 +148,7 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
     data_len = static_cast<Slice<u8>*>(pvoid_data)->len();
   }
 
-  if (self.memory_type_ <= MemoryType::GPUOptimalReadWrite) {
+  if (self._memory_type <= MemoryType::GPUOptimalReadWrite) {
     to_map = &staging_buffer.emplace(
         Layout{.section_size = data_len, .section_count = 1},
         write ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT
@@ -159,62 +159,62 @@ void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,
     if (!write) {
       copy(self, *to_map,
            {
-               .srcOffset = info.section * self.padded_section_size_,
+               .srcOffset = info.section * self._padded_section_size,
                .dstOffset = 0,
                .size      = data_len,
            });
     }
   }
 
-  if (to_map->memory_type_ == MemoryType::MapOnWrite) {
-    assert_eq(STATE->vk.MapMemory(STATE->device, to_map->memory_,
-                                  info.section * self.padded_section_size_,
-                                  self.padded_section_size_, 0,
-                                  &to_map->mapped_),
+  if (to_map->_memory_type == MemoryType::MapOnWrite) {
+    assert_eq(STATE->vk.MapMemory(STATE->device, to_map->_memory,
+                                  info.section * self._padded_section_size,
+                                  self._padded_section_size, 0,
+                                  &to_map->_mapped),
               VK_SUCCESS);
 
     if (write) {
       auto const& data = *static_cast<Slice<u8 const>*>(pvoid_data);
-      yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->mapped_));
+      yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->_mapped));
     } else {
       // NOLINTNEXTLINE(misc-const-correctness)
       auto& data = *static_cast<Slice<u8>*>(pvoid_data);
       yacsl::memory::copy(
-          {static_cast<yacsl::u8*>(to_map->mapped_), data.len()}, data.data());
+          {static_cast<yacsl::u8*>(to_map->_mapped), data.len()}, data.data());
     }
 
   } else {
     if (write) {
       auto const& data = *static_cast<Slice<u8 const>*>(pvoid_data);
-      yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->mapped_) +
+      yacsl::memory::copy(data, static_cast<yacsl::u8*>(to_map->_mapped) +
                                     map_offset);
     } else {
       // NOLINTNEXTLINE(misc-const-correctness)
       auto& data = *static_cast<Slice<u8>*>(pvoid_data);
       yacsl::memory::copy(
-          {static_cast<yacsl::u8*>(to_map->mapped_) + map_offset, data.len()},
+          {static_cast<yacsl::u8*>(to_map->_mapped) + map_offset, data.len()},
           data.data());
     }
   }
 
   VkMappedMemoryRange memory_range = {
       .sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
-      .memory = to_map->memory_,
+      .memory = to_map->_memory,
       .offset = map_offset,
-      .size   = to_map->padded_section_size_,
+      .size   = to_map->_padded_section_size,
   };
   assert_eq(STATE->vk.FlushMappedMemoryRanges(STATE->device, 1, &memory_range),
             VK_SUCCESS);
 
-  if (to_map->memory_type_ == MemoryType::MapOnWrite) {
-    STATE->vk.UnmapMemory(STATE->device, to_map->memory_);
+  if (to_map->_memory_type == MemoryType::MapOnWrite) {
+    STATE->vk.UnmapMemory(STATE->device, to_map->_memory);
   }
 
   if (write && to_map != &self) {
     copy(*to_map, self,
          {
              .srcOffset = 0,
-             .dstOffset = info.section * self.padded_section_size_,
+             .dstOffset = info.section * self._padded_section_size,
              .size      = data_len,
          });
   }

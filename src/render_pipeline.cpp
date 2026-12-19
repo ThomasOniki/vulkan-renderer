@@ -20,15 +20,15 @@ vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 
 RenderPipeline::RenderPipeline(Description const& desc,
                                VkRenderPass       render_pass) noexcept
-    : vertex_attributes_(desc.vertex_desc.attributes.len()),
-      bind_group_layouts_(desc.bind_group_layouts),
-      vertex_stride_(desc.vertex_desc.stride), topology_(desc.topology),
-      vertex_shader_module_(create_shader_module(desc.vertex_shader_code)),
-      fragment_shader_module_(create_shader_module(desc.fragment_shader_code)),
-      layout_(create_pipeline_layout(desc.bind_group_layouts)),
-      render_pass_(render_pass) {
+    : _vertex_attributes(desc.vertex_desc.attributes.len()),
+      _bind_group_layouts(desc.bind_group_layouts),
+      _vertex_stride(desc.vertex_desc.stride), _topology(desc.topology),
+      _vertex_shader_module(create_shader_module(desc.vertex_shader_code)),
+      _fragment_shader_module(create_shader_module(desc.fragment_shader_code)),
+      _layout(create_pipeline_layout(desc.bind_group_layouts)),
+      _render_pass(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
-    vertex_attributes_[index] = {
+    _vertex_attributes[index] = {
         .location = index,
         .binding  = 0,
         .format   = vertex_attribute_type_to_vkformat(
@@ -44,9 +44,9 @@ RenderPipeline::RenderPipeline(Description const& desc,
 
 void RenderPipeline::update_render_pass(this RenderPipeline& self,
                                         VkRenderPass render_pass) noexcept {
-  if (self.render_pass_ != render_pass) {
-    VkPipeline old_pipeline = self.pipeline_;
-    self.render_pass_       = render_pass;
+  if (self._render_pass != render_pass) {
+    VkPipeline old_pipeline = self._pipeline;
+    self._render_pass       = render_pass;
     self.init();
     if (old_pipeline != VK_NULL_HANDLE) {
       STATE->vk.DestroyPipeline(STATE->device, old_pipeline,
@@ -61,19 +61,19 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
       {
           .sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
           .stage  = VK_SHADER_STAGE_VERTEX_BIT,
-          .module = self.vertex_shader_module_,
+          .module = self._vertex_shader_module,
           .pName  = "main",
       },
       {
           .sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
           .stage  = VK_SHADER_STAGE_FRAGMENT_BIT,
-          .module = self.fragment_shader_module_,
+          .module = self._fragment_shader_module,
           .pName  = "main",
       },
   });
   VkVertexInputBindingDescription vertex_binding = {
       .binding   = 0,
-      .stride    = self.vertex_stride_,
+      .stride    = self._vertex_stride,
       .inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
   };
 
@@ -81,12 +81,12 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
       .vertexBindingDescriptionCount   = 1,
       .pVertexBindingDescriptions      = &vertex_binding,
-      .vertexAttributeDescriptionCount = self.vertex_attributes_.len(),
-      .pVertexAttributeDescriptions    = self.vertex_attributes_.data(),
+      .vertexAttributeDescriptionCount = self._vertex_attributes.len(),
+      .pVertexAttributeDescriptions    = self._vertex_attributes.data(),
   };
   VkPipelineInputAssemblyStateCreateInfo input_assembly = {
       .sType    = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-      .topology = self.topology_,
+      .topology = self._topology,
       .primitiveRestartEnable = VK_FALSE,
   };
   VkPipelineViewportStateCreateInfo viewport = {
@@ -146,38 +146,38 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
       .pDepthStencilState  = nullptr,
       .pColorBlendState    = &color_blend,
       .pDynamicState       = &dynamic,
-      .layout              = self.layout_,
-      .renderPass          = self.render_pass_,
+      .layout              = self._layout,
+      .renderPass          = self._render_pass,
       .subpass             = 0,
-      .basePipelineHandle  = self.pipeline_,
+      .basePipelineHandle  = self._pipeline,
       .basePipelineIndex   = -1,
   };
 
   assert_eq(STATE->vk.CreateGraphicsPipelines(
                 STATE->device, STATE->pipeline_cache, 1, &info,
-                &STATE->vk_cpu_alloc_callbacks, &self.pipeline_),
+                &STATE->vk_cpu_alloc_callbacks, &self._pipeline),
             VK_SUCCESS);
-  log_debug("Created graphics pipeline {} with render pass {}", self.pipeline_,
-            self.render_pass_);
+  log_debug("Created graphics pipeline {} with render pass {}", self._pipeline,
+            self._render_pass);
 }
 
 void RenderPipeline::deinit(this RenderPipeline& self) noexcept {
-  if (self.layout_ != VK_NULL_HANDLE) {
-    if (self.pipeline_ != VK_NULL_HANDLE) {
-      STATE->vk.DestroyPipeline(STATE->device, self.pipeline_,
+  if (self._layout != VK_NULL_HANDLE) {
+    if (self._pipeline != VK_NULL_HANDLE) {
+      STATE->vk.DestroyPipeline(STATE->device, self._pipeline,
                                 &STATE->vk_cpu_alloc_callbacks);
-      log_debug("Destroyed graphics pipeline {}", self.pipeline_);
+      log_debug("Destroyed graphics pipeline {}", self._pipeline);
     }
-    STATE->vk.DestroyPipelineLayout(STATE->device, self.layout_,
+    STATE->vk.DestroyPipelineLayout(STATE->device, self._layout,
                                     &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed graphics pipeline layout {}", self.layout_);
+    log_debug("Destroyed graphics pipeline layout {}", self._layout);
 
-    STATE->vk.DestroyShaderModule(STATE->device, self.fragment_shader_module_,
+    STATE->vk.DestroyShaderModule(STATE->device, self._fragment_shader_module,
                                   &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyShaderModule(STATE->device, self.vertex_shader_module_,
+    STATE->vk.DestroyShaderModule(STATE->device, self._vertex_shader_module,
                                   &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed shader modules {} and {}", self.vertex_shader_module_,
-              self.fragment_shader_module_);
+    log_debug("Destroyed shader modules {} and {}", self._vertex_shader_module,
+              self._fragment_shader_module);
   }
 }
 

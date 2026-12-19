@@ -43,10 +43,10 @@ static VkImage create_image(VkFormat                        format,
 
 Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
   // NOLINTNEXTLINE(*)
-  image_ = create_image(format, decoded.size);
+  _image = create_image(format, decoded.size);
 
   VkMemoryRequirements requirements;
-  STATE->vk.GetImageMemoryRequirements(STATE->device, image_, &requirements);
+  STATE->vk.GetImageMemoryRequirements(STATE->device, _image, &requirements);
 
   VkMemoryAllocateInfo malloc_info = {
       .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
@@ -54,10 +54,10 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
       .memoryTypeIndex = STATE->device_info.optimal_memory_type_index,
   };
   assert_eq(STATE->vk.AllocateMemory(STATE->device, &malloc_info,
-                                     &STATE->vk_cpu_alloc_callbacks, &memory_),
+                                     &STATE->vk_cpu_alloc_callbacks, &_memory),
             VK_SUCCESS);
 
-  assert_eq(STATE->vk.BindImageMemory(STATE->device, image_, memory_, 0),
+  assert_eq(STATE->vk.BindImageMemory(STATE->device, _image, _memory, 0),
             VK_SUCCESS);
 
   auto staging_buffer =
@@ -76,7 +76,7 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
         .newLayout           = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
         .srcQueueFamilyIndex = STATE->device_info.queue_family_index,
         .dstQueueFamilyIndex = STATE->device_info.queue_family_index,
-        .image               = image_,
+        .image               = _image,
         .subresourceRange    = {.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT,
                                 .baseMipLevel   = 0,
                                 .levelCount     = 1,
@@ -107,10 +107,10 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
             },
     };
     STATE->vk.CmdCopyBufferToImage(
-        cmd_encoder.handle(), staging_buffer.handle(), image_,
+        cmd_encoder.handle(), staging_buffer.handle(), _image,
         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
     yacsl::debug::log_trace1("Copied buffer {} to image {}",
-                             staging_buffer.handle(), image_);
+                             staging_buffer.handle(), _image);
 
     barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
@@ -126,7 +126,7 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
   }
 
   // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
-  view_ = create_image_view(image_, format);
+  _view = create_image_view(_image, format);
 
   VkSamplerCreateInfo sampler_info = {
       .sType                   = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
@@ -142,21 +142,21 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
       .unnormalizedCoordinates = VK_FALSE,
   };
   assert_eq(STATE->vk.CreateSampler(STATE->device, &sampler_info,
-                                    &STATE->vk_cpu_alloc_callbacks, &sampler_),
+                                    &STATE->vk_cpu_alloc_callbacks, &_sampler),
             VK_SUCCESS);
 }
 
 Texture::~Texture() noexcept {
-  if (image_ != VK_NULL_HANDLE) {
-    STATE->vk.DestroySampler(STATE->device, sampler_,
+  if (_image != VK_NULL_HANDLE) {
+    STATE->vk.DestroySampler(STATE->device, _sampler,
                              &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyImageView(STATE->device, view_,
+    STATE->vk.DestroyImageView(STATE->device, _view,
                                &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.FreeMemory(STATE->device, memory_,
+    STATE->vk.FreeMemory(STATE->device, _memory,
                          &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyImage(STATE->device, image_,
+    STATE->vk.DestroyImage(STATE->device, _image,
                            &STATE->vk_cpu_alloc_callbacks);
-    yacsl::debug::log_debug("Destroyed texture image {}", image_);
+    yacsl::debug::log_debug("Destroyed texture image {}", _image);
   }
 }
 

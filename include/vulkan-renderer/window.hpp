@@ -36,62 +36,62 @@ public:
   should_close(this Window const& self) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto mouse_pos(this Window const& self) noexcept {
-    return self.mouse_pos_;
+    return self._mouse_pos;
   }
   [[nodiscard]] yacsl::math::Vec2<yacsl::f32>
   mouse_pos_normalized(this Window const& self) noexcept {
     return {
-        self.mouse_pos_[0] / static_cast<yacsl::f32>(self.fb_size_[0]) * 2 - 1,
-        self.mouse_pos_[1] / static_cast<yacsl::f32>(self.fb_size_[1]) * 2 - 1,
+        self._mouse_pos[0] / static_cast<yacsl::f32>(self._fb_size[0]) * 2 - 1,
+        self._mouse_pos[1] / static_cast<yacsl::f32>(self._fb_size[1]) * 2 - 1,
     };
   }
 
   enum class Key : yacsl::u8;
 
   [[nodiscard]] auto key_pressed(this Window const& self, Key key) noexcept {
-    return self.key_pressed_[static_cast<yacsl::u32>(key)];
+    return self._key_pressed[static_cast<yacsl::u32>(key)];
   }
   [[nodiscard]] auto key_pressed(this Window const& self, char key) noexcept {
-    return self.key_pressed_[static_cast<yacsl::u32>(key)];
+    return self._key_pressed[static_cast<yacsl::u32>(key)];
   }
 
   [[nodiscard]] auto framebuffer_size(this Window const& self) noexcept {
-    return self.fb_size_;
+    return self._fb_size;
   }
   [[nodiscard]] auto surface(this Window const& self) noexcept {
-    return self.surface_;
+    return self._surface;
   }
   [[nodiscard]] auto format(this Window const& self) noexcept {
-    return self.format_;
+    return self._format;
   }
   [[nodiscard]] auto swapchain(this Window const& self) noexcept {
-    return self.swapchain_;
+    return self._swapchain;
   }
   [[nodiscard]] auto render_pass(this Window const& self) noexcept {
-    return self.render_pass_;
+    return self._render_pass;
   }
 
   [[nodiscard]] auto frames_in_flight(this Window const& self) noexcept {
-    return self.frames_in_flight_;
+    return self._frames_in_flight;
   }
   [[nodiscard]] auto current_frame_index(this Window const& self) noexcept {
-    return self.frame_index_;
+    return self._frame_index;
   }
 
   [[nodiscard]] auto image_count(this Window const& self) noexcept {
-    return self.image_views_.len();
+    return self._image_views.len();
   }
 
   [[nodiscard]] auto current_image_index(this Window const& self) noexcept {
-    return self.image_index_;
+    return self._image_index;
   }
 
   [[nodiscard]] auto current_render_target(this Window const& self) noexcept {
     return RenderTarget{
-        .framebuffer = self.framebuffers_[self.image_index_],
-        .render_pass = self.render_pass_,
-        .swapchain   = self.swapchain_,
-        .size        = self.fb_size_,
+        .framebuffer = self._framebuffers[self._image_index],
+        .render_pass = self._render_pass,
+        .swapchain   = self._swapchain,
+        .size        = self._fb_size,
     };
   }
 
@@ -133,29 +133,29 @@ public:
   };
 
 private:
-  GLFWwindow*                   window_      = nullptr;
-  yacsl::math::Vec2<yacsl::u32> fb_size_     = {0, 0};
-  yacsl::math::Vec2<yacsl::u32> new_fb_size_ = {0, 0};
-  yacsl::math::Vec2<yacsl::f32> mouse_pos_   = {0, 0};
+  GLFWwindow*                   _window      = nullptr;
+  yacsl::math::Vec2<yacsl::u32> _fb_size     = {0, 0};
+  yacsl::math::Vec2<yacsl::u32> _new_fb_size = {0, 0};
+  yacsl::math::Vec2<yacsl::f32> _mouse_pos   = {0, 0};
 
-  yacsl::containers::StackArray<bool, 'Z'> key_pressed_ = {};
+  yacsl::containers::StackArray<bool, 'Z'> _key_pressed = {};
 
-  VkSurfaceKHR     surface_      = VK_NULL_HANDLE;
-  VkFormat         format_       = VK_FORMAT_UNDEFINED;
-  VkPresentModeKHR present_mode_ = VK_PRESENT_MODE_FIFO_KHR;
-  VkRenderPass     render_pass_  = VK_NULL_HANDLE;
+  VkSurfaceKHR     _surface      = VK_NULL_HANDLE;
+  VkFormat         _format       = VK_FORMAT_UNDEFINED;
+  VkPresentModeKHR _present_mode = VK_PRESENT_MODE_FIFO_KHR;
+  VkRenderPass     _render_pass  = VK_NULL_HANDLE;
 
-  yacsl::u32                                frames_in_flight_ = 0;
-  yacsl::u32                                frame_index_      = 0;
-  yacsl::containers::Vector<VkSemaphore, 2> image_acquired_semaphores_;
-  yacsl::containers::Vector<VkFence, 2>     render_finished_fences_;
+  yacsl::u32                                _frames_in_flight = 0;
+  yacsl::u32                                _frame_index      = 0;
+  yacsl::containers::Vector<VkSemaphore, 2> _image_acquired_semaphores;
+  yacsl::containers::Vector<VkFence, 2>     _render_finished_fences;
 
-  VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
+  VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
 
-  yacsl::u32                                  image_index_ = 0;
-  yacsl::containers::Vector<VkImageView, 4>   image_views_;
-  yacsl::containers::Vector<VkFramebuffer, 4> framebuffers_;
-  yacsl::containers::Vector<VkSemaphore, 4>   render_finished_semaphores_;
+  yacsl::u32                                  _image_index = 0;
+  yacsl::containers::Vector<VkImageView, 4>   _image_views;
+  yacsl::containers::Vector<VkFramebuffer, 4> _framebuffers;
+  yacsl::containers::Vector<VkSemaphore, 4>   _render_finished_semaphores;
 
 private:
   void create_window(this Window& self, Info info) noexcept;

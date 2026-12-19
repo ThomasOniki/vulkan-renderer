@@ -38,9 +38,9 @@ public:
   ~BindGroup() noexcept VULKAN_RENDERER_API;
 
   BindGroup(BindGroup&& other) noexcept
-      : pool_index_(other.pool_index_), layout_(other.layout_),
-        sets_(yacsl::memory::move(other.sets_)) {
-    other.layout_ = VK_NULL_HANDLE;
+      : _pool_index(other._pool_index), _layout(other._layout),
+        _sets(yacsl::memory::move(other._sets)) {
+    other._layout = VK_NULL_HANDLE;
   }
 
   BindGroup(BindGroup const&)                                  = delete;
@@ -48,18 +48,18 @@ public:
   BindGroup& operator=(this BindGroup& self, BindGroup const&) = delete;
 
   [[nodiscard]] auto layout(this BindGroup const& self) noexcept {
-    return self.layout_;
+    return self._layout;
   }
 
   [[nodiscard]] auto instance(this BindGroup const& self,
                               yacsl::u32            index) noexcept {
-    return self.sets_[index];
+    return self._sets[index];
   }
 
 private:
-  yacsl::usize                                 pool_index_;
-  VkDescriptorSetLayout                        layout_ = VK_NULL_HANDLE;
-  yacsl::containers::Vector32<VkDescriptorSet> sets_;
+  yacsl::usize                                 _pool_index;
+  VkDescriptorSetLayout                        _layout = VK_NULL_HANDLE;
+  yacsl::containers::Vector32<VkDescriptorSet> _sets;
 };
 
 } // namespace vulkan_renderer

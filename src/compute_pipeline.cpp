@@ -10,7 +10,7 @@ using yacsl::debug::assert_eq, yacsl::debug::log_debug;
 namespace vulkan_renderer {
 
 ComputePipeline::ComputePipeline(Description const& desc) noexcept
-    : layout_(create_pipeline_layout(desc.bind_group_layouts)) {
+    : _layout(create_pipeline_layout(desc.bind_group_layouts)) {
   VkShaderModule shader_module = create_shader_module(desc.shader_code);
 
   VkComputePipelineCreateInfo info = {
@@ -22,15 +22,15 @@ ComputePipeline::ComputePipeline(Description const& desc) noexcept
               .module = shader_module,
               .pName  = "main",
           },
-      .layout             = layout_,
+      .layout             = _layout,
       .basePipelineHandle = VK_NULL_HANDLE,
       .basePipelineIndex  = -1,
   };
   assert_eq(STATE->vk.CreateComputePipelines(
                 STATE->device, STATE->pipeline_cache, 1, &info,
-                &STATE->vk_cpu_alloc_callbacks, &pipeline_),
+                &STATE->vk_cpu_alloc_callbacks, &_pipeline),
             VK_SUCCESS);
-  log_debug("Create compute pipeline {}", pipeline_);
+  log_debug("Create compute pipeline {}", _pipeline);
 
   STATE->vk.DestroyShaderModule(STATE->device, shader_module,
                                 &STATE->vk_cpu_alloc_callbacks);
@@ -38,12 +38,12 @@ ComputePipeline::ComputePipeline(Description const& desc) noexcept
 }
 
 ComputePipeline::~ComputePipeline() noexcept {
-  STATE->vk.DestroyPipeline(STATE->device, pipeline_,
+  STATE->vk.DestroyPipeline(STATE->device, _pipeline,
                             &STATE->vk_cpu_alloc_callbacks);
-  log_debug("Destroyed compute pipeline {}", pipeline_);
-  STATE->vk.DestroyPipelineLayout(STATE->device, layout_,
+  log_debug("Destroyed compute pipeline {}", _pipeline);
+  STATE->vk.DestroyPipelineLayout(STATE->device, _layout,
                                   &STATE->vk_cpu_alloc_callbacks);
-  log_debug("Destroyed compute pipeline layout {}", pipeline_);
+  log_debug("Destroyed compute pipeline layout {}", _pipeline);
 }
 
 } // namespace vulkan_renderer

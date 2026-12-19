@@ -35,27 +35,27 @@ public:
   RenderPipeline() noexcept = default;
 
   RenderPipeline(RenderPipeline&& other) noexcept
-      : vertex_attributes_(yacsl::memory::move(other.vertex_attributes_)),
-        vertex_stride_(other.vertex_stride_), topology_(other.topology_),
-        vertex_shader_module_(other.vertex_shader_module_),
-        fragment_shader_module_(other.fragment_shader_module_),
-        layout_(other.layout_), pipeline_(other.pipeline_),
-        render_pass_(other.render_pass_) {
-    other.layout_ = VK_NULL_HANDLE;
+      : _vertex_attributes(yacsl::memory::move(other._vertex_attributes)),
+        _vertex_stride(other._vertex_stride), _topology(other._topology),
+        _vertex_shader_module(other._vertex_shader_module),
+        _fragment_shader_module(other._fragment_shader_module),
+        _layout(other._layout), _pipeline(other._pipeline),
+        _render_pass(other._render_pass) {
+    other._layout = VK_NULL_HANDLE;
   }
 
   RenderPipeline& operator=(this RenderPipeline& self,
                             RenderPipeline&&     other) noexcept {
     self.deinit();
-    self.vertex_attributes_    = yacsl::memory::move(other.vertex_attributes_);
-    self.vertex_stride_        = other.vertex_stride_;
-    self.topology_             = other.topology_;
-    self.vertex_shader_module_ = other.vertex_shader_module_;
-    self.fragment_shader_module_ = other.fragment_shader_module_;
-    self.layout_                 = other.layout_;
-    self.pipeline_               = other.pipeline_;
-    self.render_pass_            = other.render_pass_;
-    other.layout_                = VK_NULL_HANDLE;
+    self._vertex_attributes    = yacsl::memory::move(other._vertex_attributes);
+    self._vertex_stride        = other._vertex_stride;
+    self._topology             = other._topology;
+    self._vertex_shader_module = other._vertex_shader_module;
+    self._fragment_shader_module = other._fragment_shader_module;
+    self._layout                 = other._layout;
+    self._pipeline               = other._pipeline;
+    self._render_pass            = other._render_pass;
+    other._layout                = VK_NULL_HANDLE;
     return self;
   }
 
@@ -68,24 +68,24 @@ public:
                           VkRenderPass         render_pass) noexcept;
 
   [[nodiscard]] auto pipeline(this RenderPipeline const& self) noexcept {
-    return self.pipeline_;
+    return self._pipeline;
   }
   [[nodiscard]] auto layout(this RenderPipeline const& self) noexcept {
-    return self.layout_;
+    return self._layout;
   }
 
 private:
   yacsl::containers::Vector32<VkVertexInputAttributeDescription>
-                                                     vertex_attributes_;
-  yacsl::containers::Vector32<VkDescriptorSetLayout> bind_group_layouts_;
-  yacsl::u32                                         vertex_stride_ = 0;
+                                                     _vertex_attributes;
+  yacsl::containers::Vector32<VkDescriptorSetLayout> _bind_group_layouts;
+  yacsl::u32                                         _vertex_stride = 0;
 
-  VkPrimitiveTopology topology_               = VK_PRIMITIVE_TOPOLOGY_MAX_ENUM;
-  VkShaderModule      vertex_shader_module_   = VK_NULL_HANDLE;
-  VkShaderModule      fragment_shader_module_ = VK_NULL_HANDLE;
-  VkPipelineLayout    layout_                 = VK_NULL_HANDLE;
-  VkPipeline          pipeline_               = VK_NULL_HANDLE;
-  VkRenderPass        render_pass_            = VK_NULL_HANDLE;
+  VkPrimitiveTopology _topology               = VK_PRIMITIVE_TOPOLOGY_MAX_ENUM;
+  VkShaderModule      _vertex_shader_module   = VK_NULL_HANDLE;
+  VkShaderModule      _fragment_shader_module = VK_NULL_HANDLE;
+  VkPipelineLayout    _layout                 = VK_NULL_HANDLE;
+  VkPipeline          _pipeline               = VK_NULL_HANDLE;
+  VkRenderPass        _render_pass            = VK_NULL_HANDLE;
 
 private:
   void init(this RenderPipeline& self) noexcept;

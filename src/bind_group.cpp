@@ -48,7 +48,7 @@ get_descriptor_pool_index(BindGroup::Description const& group_desc) {
 }
 
 BindGroup::BindGroup(Description const& desc) noexcept
-    : pool_index_(get_descriptor_pool_index(desc)), sets_(desc.instance_count) {
+    : _pool_index(get_descriptor_pool_index(desc)), _sets(desc.instance_count) {
   Vector32<VkDescriptorSetLayoutBinding> bindings;
   for (auto const& ubo : desc.ubos) {
     bindings.push(VkDescriptorSetLayoutBinding{
@@ -81,22 +81,22 @@ BindGroup::BindGroup(Description const& desc) noexcept
   };
   assert_eq(STATE->vk.CreateDescriptorSetLayout(STATE->device, &layout_info,
                                                 &STATE->vk_cpu_alloc_callbacks,
-                                                &layout_),
+                                                &_layout),
             VK_SUCCESS);
 
-  auto layouts = Vector32<VkDescriptorSetLayout>(desc.instance_count, layout_);
+  auto layouts = Vector32<VkDescriptorSetLayout>(desc.instance_count, _layout);
 
   VkDescriptorSetAllocateInfo alloc_info = {
       .sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-      .descriptorPool     = STATE->descriptor_pools[pool_index_].handle,
+      .descriptorPool     = STATE->descriptor_pools[_pool_index].handle,
       .descriptorSetCount = layouts.len(),
       .pSetLayouts        = layouts.data(),
   };
   assert_eq(STATE->vk.AllocateDescriptorSets(STATE->device, &alloc_info,
-                                             sets_.data()),
+                                             _sets.data()),
             VK_SUCCESS);
-  log_debug("Allocated descriptor sets {} with pool {}", sets_,
-            STATE->descriptor_pools[pool_index_].handle);
+  log_debug("Allocated descriptor sets {} with pool {}", _sets,
+            STATE->descriptor_pools[_pool_index].handle);
 
   Vector32<VkWriteDescriptorSet> writes;
   for (u32 i = 0; i < desc.instance_count; ++i) {
@@ -108,7 +108,7 @@ BindGroup::BindGroup(Description const& desc) noexcept
       };
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-          .dstSet          = sets_[i],
+          .dstSet          = _sets[i],
           .dstBinding      = writes.len() % bindings.len(),
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
@@ -123,7 +123,7 @@ BindGroup::BindGroup(Description const& desc) noexcept
       };
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-          .dstSet          = sets_[i],
+          .dstSet          = _sets[i],
           .dstBinding      = writes.len() % bindings.len(),
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
@@ -138,7 +138,7 @@ BindGroup::BindGroup(Description const& desc) noexcept
       };
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-          .dstSet          = sets_[i],
+          .dstSet          = _sets[i],
           .dstBinding      = writes.len() % bindings.len(),
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -152,14 +152,14 @@ BindGroup::BindGroup(Description const& desc) noexcept
 }
 
 BindGroup::~BindGroup() noexcept {
-  if (layout_ != VK_NULL_HANDLE) {
-    STATE->vk.DestroyDescriptorSetLayout(STATE->device, layout_,
+  if (_layout != VK_NULL_HANDLE) {
+    STATE->vk.DestroyDescriptorSetLayout(STATE->device, _layout,
                                          &STATE->vk_cpu_alloc_callbacks);
     STATE->vk.FreeDescriptorSets(STATE->device,
-                                 STATE->descriptor_pools[pool_index_].handle,
-                                 sets_.len(), sets_.data());
-    log_debug("Freed descriptor sets {} from pool {}", sets_,
-              STATE->descriptor_pools[pool_index_].handle);
+                                 STATE->descriptor_pools[_pool_index].handle,
+                                 _sets.len(), _sets.data());
+    log_debug("Freed descriptor sets {} from pool {}", _sets,
+              STATE->descriptor_pools[_pool_index].handle);
   }
 }
 

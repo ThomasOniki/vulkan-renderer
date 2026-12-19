@@ -28,15 +28,15 @@ public:
   auto& operator=(this ComputePipeline&, ComputePipeline&&)      = delete;
 
   [[nodiscard]] auto layout(this ComputePipeline const& self) noexcept {
-    return self.layout_;
+    return self._layout;
   }
   [[nodiscard]] auto pipeline(this ComputePipeline const& self) noexcept {
-    return self.pipeline_;
+    return self._pipeline;
   }
 
 private:
-  VkPipelineLayout layout_   = VK_NULL_HANDLE;
-  VkPipeline       pipeline_ = VK_NULL_HANDLE;
+  VkPipelineLayout _layout   = VK_NULL_HANDLE;
+  VkPipeline       _pipeline = VK_NULL_HANDLE;
 };
 
 } // namespace vulkan_renderer

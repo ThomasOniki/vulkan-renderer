@@ -16,14 +16,14 @@ public:
   ~Texture() noexcept VULKAN_RENDERER_API;
 
   Texture(Texture&& other) noexcept
-      : image_(other.image_), view_(other.view_), sampler_(other.sampler_) {
-    other.image_ = VK_NULL_HANDLE;
+      : _image(other._image), _view(other._view), _sampler(other._sampler) {
+    other._image = VK_NULL_HANDLE;
   }
   Texture& operator=(this Texture& self, Texture&& other) noexcept {
-    self.image_   = other.image_;
-    self.view_    = other.view_;
-    self.sampler_ = other.sampler_;
-    other.image_  = VK_NULL_HANDLE;
+    self._image   = other._image;
+    self._view    = other._view;
+    self._sampler = other._sampler;
+    other._image  = VK_NULL_HANDLE;
     return self;
   }
 
@@ -39,20 +39,20 @@ public:
       : Texture(path.c_str(), format) {}
 
   [[nodiscard]] auto image(this Texture const& self) noexcept {
-    return self.image_;
+    return self._image;
   }
   [[nodiscard]] auto image_view(this Texture const& self) noexcept {
-    return self.view_;
+    return self._view;
   }
   [[nodiscard]] auto sampler(this Texture const& self) noexcept {
-    return self.sampler_;
+    return self._sampler;
   }
 
 private:
-  VkImage        image_   = VK_NULL_HANDLE;
-  VkDeviceMemory memory_  = VK_NULL_HANDLE;
-  VkImageView    view_    = VK_NULL_HANDLE;
-  VkSampler      sampler_ = VK_NULL_HANDLE;
+  VkImage        _image   = VK_NULL_HANDLE;
+  VkDeviceMemory _memory  = VK_NULL_HANDLE;
+  VkImageView    _view    = VK_NULL_HANDLE;
+  VkSampler      _sampler = VK_NULL_HANDLE;
 };
 
 } // namespace vulkan_renderer

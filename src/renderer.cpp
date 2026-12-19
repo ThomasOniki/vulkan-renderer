@@ -89,32 +89,32 @@ Scene Renderer::load_scene(this Renderer const& /*self*/,
   }
 
   Scene scene;
-  scene.vertex_buffer_ =
+  scene._vertex_buffer =
       GPUBuffer(vertices.bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-  scene.index_buffer_ =
+  scene._index_buffer =
       GPUBuffer(indices.bytes(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
-  scene.indirect_buffer_ = GPUBuffer(
+  scene._indirect_buffer = GPUBuffer(
       {indirect_commands.bytes().data(), indirect_commands.bytes().len()},
       VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
-  scene.draw_calls_ = yacsl::memory::move(draw_calls);
+  scene._draw_calls = yacsl::memory::move(draw_calls);
   return scene;
 }
 
 void Renderer::render_scene(this Renderer const& /*self*/, CmdEncoder& encoder,
                             Scene const& scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
-  encoder.bind_vertex_buffer(scene.vertex_buffer_,
-                             {0, scene.vertex_buffer_.padded_section_size()});
-  for (auto& draw_call : scene.draw_calls_) {
+  encoder.bind_vertex_buffer(scene._vertex_buffer,
+                             {0, scene._vertex_buffer.padded_section_size()});
+  for (auto& draw_call : scene._draw_calls) {
     if (index_type != draw_call.index_type) {
       index_type = draw_call.index_type;
-      encoder.bind_index_buffer(scene.index_buffer_,
-                                {0, scene.index_buffer_.padded_section_size()},
+      encoder.bind_index_buffer(scene._index_buffer,
+                                {0, scene._index_buffer.padded_section_size()},
                                 index_type);
     }
     encoder.bind_pipeline(draw_call.pipeline);
 
-    encoder.draw_indexed_indirect(scene.indirect_buffer_,
+    encoder.draw_indexed_indirect(scene._indirect_buffer,
                                   draw_call.indirect_draw_range);
   }
 }

@@ -52,10 +52,10 @@ private:
     yacsl::ranges::IntegerRange<yacsl::u32> indirect_draw_range;
   };
 
-  yacsl::containers::Vector<DrawCall, 16> draw_calls_;
-  GPUBuffer                               index_buffer_;
-  GPUBuffer                               vertex_buffer_;
-  GPUBuffer                               indirect_buffer_;
+  yacsl::containers::Vector<DrawCall, 16> _draw_calls;
+  GPUBuffer                               _index_buffer;
+  GPUBuffer                               _vertex_buffer;
+  GPUBuffer                               _indirect_buffer;
 };
 
 } // namespace vulkan_renderer

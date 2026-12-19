@@ -5,7 +5,6 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
-#include "vulkan-renderer/texture.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -96,20 +95,20 @@ public:
   static void wait_queue_idle() noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] auto handle(this CmdEncoder const& self) noexcept {
-    return self.cmd_encoder_;
+    return self._cmd_encoder;
   }
 
-  CmdEncoder(CmdEncoder&& other) noexcept : cmd_encoder_(other.cmd_encoder_) {
-    other.cmd_encoder_ = VK_NULL_HANDLE;
+  CmdEncoder(CmdEncoder&& other) noexcept : _cmd_encoder(other._cmd_encoder) {
+    other._cmd_encoder = VK_NULL_HANDLE;
   }
   CmdEncoder(CmdEncoder const&)                              = delete;
   CmdEncoder& operator=(this CmdEncoder&, CmdEncoder&&)      = delete;
   CmdEncoder& operator=(this CmdEncoder&, CmdEncoder const&) = delete;
 
 private:
-  VkCommandBuffer cmd_encoder_ = VK_NULL_HANDLE;
-  VkRenderPass    render_pass_ = VK_NULL_HANDLE;
-  bool            began_       = false;
+  VkCommandBuffer _cmd_encoder = VK_NULL_HANDLE;
+  VkRenderPass    _render_pass = VK_NULL_HANDLE;
+  bool            _began       = false;
 };
 
 } // namespace vulkan_renderer
