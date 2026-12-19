@@ -70,11 +70,13 @@ int main() {
                                              VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
 
   // clang-format off
-  auto indices = StackArray<yacsl::u16, 24, yacsl::usize>({
+  auto indices = StackArray<yacsl::u16, 36, yacsl::usize>({
       1, 0, 2, 1, 2, 3,
       4, 5, 6, 6, 5, 7,
       2, 0, 4, 4, 6, 2,
       1, 3, 5, 7, 5, 3,
+			0, 1, 4, 4, 1, 5,
+			3, 2, 6, 6, 7, 3,
   });
   // clang-format on
 
@@ -130,7 +132,7 @@ int main() {
                    .zfar  = 500,
                }) *
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 10}) *
-               yacsl::math::rotate_y(time),
+               yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
     };
     ubo.write(yacsl::memory::bytes_of(ubo_data),
               {.section = window.current_frame_index()});

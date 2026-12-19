@@ -159,7 +159,7 @@ int main() {
                    .zfar  = 500,
                }) *
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 2}) *
-               yacsl::math::rotate_y(time),
+               yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
     };
     ubo.write(yacsl::memory::bytes_of(ubo_data),
               {.section = window.current_frame_index()});
