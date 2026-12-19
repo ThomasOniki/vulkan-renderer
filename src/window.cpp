@@ -1,5 +1,6 @@
 #include "vulkan-renderer/window.hpp"
 #include "glfw.hpp"
+#include "image_view.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/string.hpp"
@@ -191,27 +192,6 @@ void Window::create_render_pass(this Window& self) noexcept {
 
   log_debug("Created render pass {} with format {}", self.render_pass_,
             self.format_);
-}
-
-static VkImageView create_image_view(VkImage image, VkFormat format) noexcept {
-  VkImageViewCreateInfo info = {
-      .sType    = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-      .image    = image,
-      .viewType = VK_IMAGE_VIEW_TYPE_2D,
-      .format   = format,
-      .subresourceRange =
-          {
-              .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-              .levelCount = 1,
-              .layerCount = 1,
-          },
-  };
-  VkImageView image_view = VK_NULL_HANDLE;
-  assert_eq(STATE->vk.CreateImageView(STATE->device, &info,
-                                      &STATE->vk_cpu_alloc_callbacks,
-                                      &image_view),
-            VK_SUCCESS);
-  return image_view;
 }
 
 static VkFramebuffer create_framebuffer(VkRenderPass render_pass,

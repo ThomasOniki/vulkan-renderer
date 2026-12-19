@@ -42,7 +42,8 @@ int main() {
           {
               {.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT},
           },
-      .ssbos = {},
+      .ssbos    = {},
+      .textures = {},
   });
 
   struct Vertex {
@@ -81,15 +82,15 @@ int main() {
                                         VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 
   auto vertex_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                             "/vertex/spinning_cube.spv",
-                            yacsl::os::File::OpenFlags::Read)
+                            yacsl::fs::OpenFlags::Read)
           .value()
           .read();
   auto fragment_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                             "/fragment/red.spv",
-                            yacsl::os::File::OpenFlags::Read)
+                            yacsl::fs::OpenFlags::Read)
           .value()
           .read();
 

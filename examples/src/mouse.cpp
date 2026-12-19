@@ -8,9 +8,9 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/bytes_of.hpp"
-#include "yacsl/os/file.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -46,15 +46,15 @@ int main() {
   };
 
   auto vertex_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                             "/vertex/mouse.spv",
-                            yacsl::os::File::OpenFlags::Read)
+                            yacsl::fs::OpenFlags::Read)
           .value()
           .read();
   auto fragment_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                             "/fragment/mouse.spv",
-                            yacsl::os::File::OpenFlags::Read)
+                            yacsl::fs::OpenFlags::Read)
           .value()
           .read();
 
@@ -74,6 +74,7 @@ int main() {
               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
       }},
       .ssbos          = {},
+      .textures       = {},
   });
 
   auto pipeline = vulkan_renderer::RenderPipeline({

@@ -27,11 +27,12 @@ int main() {
           .buffer     = ssbo,
           .visibility = VK_SHADER_STAGE_COMPUTE_BIT,
       }},
+      .textures       = {},
   });
 
-  auto spirv    = yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+  auto spirv    = yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                                         "/compute/double.spv",
-                                        yacsl::os::File::OpenFlags::Read)
+                                        yacsl::fs::OpenFlags::Read)
                       .value()
                       .read();
   auto pipeline = vulkan_renderer::ComputePipeline({

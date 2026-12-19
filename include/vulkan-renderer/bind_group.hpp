@@ -2,6 +2,7 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/texture.hpp"
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -20,10 +21,15 @@ public:
       yacsl::containers::RefWrapper<GPUBuffer> buffer;
       VkShaderStageFlags                       visibility;
     };
+    struct Texture {
+      yacsl::containers::RefWrapper<vulkan_renderer::Texture> texture;
+      VkShaderStageFlags                                      visibility;
+    };
 
     // These must have instance_count sections.
-    yacsl::ranges::Slice<Buffer const, yacsl::u32> ubos;
-    yacsl::ranges::Slice<Buffer const, yacsl::u32> ssbos;
+    yacsl::ranges::Slice<Buffer const, yacsl::u32>  ubos;
+    yacsl::ranges::Slice<Buffer const, yacsl::u32>  ssbos;
+    yacsl::ranges::Slice<Texture const, yacsl::u32> textures;
 
     constexpr bool operator==(this Description, Description) = default;
   };

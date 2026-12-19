@@ -7,7 +7,7 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/os/file.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
@@ -40,15 +40,15 @@ int main() {
   };
 
   auto vertex_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                             "/vertex/hello_triangle.spv",
-                            yacsl::os::File::OpenFlags::Read)
+                            yacsl::fs::OpenFlags::Read)
           .value()
           .read();
   auto fragment_spirv =
-      yacsl::os::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
+      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
                             "/fragment/red.spv",
-                            yacsl::os::File::OpenFlags::Read)
+                            yacsl::fs::OpenFlags::Read)
           .value()
           .read();
 

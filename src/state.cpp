@@ -213,7 +213,7 @@ static void find_memory_type_indices(State* state) noexcept {
                                               &mem_props);
 
   for (u32 i = 0; i < mem_props.memoryTypeCount; ++i) {
-    bool host_visible = (mem_props.memoryTypes[i].propertyFlags &
+    bool       host_visible = (mem_props.memoryTypes[i].propertyFlags &
                                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) > 0;
     bool const devicelocal  = (mem_props.memoryTypes[i].propertyFlags &
                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) > 0;
@@ -447,6 +447,8 @@ void load_device_functions(State* state) noexcept {
   load(table.BeginCommandBuffer,                       "vkBeginCommandBuffer");
   load(table.EndCommandBuffer,                         "vkEndCommandBuffer");
   load(table.CmdCopyBuffer,                            "vkCmdCopyBuffer");
+  load(table.CmdCopyBufferToImage,                     "vkCmdCopyBufferToImage");
+  load(table.CmdPipelineBarrier,                       "vkCmdPipelineBarrier");
   load(table.CmdBeginRenderPass,                       "vkCmdBeginRenderPass");
   load(table.CmdEndRenderPass,                         "vkCmdEndRenderPass");
   load(table.CmdSetViewport,                           "vkCmdSetViewport");
@@ -471,8 +473,14 @@ void load_device_functions(State* state) noexcept {
   load(table.FlushMappedMemoryRanges,                  "vkFlushMappedMemoryRanges");
   load(table.CreateRenderPass,                         "vkCreateRenderPass");
   load(table.DestroyRenderPass,                        "vkDestroyRenderPass");
+  load(table.CreateImage,                              "vkCreateImage");
+  load(table.DestroyImage,                             "vkDestroyImage");
+  load(table.GetImageMemoryRequirements,               "vkGetImageMemoryRequirements");
+  load(table.BindImageMemory,                          "vkBindImageMemory");
   load(table.CreateImageView,                          "vkCreateImageView");
   load(table.DestroyImageView,                         "vkDestroyImageView");
+  load(table.CreateSampler,                            "vkCreateSampler");
+  load(table.DestroySampler,                           "vkDestroySampler");
   load(table.CreateFramebuffer,                        "vkCreateFramebuffer");
   load(table.DestroyFramebuffer,                       "vkDestroyFramebuffer");
   load(table.CreateSemaphore,                          "vkCreateSemaphore");

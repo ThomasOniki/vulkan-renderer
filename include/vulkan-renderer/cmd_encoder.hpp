@@ -5,6 +5,7 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
+#include "vulkan-renderer/texture.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"

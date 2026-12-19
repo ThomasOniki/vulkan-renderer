@@ -66,9 +66,9 @@ struct State {
 
   // clang-format off
   struct VulkanTable {
-    PFN_vkGetInstanceProcAddr                      GetInstanceProcAddr;
-    PFN_vkEnumerateInstanceExtensionProperties     EnumerateInstanceExtensionProperties;
-    PFN_vkCreateInstance                           CreateInstance;
+    PFN_vkGetInstanceProcAddr                   GetInstanceProcAddr;
+    PFN_vkEnumerateInstanceExtensionProperties  EnumerateInstanceExtensionProperties;
+    PFN_vkCreateInstance                        CreateInstance;
 
     PFN_vkDestroyInstance                          DestroyInstance;
     PFN_vkEnumeratePhysicalDevices                 EnumeratePhysicalDevices;
@@ -92,6 +92,8 @@ struct State {
     PFN_vkBeginCommandBuffer                       BeginCommandBuffer;
     PFN_vkEndCommandBuffer                         EndCommandBuffer;
     PFN_vkCmdCopyBuffer                            CmdCopyBuffer;
+    PFN_vkCmdCopyBufferToImage                     CmdCopyBufferToImage;
+		PFN_vkCmdPipelineBarrier                       CmdPipelineBarrier;
     PFN_vkCmdBeginRenderPass                       CmdBeginRenderPass;
     PFN_vkCmdEndRenderPass                         CmdEndRenderPass;
     PFN_vkCmdSetViewport                           CmdSetViewport;
@@ -116,8 +118,14 @@ struct State {
     PFN_vkFlushMappedMemoryRanges                  FlushMappedMemoryRanges;
     PFN_vkCreateRenderPass                         CreateRenderPass;
     PFN_vkDestroyRenderPass                        DestroyRenderPass;
+    PFN_vkCreateImage                              CreateImage;
+    PFN_vkDestroyImage                             DestroyImage;
+    PFN_vkGetImageMemoryRequirements               GetImageMemoryRequirements;
+    PFN_vkBindImageMemory                          BindImageMemory;
     PFN_vkCreateImageView                          CreateImageView;
     PFN_vkDestroyImageView                         DestroyImageView;
+    PFN_vkCreateSampler                            CreateSampler;
+    PFN_vkDestroySampler                           DestroySampler;
     PFN_vkCreateFramebuffer                        CreateFramebuffer;
     PFN_vkDestroyFramebuffer                       DestroyFramebuffer;
     PFN_vkCreateSemaphore                          CreateSemaphore;

@@ -15,7 +15,7 @@ namespace vulkan_renderer {
 
 static yacsl::usize
 get_descriptor_pool_index(BindGroup::Description const& group_desc) {
-  auto sizes = StackArray<VkDescriptorPoolSize, 2>({
+  auto sizes = StackArray<VkDescriptorPoolSize, 3>({
       VkDescriptorPoolSize{
           .type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
           .descriptorCount = yacsl::math::max(u32{16}, group_desc.ubos.len()),
@@ -23,6 +23,11 @@ get_descriptor_pool_index(BindGroup::Description const& group_desc) {
       VkDescriptorPoolSize{
           .type            = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
           .descriptorCount = yacsl::math::max(u32{16}, group_desc.ssbos.len()),
+      },
+      VkDescriptorPoolSize{
+          .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+          .descriptorCount =
+              yacsl::math::max(u32{16}, group_desc.textures.len()),
       },
   });
 
@@ -45,20 +50,28 @@ get_descriptor_pool_index(BindGroup::Description const& group_desc) {
 BindGroup::BindGroup(Description const& desc) noexcept
     : pool_index_(get_descriptor_pool_index(desc)), sets_(desc.instance_count) {
   Vector32<VkDescriptorSetLayoutBinding> bindings;
-  for (auto const idx : desc.ubos.indices()) {
+  for (auto const& ubo : desc.ubos) {
     bindings.push(VkDescriptorSetLayoutBinding{
-        .binding         = idx,
+        .binding         = bindings.len(),
         .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
         .descriptorCount = 1,
-        .stageFlags      = desc.ubos[idx].visibility,
+        .stageFlags      = ubo.visibility,
     });
   }
-  for (auto const idx : desc.ssbos.indices()) {
+  for (auto const& ssbo : desc.ssbos) {
     bindings.push(VkDescriptorSetLayoutBinding{
-        .binding         = desc.ubos.len() + idx,
+        .binding         = bindings.len(),
         .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
         .descriptorCount = 1,
-        .stageFlags      = desc.ssbos[idx].visibility,
+        .stageFlags      = ssbo.visibility,
+    });
+  }
+  for (auto const& texture : desc.textures) {
+    bindings.push(VkDescriptorSetLayoutBinding{
+        .binding         = bindings.len(),
+        .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .descriptorCount = 1,
+        .stageFlags      = texture.visibility,
     });
   }
   VkDescriptorSetLayoutCreateInfo layout_info = {
@@ -87,34 +100,49 @@ BindGroup::BindGroup(Description const& desc) noexcept
 
   Vector32<VkWriteDescriptorSet> writes;
   for (u32 i = 0; i < desc.instance_count; ++i) {
-    for (auto const idx : desc.ubos.indices()) {
+    for (auto const& ubo : desc.ubos) {
       VkDescriptorBufferInfo buf_info = {
-          .buffer = desc.ubos[idx].buffer->handle(),
-          .offset = desc.ubos[idx].buffer->padded_section_size() * i,
-          .range  = desc.ubos[idx].buffer->padded_section_size(),
+          .buffer = ubo.buffer->handle(),
+          .offset = ubo.buffer->padded_section_size() * i,
+          .range  = ubo.buffer->padded_section_size(),
       };
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets_[i],
-          .dstBinding      = idx,
+          .dstBinding      = writes.len() % desc.instance_count,
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
           .pBufferInfo     = &buf_info,
       });
     }
-    for (auto const idx : desc.ssbos.indices()) {
+    for (auto const& ssbo : desc.ssbos) {
       VkDescriptorBufferInfo buf_info = {
-          .buffer = desc.ssbos[idx].buffer->handle(),
-          .offset = desc.ssbos[idx].buffer->padded_section_size() * i,
-          .range  = desc.ssbos[idx].buffer->padded_section_size(),
+          .buffer = ssbo.buffer->handle(),
+          .offset = ssbo.buffer->padded_section_size() * i,
+          .range  = ssbo.buffer->padded_section_size(),
       };
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets_[i],
-          .dstBinding      = desc.ubos.len() + idx,
+          .dstBinding      = writes.len() % desc.instance_count,
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
           .pBufferInfo     = &buf_info,
+      });
+    }
+    for (auto const& texture : desc.textures) {
+      VkDescriptorImageInfo img_info = {
+          .sampler     = texture.texture->sampler(),
+          .imageView   = texture.texture->image_view(),
+          .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+      };
+      writes.push(VkWriteDescriptorSet{
+          .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+          .dstSet          = sets_[i],
+          .dstBinding      = writes.len() % desc.instance_count,
+          .descriptorCount = 1,
+          .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+          .pImageInfo      = &img_info,
       });
     }
   }
