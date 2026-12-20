@@ -6,6 +6,8 @@
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/fs/common.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
 #include "yacsl/math/vector.hpp"

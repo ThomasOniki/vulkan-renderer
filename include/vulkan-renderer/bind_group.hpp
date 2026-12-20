@@ -1,8 +1,6 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/texture.hpp"
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -11,6 +9,9 @@
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
+
+class GPUBuffer;
+class Texture;
 
 class BindGroup {
 public:

@@ -1,5 +1,7 @@
 #include "vulkan-renderer/bind_group.hpp"
+#include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/state.hpp"
+#include "vulkan-renderer/texture.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
