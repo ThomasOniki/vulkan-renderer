@@ -147,9 +147,9 @@ int main() {
     encoder.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
     encoder.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
                               VK_INDEX_TYPE_UINT16);
-    encoder.bind_group(bind_group.instance(window.current_frame_index()),
-                       pipeline.layout());
-    encoder.bind_pipeline(pipeline);
+    encoder.bind(bind_group.instance(window.current_frame_index()),
+                 pipeline.layout());
+    encoder.bind(pipeline);
 
     encoder.draw_indexed({
         .indices    = {0, indices.len()},

@@ -49,8 +49,8 @@ public:
   void begin_rendering(this CmdEncoder& self, RenderTarget const& target,
                        ClearColor color) noexcept VULKAN_RENDERER_API;
 
-  void bind_pipeline(this CmdEncoder& self,
-                     RenderPipeline&  pipeline) noexcept VULKAN_RENDERER_API;
+  void bind(this CmdEncoder& self,
+            RenderPipeline&  pipeline) noexcept VULKAN_RENDERER_API;
   void bind_index_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
                          VkIndexType type) noexcept VULKAN_RENDERER_API;
@@ -59,9 +59,8 @@ public:
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
-  void
-  bind_group(this CmdEncoder& self, VkDescriptorSet group,
-             VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
+  void bind(this CmdEncoder& self, VkDescriptorSet group,
+            VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
 
   struct Draw {
     yacsl::ranges::IntegerRange<yacsl::u32> vertices;
@@ -83,8 +82,8 @@ public:
       yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
       VULKAN_RENDERER_API;
 
-  void bind_pipeline(this CmdEncoder& self,
-                     ComputePipeline& pipeline) noexcept VULKAN_RENDERER_API;
+  void bind(this CmdEncoder& self,
+            ComputePipeline& pipeline) noexcept VULKAN_RENDERER_API;
 
   void dispatch(this CmdEncoder&              self,
                 yacsl::math::Vec3<yacsl::u32> dimensions) noexcept

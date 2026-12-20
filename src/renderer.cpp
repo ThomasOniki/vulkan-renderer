@@ -112,7 +112,7 @@ void Renderer::render_scene(this Renderer const& /*self*/, CmdEncoder& encoder,
                                 {0, scene._index_buffer.padded_section_size()},
                                 index_type);
     }
-    encoder.bind_pipeline(draw_call.pipeline);
+    encoder.bind(draw_call.pipeline);
 
     encoder.draw_indexed_indirect(scene._indirect_buffer,
                                   draw_call.indirect_draw_range);

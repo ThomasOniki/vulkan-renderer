@@ -42,8 +42,8 @@ int main() {
 
   vulkan_renderer::CmdEncoder encoder;
   encoder.begin();
-  encoder.bind_pipeline(pipeline);
-  encoder.bind_group(bind_group.instance(0), pipeline.layout());
+  encoder.bind(pipeline);
+  encoder.bind(bind_group.instance(0), pipeline.layout());
   encoder.dispatch({ssbo_data.len(), 1, 1});
   encoder.end();
   encoder.submit({

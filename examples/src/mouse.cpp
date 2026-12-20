@@ -108,9 +108,9 @@ int main() {
                             {.r = 0.0, .g = 0.0, .b = 0.0, .a = 1.0});
     encoder.bind_index_buffer(ibo, {0, indices.len()}, VK_INDEX_TYPE_UINT16);
     encoder.bind_vertex_buffer(vbo, {0, vertices.len()});
-    encoder.bind_pipeline(pipeline);
-    encoder.bind_group(bind_group.instance(window.current_frame_index()),
-                       pipeline.layout());
+    encoder.bind(pipeline);
+    encoder.bind(bind_group.instance(window.current_frame_index()),
+                 pipeline.layout());
     encoder.draw_indexed({
         .indices    = {0, indices.len()},
         .instances  = {0, 1},

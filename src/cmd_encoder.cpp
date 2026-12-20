@@ -114,8 +114,8 @@ void CmdEncoder::begin_rendering(this CmdEncoder&    self,
   STATE->vk.CmdSetScissor(self._handle, 0, 1, &scissor);
 }
 
-void CmdEncoder::bind_pipeline(this CmdEncoder& self,
-                               RenderPipeline&  pipeline) noexcept {
+void CmdEncoder::bind(this CmdEncoder& self,
+                      RenderPipeline&  pipeline) noexcept {
   pipeline.update_render_pass(self._render_pass);
   STATE->vk.CmdBindPipeline(self._handle, VK_PIPELINE_BIND_POINT_GRAPHICS,
                             pipeline._pipeline);
@@ -142,8 +142,8 @@ void CmdEncoder::bind_vertex_buffer(
              *range.end(), buffer._buffer);
 }
 
-void CmdEncoder::bind_group(this CmdEncoder& self, VkDescriptorSet group,
-                            VkPipelineLayout pipeline_layout) noexcept {
+void CmdEncoder::bind(this CmdEncoder& self, VkDescriptorSet group,
+                      VkPipelineLayout pipeline_layout) noexcept {
   STATE->vk.CmdBindDescriptorSets(self._handle,
                                   self._render_pass != VK_NULL_HANDLE
                                       ? VK_PIPELINE_BIND_POINT_GRAPHICS
@@ -180,8 +180,8 @@ void CmdEncoder::draw_indexed_indirect(
              indirect_buffer._buffer, *draws.begin(), *draws.end(), stride);
 }
 
-void CmdEncoder::bind_pipeline(this CmdEncoder& self,
-                               ComputePipeline& pipeline) noexcept {
+void CmdEncoder::bind(this CmdEncoder& self,
+                      ComputePipeline& pipeline) noexcept {
   STATE->vk.CmdBindPipeline(self._handle, VK_PIPELINE_BIND_POINT_COMPUTE,
                             pipeline._pipeline);
   log_trace1("Bound compute pipeline {}", pipeline._pipeline);
