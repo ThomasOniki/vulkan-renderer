@@ -20,7 +20,7 @@ gen_export_header(vulkan-renderer "vulkan-renderer/compiler/export.hpp"
 
 add_warnings(vulkan-renderer)
 enable_clang_tidy(vulkan-renderer)
-enable_iwyu(vulkan-renderer)
+enable_iwyu(vulkan-renderer -Xiwyu --use_c_headers)
 set_utf8(vulkan-renderer)
 set_hidden_visibility(vulkan-renderer)
 link_threads(vulkan-renderer)

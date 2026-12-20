@@ -6,9 +6,11 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/arena.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/memory/raw_memory.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <string.h>
+#include <vulkan/vk_platform.h>
 #include <vulkan/vulkan_core.h>
 
 #ifdef _WIN32
@@ -42,10 +44,10 @@ static void load_device_functions(State* state) noexcept;
 
 StateInitializer::StateInitializer() noexcept {
   auto* state = static_cast<State*>(
-      yacsl::memory::MainArenaAllocator::get()
+      yacsl::memory::MainArenaAllocator::INSTANCE
           .allocate({.size = sizeof(State), .align = alignof(State)})
           .data);
-  new (state) State();
+  yacsl::memory::construct_at(state);
   STATE = state;
 
   log_info("Initializing state {}...", state);

@@ -1,10 +1,6 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/compute_pipeline.hpp"
-#include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
-#include "vulkan-renderer/render_target.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -12,6 +8,11 @@
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
+
+class ComputePipeline;
+class GPUBuffer;
+class RenderPipeline;
+struct RenderTarget;
 
 class CmdEncoder {
 public:

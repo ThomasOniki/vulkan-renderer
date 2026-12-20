@@ -1,5 +1,7 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compute_pipeline.hpp"
+#include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/stack_array.hpp"

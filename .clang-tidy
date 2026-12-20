@@ -48,6 +48,7 @@ Checks: >
   -bugprone-unhandled-self-assignment,
   -bugprone-signed-bitwise,
   -llvm-header-guard,
+  -llvm-include-order,
   -clang-analyzer-optin.core.EnumCastOutOfRange,
   -readability-trailing-comma,
 

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/render_target.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -13,6 +12,8 @@
 using GLFWwindow = struct GLFWwindow;
 
 namespace vulkan_renderer {
+
+class CmdEncoder;
 
 class Window {
 public:

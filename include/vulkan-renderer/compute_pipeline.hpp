@@ -1,6 +1,8 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
+#include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
@@ -12,7 +14,7 @@ public:
     yacsl::ranges::Slice<yacsl::u8 const> shader_code = {nullptr, 0ZU};
 
     yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
-        bind_group_layouts;
+        bind_group_layouts = {nullptr, yacsl::u32{0}};
 
     constexpr bool operator==(this Description const&,
                               Description const&) noexcept = default;
