@@ -17,12 +17,14 @@ public:
   ~Texture() noexcept { deinit(); }
 
   Texture(Texture&& other) noexcept
-      : _image(other._image), _view(other._view), _sampler(other._sampler) {
+      : _image(other._image), _memory(other._memory), _view(other._view),
+        _sampler(other._sampler) {
     other._image = VK_NULL_HANDLE;
   }
   Texture& operator=(this Texture& self, Texture&& other) noexcept {
     self.deinit();
     self._image   = other._image;
+    self._memory  = other._memory;
     self._view    = other._view;
     self._sampler = other._sampler;
     other._image  = VK_NULL_HANDLE;
