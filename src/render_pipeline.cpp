@@ -9,9 +9,9 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/ranges/integer_range.hpp"
 
 using yacsl::u8, yacsl::u32, yacsl::containers::StackArray,
     yacsl::debug::assert_eq, yacsl::debug::log_debug;

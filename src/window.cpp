@@ -13,12 +13,12 @@
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/meta/limits.hpp"
-#include "yacsl/type_aliases.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
 
 namespace yacsl::memory {
 class MainArenaAllocator;
-}  // namespace yacsl::memory
+} // namespace yacsl::memory
 
 using yacsl::u32, yacsl::u64, yacsl::f32, yacsl::math::Vec2,
     yacsl::containers::Vector;

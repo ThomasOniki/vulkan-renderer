@@ -13,8 +13,8 @@
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/memory/raw_memory.hpp"
-#include "yacsl/type_aliases.hpp"
 #include "yacsl/ranges/integer_range.hpp"
+#include "yacsl/type_aliases.hpp"
 
 #ifdef _WIN32
 #include <libloaderapi.h>
