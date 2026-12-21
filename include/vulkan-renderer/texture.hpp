@@ -1,7 +1,8 @@
 #pragma once
 
 #include "vulkan-renderer/compiler/export.hpp"
-#include "yacsl/containers/string.hpp"
+#include "yacsl/containers/result.hpp"
+#include "yacsl/fs/path.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/image/decode.hpp"
 #include <vulkan/vulkan_core.h>
@@ -31,13 +32,15 @@ public:
   Texture(Texture const&)                           = delete;
   Texture& operator=(this Texture&, Texture const&) = delete;
 
-  Texture(char const* path, VkFormat format) noexcept
-      : Texture(yacsl::image::decode(path, yacsl::image::Format::BGRA_U8,
-                                     yacsl::image::ColorSpace::sRGB)
-                    .value(),
-                format) {}
-  Texture(yacsl::containers::String path, VkFormat format) noexcept
-      : Texture(path.c_str(), format) {}
+  static yacsl::containers::Result<Texture, yacsl::image::DecodeError>
+  open_file(yacsl::fs::Path const& path, VkFormat format) noexcept {
+    auto decoded = yacsl::image::decode(path, yacsl::image::Format::BGRA_U8,
+                                        yacsl::image::ColorSpace::sRGB);
+    if (decoded.is_error()) {
+      return decoded.error_unchecked();
+    }
+    return Texture(decoded.value_unchecked(), format);
+  }
 
 public:
   VkImage        _image   = VK_NULL_HANDLE;

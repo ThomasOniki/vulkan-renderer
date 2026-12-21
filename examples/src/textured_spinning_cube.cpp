@@ -12,6 +12,7 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/type_aliases.hpp"
+#include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
 using yacsl::containers::StackArray;
@@ -37,8 +38,10 @@ int main() {
       VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
       vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
 
-  auto texture = vulkan_renderer::Texture(
-      VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format());
+  auto texture =
+      vulkan_renderer::Texture::open_file(
+          VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
+          .value();
 
   auto bind_group = vulkan_renderer::BindGroup({
       .instance_count = window.frames_in_flight(),
