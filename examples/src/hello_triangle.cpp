@@ -1,3 +1,6 @@
+#include <vulkan/vulkan_core.h>
+#include <stddef.h>
+
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene.hpp"
@@ -9,7 +12,11 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fs/file.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/containers/result.hpp"
+#include "yacsl/fs/common.hpp"
+#include "yacsl/math/vector.hpp"
+#include "yacsl/memory/arena.hpp"
+#include "yacsl/ranges/slice.hpp"
 
 using vulkan_renderer::Renderer, vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;

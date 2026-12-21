@@ -1,18 +1,24 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
+
+#include <limits.h>
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
-#include "yacsl/fmt/formatter.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
-#include <limits.h>
-#include <vulkan/vulkan_core.h>
+#include "yacsl/containers/string.hpp"
+
+namespace yacsl::fmt {
+template <typename T> class Formatter;
+}  // namespace yacsl::fmt
 
 using yacsl::u8, yacsl::u32, yacsl::usize, yacsl::containers::Option,
     yacsl::ranges::Slice;

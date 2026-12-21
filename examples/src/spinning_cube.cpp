@@ -1,3 +1,6 @@
+#include <vulkan/vulkan_core.h>
+#include <stddef.h>
+
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
@@ -13,7 +16,12 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/containers/ref_wrapper.hpp"
+#include "yacsl/containers/result.hpp"
+#include "yacsl/containers/vector.hpp"
+#include "yacsl/memory/arena.hpp"
+#include "yacsl/ranges/integer_range.hpp"
+#include "yacsl/ranges/slice.hpp"
 
 using yacsl::containers::StackArray;
 

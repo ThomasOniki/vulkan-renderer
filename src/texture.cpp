@@ -1,4 +1,7 @@
 #include "vulkan-renderer/texture.hpp"
+
+#include <vulkan/vulkan_core.h>
+
 #include "image_view.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
@@ -7,7 +10,8 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/image/decode.hpp"
 #include "yacsl/math/vector.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
 
 using yacsl::debug::assert_eq;
 

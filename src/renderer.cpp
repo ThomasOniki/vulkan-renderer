@@ -1,12 +1,20 @@
 #include "vulkan-renderer/renderer.hpp"
-#include "vulkan-renderer/cmd_encoder.hpp"
+
+#include <vulkan/vulkan_core.h>
+
+#include "vulkan-renderer/cmd_encoder.hpp" // IWYU pragma: keep
+#include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/scene.hpp"
+#include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
+#include "yacsl/containers/result.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/ranges/integer_range.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 

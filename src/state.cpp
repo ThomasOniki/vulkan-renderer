@@ -1,4 +1,9 @@
 #include "vulkan-renderer/state.hpp"
+
+#include <string.h>
+#include <vulkan/vk_platform.h>
+#include <vulkan/vulkan_core.h>
+
 #include "glfw.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -9,9 +14,7 @@
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/memory/raw_memory.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <string.h>
-#include <vulkan/vk_platform.h>
-#include <vulkan/vulkan_core.h>
+#include "yacsl/ranges/integer_range.hpp"
 
 #ifdef _WIN32
 #include <libloaderapi.h>

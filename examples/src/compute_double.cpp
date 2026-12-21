@@ -1,3 +1,5 @@
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compute_pipeline.hpp"
@@ -6,7 +8,13 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/containers/ref_wrapper.hpp"
+#include "yacsl/containers/result.hpp"
+#include "yacsl/containers/vector.hpp"
+#include "yacsl/fs/common.hpp"
+#include "yacsl/fs/file.hpp"
+#include "yacsl/math/vector.hpp"
+#include "yacsl/ranges/slice.hpp"
 
 using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer,
     vulkan_renderer::BindGroup;

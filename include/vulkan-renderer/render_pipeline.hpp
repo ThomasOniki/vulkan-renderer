@@ -1,11 +1,14 @@
 #pragma once
 
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/memory/arena.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 
 namespace vulkan_renderer {
 

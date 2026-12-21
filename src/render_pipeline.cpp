@@ -1,4 +1,7 @@
 #include "vulkan-renderer/render_pipeline.hpp"
+
+#include <vulkan/vulkan_core.h>
+
 #include "pipelines.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -8,7 +11,7 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/ranges/integer_range.hpp"
 
 using yacsl::u8, yacsl::u32, yacsl::containers::StackArray,
     yacsl::debug::assert_eq, yacsl::debug::log_debug;

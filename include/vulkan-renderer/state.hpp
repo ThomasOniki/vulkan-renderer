@@ -1,11 +1,12 @@
 #pragma once
 
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
