@@ -1,10 +1,11 @@
 #pragma once
 
-#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/scene.hpp"
 
 namespace vulkan_renderer {
+
+class CmdEncoder;
 
 class Renderer {
 public:

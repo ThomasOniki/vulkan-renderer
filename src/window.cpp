@@ -9,6 +9,7 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/vector.hpp"
+#include "yacsl/memory/arena.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>

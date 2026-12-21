@@ -12,6 +12,7 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/type_aliases.hpp"
+#include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
 using vulkan_renderer::GPUBuffer;
@@ -59,8 +60,8 @@ int main() {
           .read();
 
   struct UniformData {
-    alignas(8) Vec2<yacsl::f32> mouse_pos;
-    alignas(4) bool mouse_pressed;
+    alignas(8) Vec2<yacsl::f32> mouse_pos = {};
+    alignas(4) bool mouse_pressed         = false;
   };
   auto ubo = GPUBuffer(
       {.section_size = sizeof(UniformData), .section_count = 2},

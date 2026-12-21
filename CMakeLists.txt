@@ -3,8 +3,14 @@ project(vulkan-renderer LANGUAGES CXX C)
 
 include(
   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cmake-helpers/cmake-helpers.cmake")
+include(CMakeDependentOption)
 
 option(VULKAN_RENDERER_PCH "Use a precompiled header." ON)
+
+cmake_dependent_option(
+  VULKAN_RENDERER_LINT "Enable linting." ON
+  "PROJECT_IS_TOP_LEVEL AND (CMAKE_CXX_COMPILER_ID STREQUAL Clang)" OFF)
+
 option(VULKAN_RENDERER_WERROR "Treat warnings as errors." ON)
 option(VULKAN_RENDERER_NO_LIBCPP "Don't link with the c++ standard library."
        OFF)
@@ -19,8 +25,12 @@ gen_export_header(vulkan-renderer "vulkan-renderer/compiler/export.hpp"
                   "VULKAN_RENDERER_API")
 
 add_warnings(vulkan-renderer)
-enable_clang_tidy(vulkan-renderer)
-enable_iwyu(vulkan-renderer -Xiwyu --use_c_headers)
+
+if(VULKAN_RENDERER_LINT)
+  enable_clang_tidy(vulkan-renderer)
+  enable_iwyu(vulkan-renderer -Xiwyu --use_c_headers)
+endif()
+
 set_utf8(vulkan-renderer)
 set_hidden_visibility(vulkan-renderer)
 link_threads(vulkan-renderer)
