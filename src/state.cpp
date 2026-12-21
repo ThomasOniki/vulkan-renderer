@@ -89,7 +89,7 @@ StateInitializer::~StateInitializer() noexcept {
   log_debug("Destroyed instance {}", STATE->instance);
 
 #ifdef _WIN32
-  FreeLibrary(static_cast<HMODULE>(CONTEXT->vulkan_lib));
+  FreeLibrary(static_cast<HMODULE>(STATE->vulkan_lib));
 #else
   dlclose(STATE->vulkan_lib);
 #endif
