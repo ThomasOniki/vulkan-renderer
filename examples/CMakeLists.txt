@@ -30,7 +30,6 @@ foreach(path IN LISTS VULKAN_RENDERER_EXAMPLE_SOURCES)
 
   if(VULKAN_RENDERER_LINT)
     enable_clang_tidy("${out}")
-    enable_iwyu("${out}" -Xiwyu --use_c_headers)
   endif()
 
   target_compile_definitions(

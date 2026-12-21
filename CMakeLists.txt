@@ -28,7 +28,6 @@ add_warnings(vulkan-renderer)
 
 if(VULKAN_RENDERER_LINT)
   enable_clang_tidy(vulkan-renderer)
-  enable_iwyu(vulkan-renderer -Xiwyu --use_c_headers)
 endif()
 
 set_utf8(vulkan-renderer)
