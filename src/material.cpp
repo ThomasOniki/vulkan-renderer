@@ -175,6 +175,9 @@ void Material::init(this Material& self) noexcept {
 
 void Material::deinit(this Material& self) noexcept {
   if (self._layout != VK_NULL_HANDLE) {
+    log_debug("Waiting for queue {}...", STATE->queue);
+    assert_eq(STATE->vk.QueueWaitIdle(STATE->queue), VK_SUCCESS);
+
     if (self._pipeline != VK_NULL_HANDLE) {
       STATE->vk.DestroyPipeline(STATE->device, self._pipeline,
                                 &STATE->vk_cpu_alloc_callbacks);

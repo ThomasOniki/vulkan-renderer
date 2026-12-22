@@ -181,6 +181,9 @@ BindGroup create_bind_group(BindGroup::Description const& desc,
 
 BindGroup::~BindGroup() noexcept {
   if (_layout != VK_NULL_HANDLE) {
+    log_debug("Waiting for queue {}...", STATE->queue);
+    assert_eq(STATE->vk.QueueWaitIdle(STATE->queue), VK_SUCCESS);
+
     STATE->vk.DestroyDescriptorSetLayout(STATE->device, _layout,
                                          &STATE->vk_cpu_alloc_callbacks);
     STATE->vk.FreeDescriptorSets(STATE->device,
