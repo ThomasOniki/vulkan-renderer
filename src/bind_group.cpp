@@ -97,51 +97,53 @@ static void
 update_descriptors(BindGroup::Description const&              desc,
                    yacsl::ranges::Slice<VkDescriptorSet, u32> sets) {
   u32 binding_count = desc.ubos.len() + desc.ssbos.len() + desc.textures.len();
-  Vector32<VkWriteDescriptorSet> writes;
+  Vector32<VkWriteDescriptorSet>   writes;
+  Vector32<VkDescriptorBufferInfo> buf_infoes;
+  Vector32<VkDescriptorImageInfo>  img_infoes;
   for (u32 i = 0; i < sets.len(); ++i) {
     for (auto const& ubo : desc.ubos) {
-      VkDescriptorBufferInfo buf_info = {
+      buf_infoes.push(VkDescriptorBufferInfo{
           .buffer = ubo.buffer->_buffer,
           .offset = ubo.buffer->_section_size * i,
           .range  = ubo.buffer->_section_size,
-      };
+      });
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets[i],
           .dstBinding      = writes.len() % binding_count,
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-          .pBufferInfo     = &buf_info,
+          .pBufferInfo     = &buf_infoes.last(),
       });
     }
     for (auto const& ssbo : desc.ssbos) {
-      VkDescriptorBufferInfo buf_info = {
+      buf_infoes.push(VkDescriptorBufferInfo{
           .buffer = ssbo.buffer->_buffer,
           .offset = ssbo.buffer->_padded_section_size * i,
           .range  = ssbo.buffer->_padded_section_size,
-      };
+      });
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets[i],
           .dstBinding      = writes.len() % binding_count,
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-          .pBufferInfo     = &buf_info,
+          .pBufferInfo     = &buf_infoes.last(),
       });
     }
     for (auto const& texture : desc.textures) {
-      VkDescriptorImageInfo img_info = {
+      img_infoes.push(VkDescriptorImageInfo{
           .sampler     = texture.texture->_sampler,
           .imageView   = texture.texture->_view,
           .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-      };
+      });
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets[i],
           .dstBinding      = writes.len() % binding_count,
           .descriptorCount = 1,
           .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-          .pImageInfo      = &img_info,
+          .pImageInfo      = &img_infoes.last(),
       });
     }
   }
