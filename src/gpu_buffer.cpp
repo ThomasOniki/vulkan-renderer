@@ -65,6 +65,8 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
 
 void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
   if (self._buffer != VK_NULL_HANDLE) {
+    ComputeContext::wait_queue_idle();
+
     if (self._memory_type == MemoryType::AlwaysMap) {
       STATE->vk.UnmapMemory(STATE->device, self._memory);
     }
