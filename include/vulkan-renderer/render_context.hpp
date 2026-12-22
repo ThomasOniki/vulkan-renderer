@@ -59,10 +59,6 @@ public:
              yacsl::image::Color<yacsl::image::Format::RGBA_F32> color) noexcept
       VULKAN_RENDERER_API;
 
-  [[nodiscard]] auto frame_index(this RenderContext const& self) noexcept {
-    return self._frame_index;
-  }
-
   [[nodiscard]] UniformBuffer
   create_ubo(this RenderContext const& self,
              yacsl::usize              size) noexcept VULKAN_RENDERER_API;
