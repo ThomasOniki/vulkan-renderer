@@ -4,11 +4,11 @@
 #include "sync.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/state.hpp"
+#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/vector.hpp"
-#include "vulkan-renderer/state.hpp"
-#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/meta/limits.hpp"
 
 using yacsl::u32, yacsl::math::Vec2, yacsl::containers::StackArray;
@@ -121,8 +121,8 @@ RenderContext::RenderContext(InitInfo info) noexcept
   for (VkImage image : updated_info.images) {
     VkImageView   view = create_image_view(image, _format);
     VkFramebuffer fbo  = create_framebuffer(_render_pass, view, _size);
-    log_debug("Created image view {} and framebuffer {} for image {}", view,
-              fbo, image);
+    log_debug("Created view {} and framebuffer {} for image {}", view, fbo,
+              image);
     _images.push(Image{
         .image       = image,
         .view        = view,
@@ -228,12 +228,15 @@ void RenderContext::draw_frame(this RenderContext& self) noexcept {
   self._images.clear();
 
   for (VkImage image : update_info.images) {
-    VkImageView view = create_image_view(image, self._format);
+    VkImageView   view = create_image_view(image, self._format);
+    VkFramebuffer fbo =
+        create_framebuffer(self._render_pass, view, update_info.size);
+    log_debug("Created view {} and framebuffer {} for image {}", view, fbo,
+              image);
     self._images.push(Image{
-        .image = image,
-        .view  = view,
-        .framebuffer =
-            create_framebuffer(self._render_pass, view, update_info.size),
+        .image       = image,
+        .view        = view,
+        .framebuffer = fbo,
     });
   }
 
@@ -369,6 +372,14 @@ void RenderContext::draw_indexed_indirect(
 
 void RenderContext::deinit(this RenderContext& self) noexcept {
   if (self._render_pass != VK_NULL_HANDLE) {
+    log_debug("Waiting for queue {}...", STATE->queue);
+    STATE->vk.QueueWaitIdle(STATE->queue);
+
+    for (VkSemaphore semaphore : self._render_finished_semaphores) {
+      STATE->vk.DestroySemaphore(STATE->device, semaphore,
+                                 &STATE->vk_cpu_alloc_callbacks);
+    }
+
     for (auto image : self._images) {
       STATE->vk.DestroyImageView(STATE->device, image.view,
                                  &STATE->vk_cpu_alloc_callbacks);
@@ -376,13 +387,20 @@ void RenderContext::deinit(this RenderContext& self) noexcept {
                                    &STATE->vk_cpu_alloc_callbacks);
     }
 
+    STATE->vk.DestroyRenderPass(STATE->device, self._render_pass,
+                                &STATE->vk_cpu_alloc_callbacks);
+    log_debug("Destroyed render pass {}", self._render_pass);
+
     STATE->vk.FreeCommandBuffers(STATE->device, STATE->cmd_pool,
                                  self._cmd_bufs.len(), self._cmd_bufs.data());
     log_debug("Freed command buffers {}", self._cmd_bufs);
 
-    STATE->vk.DestroyRenderPass(STATE->device, self._render_pass,
-                                &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed render pass {}", self._render_pass);
+    for (VkFence fence : self._render_finished_fences) {
+      STATE->vk.DestroyFence(STATE->device, fence,
+                             &STATE->vk_cpu_alloc_callbacks);
+    }
+
+    self._deinit();
   }
 }
 
