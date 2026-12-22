@@ -129,8 +129,7 @@ int main() {
           VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
           .value();
 
-  auto bind_group = vulkan_renderer::BindGroup({
-      .instance_count = 2,
+  auto bind_group = render_ctx.create_bind_group({
       .ubos     = {{.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT}},
       .ssbos    = {},
       .textures = {{.texture    = texture,

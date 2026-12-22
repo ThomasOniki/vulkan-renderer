@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -28,6 +29,10 @@ public:
     VkSemaphore signal_semaphore = VK_NULL_HANDLE;
     VkFence     signal_fence     = VK_NULL_HANDLE;
   };
+
+  [[nodiscard]] BindGroup create_bind_group(
+      this ComputeContext&          self,
+      BindGroup::Description const& desc) noexcept VULKAN_RENDERER_API;
 
   void begin(this ComputeContext& self) noexcept VULKAN_RENDERER_API;
   void end(this ComputeContext& self) noexcept VULKAN_RENDERER_API;

@@ -19,8 +19,6 @@ class Texture;
 class BindGroup {
 public:
   struct Description {
-    yacsl::u32 instance_count = 0;
-
     struct UniformBuffer {
       yacsl::containers::RefWrapper<vulkan_renderer::UniformBuffer> buffer;
       VkShaderStageFlags                                            visibility;
@@ -42,7 +40,7 @@ public:
     constexpr bool operator==(this Description, Description) = default;
   };
 
-  explicit BindGroup(Description const& desc) noexcept VULKAN_RENDERER_API;
+  BindGroup() noexcept = default;
   ~BindGroup() noexcept VULKAN_RENDERER_API;
 
   BindGroup(BindGroup&& other) noexcept
@@ -64,9 +62,9 @@ public:
     return self._sets[index];
   }
 
-private:
-  yacsl::usize                                 _pool_index;
-  VkDescriptorSetLayout                        _layout = VK_NULL_HANDLE;
+public:
+  yacsl::usize                                 _pool_index = 0;
+  VkDescriptorSetLayout                        _layout     = VK_NULL_HANDLE;
   yacsl::containers::Vector32<VkDescriptorSet> _sets;
 };
 

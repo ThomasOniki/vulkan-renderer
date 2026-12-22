@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
@@ -65,6 +66,10 @@ public:
   [[nodiscard]] UniformBuffer
   create_ubo(this RenderContext const& self,
              yacsl::usize              size) noexcept VULKAN_RENDERER_API;
+
+  [[nodiscard]] BindGroup create_bind_group(
+      this RenderContext&           self,
+      BindGroup::Description const& desc) noexcept VULKAN_RENDERER_API;
 
   void write_to(this RenderContext const& self, UniformBuffer const& ubo,
                 yacsl::ranges::Slice<yacsl::u8 const> data) noexcept

@@ -151,6 +151,13 @@ UniformBuffer RenderContext::create_ubo(this RenderContext const& self,
   return {section_size, buf, mem, mapped};
 }
 
+BindGroup
+RenderContext::create_bind_group(this RenderContext&           self,
+                                 BindGroup::Description const& desc) noexcept {
+  return vulkan_renderer::create_bind_group(
+      desc, desc.ubos.len() > 0 ? self._cmd_bufs.len() : 1);
+}
+
 void RenderContext::write_to(
     this RenderContext const& self, UniformBuffer const& ubo,
     yacsl::ranges::Slice<yacsl::u8 const> data) noexcept {

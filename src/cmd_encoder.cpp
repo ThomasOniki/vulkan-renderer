@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "common.hpp"
 #include "vulkan-renderer/compute_pipeline.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/state.hpp"
@@ -37,6 +38,12 @@ ComputeContext::~ComputeContext() noexcept {
     STATE->vk.FreeCommandBuffers(STATE->device, STATE->cmd_pool, 1, &_handle);
     log_debug("Freed command buffer {}", _handle);
   }
+}
+
+BindGroup
+ComputeContext::create_bind_group(this ComputeContext& /*self*/,
+                                  BindGroup::Description const& desc) noexcept {
+  return vulkan_renderer::create_bind_group(desc, 1);
 }
 
 void ComputeContext::begin(this ComputeContext& self) noexcept {

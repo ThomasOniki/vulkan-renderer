@@ -28,14 +28,15 @@ int main() {
   auto ssbo = GPUBuffer(ssbo_data.bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                         GPUBuffer::MemoryType::GPUOptimalReadWrite);
 
-  auto bind_group = BindGroup({
-      .instance_count = 1,
-      .ubos           = {},
-      .ssbos          = {{
+  vulkan_renderer::ComputeContext compute_ctx;
+
+  auto bind_group = compute_ctx.create_bind_group({
+      .ubos     = {},
+      .ssbos    = {{
           .buffer     = ssbo,
           .visibility = VK_SHADER_STAGE_COMPUTE_BIT,
       }},
-      .textures       = {},
+      .textures = {},
   });
 
   auto spirv    = yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
@@ -48,13 +49,12 @@ int main() {
       .bind_group_layouts = {bind_group.layout()},
   });
 
-  vulkan_renderer::ComputeContext encoder;
-  encoder.begin();
-  encoder.bind(pipeline);
-  encoder.bind(bind_group.instance(0), pipeline.layout());
-  encoder.dispatch({ssbo_data.len(), 1, 1});
-  encoder.end();
-  encoder.submit({
+  compute_ctx.begin();
+  compute_ctx.bind(pipeline);
+  compute_ctx.bind(bind_group.instance(0), pipeline.layout());
+  compute_ctx.dispatch({ssbo_data.len(), 1, 1});
+  compute_ctx.end();
+  compute_ctx.submit({
       .wait_infoes      = {},
       .signal_semaphore = VK_NULL_HANDLE,
       .signal_fence     = VK_NULL_HANDLE,

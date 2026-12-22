@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vulkan-renderer/bind_group.hpp"
 #include "yacsl/containers/tuple.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -22,5 +23,8 @@ VkPipelineLayout create_pipeline_layout(
         set_layouts) noexcept;
 VkShaderModule
 create_shader_module(yacsl::ranges::Slice<yacsl::u8 const> code) noexcept;
+
+BindGroup create_bind_group(BindGroup::Description const& desc,
+                            yacsl::u32 instance_count) noexcept;
 
 } // namespace vulkan_renderer

@@ -75,15 +75,14 @@ int main() {
   };
   auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
-  auto bind_group = vulkan_renderer::BindGroup({
-      .instance_count = 2,
-      .ubos           = {{
+  auto bind_group = render_ctx.create_bind_group({
+      .ubos     = {{
           .buffer = ubo,
           .visibility =
               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
       }},
-      .ssbos          = {},
-      .textures       = {},
+      .ssbos    = {},
+      .textures = {},
   });
 
   auto pipeline = vulkan_renderer::RenderPipeline({
