@@ -1,7 +1,6 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
-#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/state.hpp"

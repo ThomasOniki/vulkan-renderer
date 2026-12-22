@@ -1,11 +1,10 @@
 #pragma once
 
-#include "vulkan-renderer/compiler/export.hpp"
 #include <vulkan/vulkan_core.h>
 
-namespace vulkan_renderer {
+#include "vulkan-renderer/compiler/export.hpp"
 
-class RenderContext;
+namespace vulkan_renderer {
 
 class UniformBuffer {
 public:
@@ -22,7 +21,7 @@ public:
 
   UniformBuffer(UniformBuffer&& other) noexcept
       : _section_size(other._section_size), _buffer(other._buffer),
-        _memory(other._memory) {
+        _memory(other._memory), _mapped(other._mapped) {
     other._buffer = VK_NULL_HANDLE;
   }
   UniformBuffer& operator=(this UniformBuffer& self,
@@ -31,6 +30,7 @@ public:
     self._section_size = other._section_size;
     self._buffer       = other._buffer;
     self._memory       = other._memory;
+    self._mapped       = other._mapped;
     other._buffer      = VK_NULL_HANDLE;
     return self;
   }

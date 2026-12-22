@@ -9,6 +9,7 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/meta/limits.hpp"
+#include "yacsl/math/arithmetic.hpp"
 
 using yacsl::u32, yacsl::math::Vec2, yacsl::containers::StackArray;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug,

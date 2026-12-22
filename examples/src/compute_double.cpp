@@ -1,6 +1,5 @@
 #include <vulkan/vulkan_core.h>
 
-#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/compute_pipeline.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
@@ -16,8 +15,7 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer,
-    vulkan_renderer::BindGroup;
+using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer;
 
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();

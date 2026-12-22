@@ -1,16 +1,13 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 
-#include <limits.h>
 #include <vulkan/vulkan_core.h>
 
 #include "common.hpp"
 #include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/option.hpp"
-#include "yacsl/containers/string.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/fmt/format_string.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/slice.hpp"

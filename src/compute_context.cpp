@@ -12,6 +12,7 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
+#include "yacsl/memory/arena.hpp"
 
 using yacsl::containers::Vector;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug,

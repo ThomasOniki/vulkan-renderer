@@ -20,7 +20,6 @@ using yacsl::u32, yacsl::u64, yacsl::f32, yacsl::math::Vec2,
     yacsl::containers::Vector;
 using yacsl::debug::assert_eq, yacsl::debug::panic, yacsl::debug::log_debug,
     yacsl::debug::log_warning, yacsl::debug::log_trace1;
-using yacsl::memory::MainArenaAllocator;
 
 namespace vulkan_renderer {
 
