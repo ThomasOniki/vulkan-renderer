@@ -80,7 +80,7 @@ Scene RenderContext::load_scene(this RenderContext const& /*self*/,
                       (vertices.len() + stride - 1) % stride);
 
       auto index_size = static_cast<u32>(desc.objects[index].index_type);
-      indirect_commands.push(VkDrawIndexedIndirectCommand{
+      indirect_commands.push({
           .indexCount =
               static_cast<u32>(desc.objects[index].indices.len() / index_size),
           .instanceCount = 1,

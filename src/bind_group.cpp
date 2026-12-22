@@ -56,7 +56,7 @@ static VkDescriptorSetLayout
 create_layout(BindGroup::Description const& desc) noexcept {
   Vector32<VkDescriptorSetLayoutBinding> bindings;
   for (auto const& ubo : desc.ubos) {
-    bindings.push(VkDescriptorSetLayoutBinding{
+    bindings.push({
         .binding         = bindings.len(),
         .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
         .descriptorCount = 1,
@@ -64,7 +64,7 @@ create_layout(BindGroup::Description const& desc) noexcept {
     });
   }
   for (auto const& ssbo : desc.ssbos) {
-    bindings.push(VkDescriptorSetLayoutBinding{
+    bindings.push({
         .binding         = bindings.len(),
         .descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
         .descriptorCount = 1,
@@ -72,7 +72,7 @@ create_layout(BindGroup::Description const& desc) noexcept {
     });
   }
   for (auto const& texture : desc.textures) {
-    bindings.push(VkDescriptorSetLayoutBinding{
+    bindings.push({
         .binding         = bindings.len(),
         .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
         .descriptorCount = 1,
@@ -102,12 +102,12 @@ update_descriptors(BindGroup::Description const&              desc,
   Vector32<VkDescriptorImageInfo>  img_infoes;
   for (u32 i = 0; i < sets.len(); ++i) {
     for (auto const& ubo : desc.ubos) {
-      buf_infoes.push(VkDescriptorBufferInfo{
+      buf_infoes.push({
           .buffer = ubo.buffer->_buffer,
           .offset = ubo.buffer->_section_size * i,
           .range  = ubo.buffer->_section_size,
       });
-      writes.push(VkWriteDescriptorSet{
+      writes.push({
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets[i],
           .dstBinding      = writes.len() % binding_count,
@@ -117,12 +117,12 @@ update_descriptors(BindGroup::Description const&              desc,
       });
     }
     for (auto const& ssbo : desc.ssbos) {
-      buf_infoes.push(VkDescriptorBufferInfo{
+      buf_infoes.push({
           .buffer = ssbo.buffer->_buffer,
           .offset = ssbo.buffer->_padded_section_size * i,
           .range  = ssbo.buffer->_padded_section_size,
       });
-      writes.push(VkWriteDescriptorSet{
+      writes.push({
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets[i],
           .dstBinding      = writes.len() % binding_count,
@@ -132,12 +132,12 @@ update_descriptors(BindGroup::Description const&              desc,
       });
     }
     for (auto const& texture : desc.textures) {
-      img_infoes.push(VkDescriptorImageInfo{
+      img_infoes.push({
           .sampler     = texture.texture->_sampler,
           .imageView   = texture.texture->_view,
           .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
       });
-      writes.push(VkWriteDescriptorSet{
+      writes.push({
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
           .dstSet          = sets[i],
           .dstBinding      = writes.len() % binding_count,
