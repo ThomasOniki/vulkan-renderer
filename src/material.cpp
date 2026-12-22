@@ -3,6 +3,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "common.hpp"
+#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"

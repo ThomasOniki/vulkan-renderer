@@ -75,14 +75,10 @@ int main() {
       },
   });
 
-  auto scene_desc = Scene::Description{
-      .objects = objects.slice(),
-  };
-
   auto window     = vulkan_renderer::Window({800, 800}, "hello triangle");
   auto render_ctx = window.create_render_context();
 
-  Scene scene = render_ctx.load_scene(scene_desc);
+  Scene scene = render_ctx.load_scene({.objects = objects.slice()});
 
   while (!window.should_close()) {
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});

@@ -4,7 +4,6 @@
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/render_context.hpp"
 #include "vulkan-renderer/scene.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -111,7 +110,7 @@ void RenderContext::render_scene(this RenderContext const& self,
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
   self.bind_vertex_buffer(scene._vertex_buffer,
                           {0, scene._vertex_buffer.padded_section_size()});
-  for (auto& draw_call : scene._draw_calls) {
+  for (auto const& draw_call : scene._draw_calls) {
     if (index_type != draw_call.index_type) {
       index_type = draw_call.index_type;
       self.bind_index_buffer(scene._index_buffer,

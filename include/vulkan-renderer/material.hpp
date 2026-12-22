@@ -2,10 +2,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
-#include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -13,6 +11,7 @@
 #include "yacsl/type_aliases.hpp"
 
 namespace vulkan_renderer {
+class BindGroup;
 
 class Material {
 public:

@@ -4,7 +4,6 @@
 
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
