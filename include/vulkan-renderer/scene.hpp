@@ -1,7 +1,7 @@
 #pragma once
 
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/material.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -19,8 +19,8 @@ public:
     };
 
     struct Object {
-      RenderPipeline::Description pipeline_desc;
-      IndexType                   index_type = IndexType::U32;
+      Material::Description pipeline_desc;
+      IndexType             index_type = IndexType::U32;
 
       yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
       yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
@@ -45,7 +45,7 @@ public:
 
 private:
   struct DrawCall {
-    RenderPipeline                          pipeline;
+    Material                                pipeline;
     VkIndexType                             index_type;
     yacsl::ranges::IntegerRange<yacsl::u32> indirect_draw_range;
   };

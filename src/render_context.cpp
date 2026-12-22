@@ -2,14 +2,14 @@
 
 #include "common.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/meta/limits.hpp"
-#include "yacsl/math/arithmetic.hpp"
 
 using yacsl::u32, yacsl::math::Vec2, yacsl::containers::StackArray;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug,
@@ -335,7 +335,7 @@ void RenderContext::clear(
 }
 
 void RenderContext::bind(this RenderContext const& self,
-                         RenderPipeline&           pipeline) noexcept {
+                         Material&                 pipeline) noexcept {
   pipeline.update_render_pass(self._render_pass);
   STATE->vk.CmdBindPipeline(self._cmd_bufs[self._frame_index],
                             VK_PIPELINE_BIND_POINT_GRAPHICS,

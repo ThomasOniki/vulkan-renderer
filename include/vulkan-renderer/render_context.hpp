@@ -18,7 +18,7 @@
 
 namespace vulkan_renderer {
 
-class RenderPipeline;
+class Material;
 class GPUBuffer;
 
 class RenderContext {
@@ -82,7 +82,7 @@ public:
                     Scene const& scene) noexcept VULKAN_RENDERER_API;
 
   void bind(this RenderContext const& self,
-            RenderPipeline&           pipeline) noexcept VULKAN_RENDERER_API;
+            Material&                 pipeline) noexcept VULKAN_RENDERER_API;
   void bind_index_buffer(this RenderContext const&               self,
                          GPUBuffer const&                        buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,

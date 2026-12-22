@@ -1,8 +1,8 @@
 #include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/render_context.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
@@ -22,7 +22,7 @@ using yacsl::containers::HashMap, yacsl::containers::Vector,
 
 namespace {
 struct Key {
-  RenderPipeline::Description   pipeline_desc;
+  Material::Description         pipeline_desc;
   Scene::Description::IndexType index_type = Scene::Description::IndexType::U16;
 
   constexpr bool operator==(this Key const&, Key const&) = default;
@@ -63,7 +63,7 @@ Scene RenderContext::load_scene(this RenderContext const& /*self*/,
 
   for (auto const& [key, mapped_indices] : index_map) {
     draw_calls.push(Scene::DrawCall{
-        .pipeline   = RenderPipeline(key.pipeline_desc, VK_NULL_HANDLE),
+        .pipeline   = Material(key.pipeline_desc, VK_NULL_HANDLE),
         .index_type = key.index_type == Scene::Description::IndexType::U16
                           ? VK_INDEX_TYPE_UINT16
                           : VK_INDEX_TYPE_UINT32,

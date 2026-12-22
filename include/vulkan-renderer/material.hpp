@@ -12,7 +12,7 @@
 
 namespace vulkan_renderer {
 
-class RenderPipeline {
+class Material {
 public:
   struct Description {
     VertexDesc vertex_desc;
@@ -30,14 +30,14 @@ public:
                               Description const&) noexcept = default;
   };
 
-  explicit RenderPipeline(Description const& desc,
-                          VkRenderPass render_pass = VK_NULL_HANDLE) noexcept
+  explicit Material(Description const& desc,
+                    VkRenderPass       render_pass = VK_NULL_HANDLE) noexcept
       VULKAN_RENDERER_API;
-  ~RenderPipeline() noexcept { deinit(); }
+  ~Material() noexcept { deinit(); }
 
-  RenderPipeline() noexcept = default;
+  Material() noexcept = default;
 
-  RenderPipeline(RenderPipeline&& other) noexcept
+  Material(Material&& other) noexcept
       : _vertex_attributes(yacsl::memory::move(other._vertex_attributes)),
         _vertex_stride(other._vertex_stride), _topology(other._topology),
         _vertex_shader_module(other._vertex_shader_module),
@@ -47,8 +47,7 @@ public:
     other._layout = VK_NULL_HANDLE;
   }
 
-  RenderPipeline& operator=(this RenderPipeline& self,
-                            RenderPipeline&&     other) noexcept {
+  Material& operator=(this Material& self, Material&& other) noexcept {
     self.deinit();
     self._vertex_attributes    = yacsl::memory::move(other._vertex_attributes);
     self._vertex_stride        = other._vertex_stride;
@@ -62,15 +61,14 @@ public:
     return self;
   }
 
-  RenderPipeline(RenderPipeline const&)            = delete;
-  RenderPipeline& operator=(this RenderPipeline&,
-                            RenderPipeline const&) = delete;
+  Material(Material const&)                            = delete;
+  Material& operator=(this Material&, Material const&) = delete;
 
   // Called by RenderCmdEncoder::bind_pipeline()
-  void update_render_pass(this RenderPipeline& self,
-                          VkRenderPass         render_pass) noexcept;
+  void update_render_pass(this Material& self,
+                          VkRenderPass   render_pass) noexcept;
 
-  [[nodiscard]] auto layout(this RenderPipeline const& self) noexcept {
+  [[nodiscard]] auto layout(this Material const& self) noexcept {
     return self._layout;
   }
 
@@ -88,8 +86,8 @@ public:
   VkRenderPass        _render_pass            = VK_NULL_HANDLE;
 
 private:
-  void init(this RenderPipeline& self) noexcept;
-  void deinit(this RenderPipeline& self) noexcept VULKAN_RENDERER_API;
+  void init(this Material& self) noexcept;
+  void deinit(this Material& self) noexcept VULKAN_RENDERER_API;
 };
 
 } // namespace vulkan_renderer

@@ -2,7 +2,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -84,7 +84,7 @@ int main() {
       .textures = {},
   });
 
-  auto pipeline = vulkan_renderer::RenderPipeline({
+  auto pipeline = vulkan_renderer::Material({
       .vertex_desc          = vertex_desc,
       .vertex_shader_code   = vertex_spirv.slice(),
       .fragment_shader_code = fragment_spirv.slice(),

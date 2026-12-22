@@ -1,4 +1,4 @@
-#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/material.hpp"
 
 #include <vulkan/vulkan_core.h>
 
@@ -21,8 +21,7 @@ namespace vulkan_renderer {
 static VkFormat
 vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 
-RenderPipeline::RenderPipeline(Description const& desc,
-                               VkRenderPass       render_pass) noexcept
+Material::Material(Description const& desc, VkRenderPass render_pass) noexcept
     : _vertex_attributes(desc.vertex_desc.attributes.len()),
       _bind_group_layouts(desc.bind_group_layouts),
       _vertex_stride(desc.vertex_desc.stride), _topology(desc.topology),
@@ -45,8 +44,8 @@ RenderPipeline::RenderPipeline(Description const& desc,
   }
 }
 
-void RenderPipeline::update_render_pass(this RenderPipeline& self,
-                                        VkRenderPass render_pass) noexcept {
+void Material::update_render_pass(this Material& self,
+                                  VkRenderPass   render_pass) noexcept {
   if (self._render_pass != render_pass) {
     VkPipeline old_pipeline = self._pipeline;
     self._render_pass       = render_pass;
@@ -59,7 +58,7 @@ void RenderPipeline::update_render_pass(this RenderPipeline& self,
   }
 }
 
-void RenderPipeline::init(this RenderPipeline& self) noexcept {
+void Material::init(this Material& self) noexcept {
   auto shader_stages = StackArray<VkPipelineShaderStageCreateInfo, 2>({
       {
           .sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -164,7 +163,7 @@ void RenderPipeline::init(this RenderPipeline& self) noexcept {
             self._render_pass);
 }
 
-void RenderPipeline::deinit(this RenderPipeline& self) noexcept {
+void Material::deinit(this Material& self) noexcept {
   if (self._layout != VK_NULL_HANDLE) {
     if (self._pipeline != VK_NULL_HANDLE) {
       STATE->vk.DestroyPipeline(STATE->device, self._pipeline,

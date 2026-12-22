@@ -2,7 +2,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
+#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/texture.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -135,8 +135,8 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto pipeline = vulkan_renderer::RenderPipeline(
-      vulkan_renderer::RenderPipeline::Description{
+  auto pipeline =
+      vulkan_renderer::Material(vulkan_renderer::Material::Description{
           .vertex_desc          = vertex_desc,
           .vertex_shader_code   = vertex_spirv.slice(),
           .fragment_shader_code = fragment_spirv.slice(),
