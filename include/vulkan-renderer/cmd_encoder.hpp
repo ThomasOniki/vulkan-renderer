@@ -1,18 +1,16 @@
 #pragma once
 
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/math/vector.hpp"
-#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
 class ComputePipeline;
 class GPUBuffer;
-class RenderPipeline;
-struct RenderTarget;
 
 class CmdEncoder {
 public:
@@ -45,45 +43,11 @@ public:
     yacsl::f32 a;
   };
 
-  // Will call begin() if neccessary
-  void begin_rendering(this CmdEncoder& self, RenderTarget const& target,
-                       ClearColor color) noexcept VULKAN_RENDERER_API;
-
   void bind(this CmdEncoder& self,
-            RenderPipeline&  pipeline) noexcept VULKAN_RENDERER_API;
-  void bind_index_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
-                         yacsl::ranges::IntegerRange<yacsl::u64> range,
-                         VkIndexType type) noexcept VULKAN_RENDERER_API;
-  void
-  bind_vertex_buffer(this CmdEncoder& self, GPUBuffer const& buffer,
-                     yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
-      VULKAN_RENDERER_API;
+            ComputePipeline& pipeline) noexcept VULKAN_RENDERER_API;
 
   void bind(this CmdEncoder& self, VkDescriptorSet group,
             VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
-
-  struct Draw {
-    yacsl::ranges::IntegerRange<yacsl::u32> vertices;
-    yacsl::ranges::IntegerRange<yacsl::u32> instances = {0, 1};
-  };
-  void draw(this CmdEncoder& self, Draw draw) noexcept VULKAN_RENDERER_API;
-
-  struct IndexedDraw {
-    yacsl::ranges::IntegerRange<yacsl::u32> indices;
-    yacsl::ranges::IntegerRange<yacsl::u32> instances  = {0, 1};
-    yacsl::i32                              vbo_offset = 0;
-  };
-  void draw_indexed(this CmdEncoder& self,
-                    IndexedDraw      draw) noexcept VULKAN_RENDERER_API;
-
-  void draw_indexed_indirect(
-      this CmdEncoder& self, GPUBuffer const& indirect_buffer,
-      yacsl::ranges::IntegerRange<yacsl::u32> draws,
-      yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
-      VULKAN_RENDERER_API;
-
-  void bind(this CmdEncoder& self,
-            ComputePipeline& pipeline) noexcept VULKAN_RENDERER_API;
 
   void dispatch(this CmdEncoder&              self,
                 yacsl::math::Vec3<yacsl::u32> dimensions) noexcept

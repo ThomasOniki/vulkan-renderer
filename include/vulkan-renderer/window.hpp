@@ -1,28 +1,25 @@
 #pragma once
 
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/render_target.hpp"
+#include "vulkan-renderer/render_context.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
+#include "yacsl/memory/arena.hpp"
 
 using GLFWwindow = struct GLFWwindow;
 
 namespace vulkan_renderer {
 
-class CmdEncoder;
-
 class Window {
 public:
-  struct Info {
-    yacsl::math::Vec2<yacsl::u32> size             = {800, 800};
-    yacsl::ranges::StringView     title            = "vulkan renderer window";
-    yacsl::u32                    frames_in_flight = 2;
-  };
-  explicit Window(Info info) noexcept VULKAN_RENDERER_API;
+  explicit Window(yacsl::math::Vec2<yacsl::u32> size,
+                  yacsl::ranges::StringView     title =
+                      "vulkan renderer window") noexcept VULKAN_RENDERER_API;
   ~Window() noexcept VULKAN_RENDERER_API;
 
   Window(Window const&)                               = delete;
@@ -30,8 +27,13 @@ public:
   Window& operator=(this Window& self, Window const&) = delete;
   Window& operator=(this Window& self, Window&&)      = delete;
 
-  void draw_frame(this Window&      self,
-                  CmdEncoder const& cmd_encoder) noexcept VULKAN_RENDERER_API;
+  struct RenderContextInfo {
+    yacsl::u32 frames_in_flight = 2;
+  };
+  [[nodiscard]] RenderContext
+  create_render_context(this Window& self, RenderContextInfo info = {
+                                               .frames_in_flight = 2,
+                                           }) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] bool
   should_close(this Window const& self) noexcept VULKAN_RENDERER_API;
@@ -61,33 +63,6 @@ public:
   }
   [[nodiscard]] auto format(this Window const& self) noexcept {
     return self._format;
-  }
-  [[nodiscard]] auto render_pass(this Window const& self) noexcept {
-    return self._render_pass;
-  }
-
-  [[nodiscard]] auto frames_in_flight(this Window const& self) noexcept {
-    return self._frames_in_flight;
-  }
-  [[nodiscard]] auto current_frame_index(this Window const& self) noexcept {
-    return self._frame_index;
-  }
-
-  [[nodiscard]] auto image_count(this Window const& self) noexcept {
-    return self._image_views.len();
-  }
-
-  [[nodiscard]] auto current_image_index(this Window const& self) noexcept {
-    return self._image_index;
-  }
-
-  [[nodiscard]] auto current_render_target(this Window const& self) noexcept {
-    return RenderTarget{
-        .framebuffer = self._framebuffers[self._image_index],
-        .render_pass = self._render_pass,
-        .swapchain   = self._swapchain,
-        .size        = self._fb_size,
-    };
   }
 
   enum class Key : yacsl::u8 {
@@ -135,31 +110,23 @@ private:
 
   yacsl::containers::StackArray<bool, 'Z'> _key_pressed = {};
 
-  VkSurfaceKHR     _surface      = VK_NULL_HANDLE;
-  VkFormat         _format       = VK_FORMAT_UNDEFINED;
-  VkPresentModeKHR _present_mode = VK_PRESENT_MODE_FIFO_KHR;
-  VkRenderPass     _render_pass  = VK_NULL_HANDLE;
+  VkSurfaceKHR                         _surface      = VK_NULL_HANDLE;
+  VkFormat                             _format       = VK_FORMAT_UNDEFINED;
+  VkPresentModeKHR                     _present_mode = VK_PRESENT_MODE_FIFO_KHR;
+  VkSwapchainKHR                       _swapchain    = VK_NULL_HANDLE;
+  yacsl::containers::Vector32<VkImage> _images;
 
-  yacsl::u32                                _frames_in_flight = 0;
-  yacsl::u32                                _frame_index      = 0;
-  yacsl::containers::Vector<VkSemaphore, 2> _image_acquired_semaphores;
-  yacsl::containers::Vector<VkFence, 2>     _render_finished_fences;
-
-  VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
-
-  yacsl::u32                                  _image_index = 0;
-  yacsl::containers::Vector<VkImageView, 4>   _image_views;
-  yacsl::containers::Vector<VkFramebuffer, 4> _framebuffers;
-  yacsl::containers::Vector<VkSemaphore, 4>   _render_finished_semaphores;
+  RenderContext _render_context;
 
 private:
-  void create_window(this Window& self, Info info) noexcept;
+  void create_window(this Window& self, yacsl::math::Vec2<yacsl::u32> size,
+                     yacsl::ranges::StringView title) noexcept;
   void create_surface(this Window& self) noexcept;
   void pick_format(this Window& self) noexcept;
   void pick_present_mode(this Window& self) noexcept;
-  void create_render_pass(this Window& self) noexcept;
   void create_swapchain(this Window& self) noexcept;
-  void acquire_image(this Window& self) noexcept;
+  yacsl::u32 acquire_image(this Window& self,
+                           VkSemaphore  acquired_semaphore) noexcept;
 
   void recreate_swapchain(this Window& self) noexcept;
   void destroy_swapchain(this Window& self) noexcept;

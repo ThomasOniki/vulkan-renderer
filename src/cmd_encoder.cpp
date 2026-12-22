@@ -1,18 +1,17 @@
 #include "vulkan-renderer/cmd_encoder.hpp"
+
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/compute_pipeline.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_pipeline.hpp"
-#include "vulkan-renderer/render_target.hpp"
 #include "vulkan-renderer/state.hpp"
-#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
 
-using yacsl::containers::StackArray, yacsl::containers::Vector;
+using yacsl::containers::Vector;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug,
     yacsl::debug::log_trace1;
 using yacsl::ranges::Slice, yacsl::u32, yacsl::u64;
@@ -69,77 +68,11 @@ void CmdEncoder::copy_buffers(this CmdEncoder& self, GPUBuffer const& src,
              src._buffer, dst._buffer);
 }
 
-void CmdEncoder::begin_rendering(this CmdEncoder&    self,
-                                 RenderTarget const& target,
-                                 ClearColor          color) noexcept {
-  if (!self._began) {
-    self.begin();
-  }
-  self._render_pass = target.render_pass;
-
-  VkClearValue clear_value = {
-      .color = {.float32 = {color.r, color.g, color.b, color.a}},
-  };
-
-  VkRenderPassBeginInfo begin_info = {
-      .sType       = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
-      .renderPass  = target.render_pass,
-      .framebuffer = target.framebuffer,
-      .renderArea =
-          {
-              .offset = {.x = 0, .y = 0},
-              .extent = {.width = target.size[0], .height = target.size[1]},
-          },
-      .clearValueCount = 1,
-      .pClearValues    = &clear_value,
-  };
-
-  STATE->vk.CmdBeginRenderPass(self._handle, &begin_info,
-                               VK_SUBPASS_CONTENTS_INLINE);
-
-  VkViewport viewport = {
-      .x        = 0,
-      .y        = 0,
-      .width    = static_cast<float>(target.size[0]),
-      .height   = static_cast<float>(target.size[1]),
-      .minDepth = 0,
-      .maxDepth = 1,
-  };
-  STATE->vk.CmdSetViewport(self._handle, 0, 1, &viewport);
-
-  VkRect2D scissor = {
-      .offset = {.x = 0, .y = 0},
-      .extent = {.width = target.size[0], .height = target.size[1]},
-  };
-  STATE->vk.CmdSetScissor(self._handle, 0, 1, &scissor);
-}
-
 void CmdEncoder::bind(this CmdEncoder& self,
-                      RenderPipeline&  pipeline) noexcept {
-  pipeline.update_render_pass(self._render_pass);
-  STATE->vk.CmdBindPipeline(self._handle, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                      ComputePipeline& pipeline) noexcept {
+  STATE->vk.CmdBindPipeline(self._handle, VK_PIPELINE_BIND_POINT_COMPUTE,
                             pipeline._pipeline);
-  log_trace1("Bound graphics pipeline {}", pipeline._pipeline);
-}
-
-void CmdEncoder::bind_index_buffer(
-    this CmdEncoder& self, GPUBuffer const& buffer,
-    yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
-  STATE->vk.CmdBindIndexBuffer(self._handle, buffer._buffer, range.begin(),
-                               type);
-  log_trace1("Bound bytes [{}, {}) of index buffer {}", *range.begin(),
-             *range.end(), buffer._buffer);
-}
-
-void CmdEncoder::bind_vertex_buffer(
-    this CmdEncoder& self, GPUBuffer const& buffer,
-    yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept {
-  StackArray<VkBuffer, 1>     handles = {buffer._buffer};
-  StackArray<VkDeviceSize, 1> offsets = {range.begin()};
-  STATE->vk.CmdBindVertexBuffers(self._handle, 0, handles.len(), handles.data(),
-                                 offsets.data());
-  log_trace1("Bound bytes [{}, {}) of vertex buffer {}", *range.begin(),
-             *range.end(), buffer._buffer);
+  log_trace1("Bound compute pipeline {}", pipeline._pipeline);
 }
 
 void CmdEncoder::bind(this CmdEncoder& self, VkDescriptorSet group,
@@ -150,41 +83,6 @@ void CmdEncoder::bind(this CmdEncoder& self, VkDescriptorSet group,
                                       : VK_PIPELINE_BIND_POINT_COMPUTE,
                                   pipeline_layout, 0, 1, &group, 0, nullptr);
   log_trace1("Bound descriptor set {}", group);
-}
-
-void CmdEncoder::draw(this CmdEncoder& self, Draw draw) noexcept {
-  STATE->vk.CmdDraw(self._handle, draw.vertices.len(), draw.instances.len(),
-                    draw.vertices.begin(), draw.instances.begin());
-  log_trace1("Drew with vertices [{}, {}), instances [{}, {})",
-             *draw.vertices.begin(), *draw.vertices.end(),
-             *draw.instances.begin(), *draw.instances.end());
-}
-
-void CmdEncoder::draw_indexed(this CmdEncoder& self,
-                              IndexedDraw      draw) noexcept {
-  STATE->vk.CmdDrawIndexed(self._handle, draw.indices.len(),
-                           draw.instances.len(), draw.indices.begin(),
-                           draw.vbo_offset, draw.instances.begin());
-  log_trace1(
-      "Drew indexed with indices [{}, {}), instances [{}, {}), VBO offset {}",
-      *draw.indices.begin(), *draw.indices.end(), *draw.instances.begin(),
-      *draw.instances.end(), draw.vbo_offset);
-}
-
-void CmdEncoder::draw_indexed_indirect(
-    this CmdEncoder& self, GPUBuffer const& indirect_buffer,
-    yacsl::ranges::IntegerRange<yacsl::u32> draws, yacsl::u32 stride) noexcept {
-  STATE->vk.CmdDrawIndexedIndirect(self._handle, indirect_buffer._buffer,
-                                   draws.begin(), draws.len(), stride);
-  log_trace1("Drew indexed with indirect buffer {}, draws [{}, {}), stride {}",
-             indirect_buffer._buffer, *draws.begin(), *draws.end(), stride);
-}
-
-void CmdEncoder::bind(this CmdEncoder& self,
-                      ComputePipeline& pipeline) noexcept {
-  STATE->vk.CmdBindPipeline(self._handle, VK_PIPELINE_BIND_POINT_COMPUTE,
-                            pipeline._pipeline);
-  log_trace1("Bound compute pipeline {}", pipeline._pipeline);
 }
 
 void CmdEncoder::dispatch(this CmdEncoder&              self,

@@ -1,38 +1,34 @@
-#include <vulkan/vulkan_core.h>
 #include <stddef.h>
+#include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/bind_group.hpp"
-#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
+#include "yacsl/containers/ref_wrapper.hpp"
+#include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/containers/vector.hpp"
 #include "yacsl/fs/common.hpp"
 #include "yacsl/fs/file.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
 #include "yacsl/math/vector.hpp"
-#include "yacsl/memory/bytes_of.hpp"
-#include "yacsl/type_aliases.hpp"
-#include "yacsl/containers/ref_wrapper.hpp"
-#include "yacsl/containers/result.hpp"
-#include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/arena.hpp"
+#include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
+#include "yacsl/image/color_space.hpp"
 
 using yacsl::containers::StackArray;
 
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
 
-  auto window = vulkan_renderer::Window({
-      .size             = {800, 800},
-      .title            = "spinning cube",
-      .frames_in_flight = 2,
-  });
+  auto window = vulkan_renderer::Window({800, 800}, "spinning cube");
 
   struct UBOData {
     alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
@@ -41,13 +37,13 @@ int main() {
   auto ubo = vulkan_renderer::GPUBuffer(
       {
           .section_size  = sizeof(UBOData),
-          .section_count = window.frames_in_flight(),
+          .section_count = 2,
       },
       VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
       vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
 
   auto bind_group = vulkan_renderer::BindGroup({
-      .instance_count = window.frames_in_flight(),
+      .instance_count = 2,
       .ubos =
           {
               {.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT},
@@ -126,8 +122,7 @@ int main() {
           .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
       });
 
-  auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
-      window.frames_in_flight());
+  auto render_ctx = window.create_render_context();
 
   float time = 0;
 
@@ -145,28 +140,24 @@ int main() {
                yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
     };
     ubo.write(yacsl::memory::bytes_of(ubo_data),
-              {.section = window.current_frame_index()});
+              {.section = render_ctx.frame_index()});
     time += 0.001F;
 
-    auto& encoder = cmd_encoders[window.current_frame_index()];
-    encoder.begin_rendering(window.current_render_target(),
-                            {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
+    render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
 
-    encoder.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
-    encoder.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
-                              VK_INDEX_TYPE_UINT16);
-    encoder.bind(bind_group.instance(window.current_frame_index()),
-                 pipeline.layout());
-    encoder.bind(pipeline);
+    render_ctx.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
+    render_ctx.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
+                                 VK_INDEX_TYPE_UINT16);
+    render_ctx.bind(bind_group.instance(render_ctx.frame_index()),
+                    pipeline.layout());
+    render_ctx.bind(pipeline);
 
-    encoder.draw_indexed({
+    render_ctx.draw_indexed({
         .indices    = {0, indices.len()},
         .instances  = {0, 1},
         .vbo_offset = 0,
     });
 
-    encoder.end();
-
-    window.draw_frame(encoder);
+    render_ctx.draw_frame();
   }
 }

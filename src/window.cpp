@@ -1,9 +1,10 @@
+#include "yacsl/containers/function.hpp"
 #include "vulkan-renderer/window.hpp"
 
 #include <vulkan/vulkan_core.h>
 
 #include "glfw.hpp"
-#include "image_view.hpp"
+#include "sync.hpp"
 #include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/string.hpp"
@@ -16,25 +17,23 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-namespace yacsl::memory {
-class MainArenaAllocator;
-} // namespace yacsl::memory
-
 using yacsl::u32, yacsl::u64, yacsl::f32, yacsl::math::Vec2,
     yacsl::containers::Vector;
 using yacsl::debug::assert_eq, yacsl::debug::panic, yacsl::debug::log_debug,
-    yacsl::debug::log_warning;
+    yacsl::debug::log_warning, yacsl::debug::log_trace1;
 using yacsl::memory::MainArenaAllocator;
 
 namespace vulkan_renderer {
 
-void Window::create_window(this Window& self, Info info) noexcept {
+void Window::create_window(this Window&                  self,
+                           yacsl::math::Vec2<yacsl::u32> size,
+                           yacsl::ranges::StringView     title) noexcept {
   detail::glfw_retain();
 
   {
     self._window = glfwCreateWindow(
-        static_cast<int>(info.size[0]), static_cast<int>(info.size[0]),
-        yacsl::containers::String(info.title).c_str(), nullptr, nullptr);
+        static_cast<int>(size[0]), static_cast<int>(size[0]),
+        yacsl::containers::String(title).c_str(), nullptr, nullptr);
 
     yacsl::debug::assert_(self._window != nullptr,
                           "glfwCreateWindow returned NULL!");
@@ -105,7 +104,7 @@ void Window::create_window(this Window& self, Info info) noexcept {
 
   yacsl::debug::log_info("Created window {} with title {?}, size {}x{}, "
                          "framebuffer size {}x{}",
-                         self._window, info.title, info.size[0], info.size[1],
+                         self._window, title, size[0], size[1],
                          self._fb_size[0], self._fb_size[1]);
 }
 
@@ -152,74 +151,6 @@ void Window::pick_present_mode(this Window& self) noexcept {
   }
 }
 
-void Window::create_render_pass(this Window& self) noexcept {
-  VkAttachmentDescription attachment = {
-      .format         = self._format,
-      .samples        = VK_SAMPLE_COUNT_1_BIT,
-      .loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR,
-      .storeOp        = VK_ATTACHMENT_STORE_OP_STORE,
-      .stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-      .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-      .initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED,
-      .finalLayout    = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-  };
-
-  VkAttachmentReference attachment_ref = {
-      .attachment = 0,
-      .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-  };
-  VkSubpassDescription subpass = {
-      .pipelineBindPoint    = VK_PIPELINE_BIND_POINT_GRAPHICS,
-      .colorAttachmentCount = 1,
-      .pColorAttachments    = &attachment_ref,
-  };
-  VkSubpassDependency subpass_dep = {
-      .srcSubpass    = VK_SUBPASS_EXTERNAL,
-      .dstSubpass    = 0,
-      .srcStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .dstStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .srcAccessMask = 0,
-      .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  };
-
-  VkRenderPassCreateInfo info = {
-      .sType           = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
-      .attachmentCount = 1,
-      .pAttachments    = &attachment,
-      .subpassCount    = 1,
-      .pSubpasses      = &subpass,
-      .dependencyCount = 1,
-      .pDependencies   = &subpass_dep,
-  };
-  assert_eq(STATE->vk.CreateRenderPass(STATE->device, &info,
-                                       &STATE->vk_cpu_alloc_callbacks,
-                                       &self._render_pass),
-            VK_SUCCESS);
-
-  log_debug("Created render pass {} with format {}", self._render_pass,
-            self._format);
-}
-
-static VkFramebuffer create_framebuffer(VkRenderPass render_pass,
-                                        VkImageView  image_view,
-                                        Vec2<u32>    size) noexcept {
-  VkFramebufferCreateInfo info = {
-      .sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
-      .renderPass      = render_pass,
-      .attachmentCount = 1,
-      .pAttachments    = &image_view,
-      .width           = size[0],
-      .height          = size[1],
-      .layers          = 1,
-  };
-  VkFramebuffer framebuffer = VK_NULL_HANDLE;
-  assert_eq(STATE->vk.CreateFramebuffer(STATE->device, &info,
-                                        &STATE->vk_cpu_alloc_callbacks,
-                                        &framebuffer),
-            VK_SUCCESS);
-  return framebuffer;
-}
-
 void Window::create_swapchain(this Window& self) noexcept {
   VkSurfaceCapabilitiesKHR capabilities;
   STATE->vk.GetPhysicalDeviceSurfaceCapabilitiesKHR(
@@ -248,133 +179,44 @@ void Window::create_swapchain(this Window& self) noexcept {
   assert_eq(STATE->vk.GetSwapchainImagesKHR(STATE->device, self._swapchain,
                                             &image_count, nullptr),
             VK_SUCCESS);
-  auto images = Vector<VkImage, 4>(image_count);
+  self._images.resize(image_count);
 
   assert_eq(STATE->vk.GetSwapchainImagesKHR(STATE->device, self._swapchain,
-                                            &image_count, images.data()),
+                                            &image_count, self._images.data()),
             VK_SUCCESS);
-
-  self._image_views.resize(image_count);
-  self._framebuffers.resize(image_count);
-  for (u32 i = 0; i < image_count; ++i) {
-    self._image_views[i]  = create_image_view(images[i], self._format);
-    self._framebuffers[i] = create_framebuffer(
-        self._render_pass, self._image_views[i], self._fb_size);
-  }
-}
-
-static VkSemaphore create_semaphore() noexcept {
-  VkSemaphoreCreateInfo info = {
-      .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
-  };
-  VkSemaphore semaphore = VK_NULL_HANDLE;
-  assert_eq(STATE->vk.CreateSemaphore(STATE->device, &info,
-                                      &STATE->vk_cpu_alloc_callbacks,
-                                      &semaphore),
-            VK_SUCCESS);
-  return semaphore;
-}
-
-static VkFence create_fence() noexcept {
-  VkFenceCreateInfo info = {
-      .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
-      .flags = VK_FENCE_CREATE_SIGNALED_BIT,
-  };
-  VkFence fence = VK_NULL_HANDLE;
-  assert_eq(STATE->vk.CreateFence(STATE->device, &info,
-                                  &STATE->vk_cpu_alloc_callbacks, &fence),
-            VK_SUCCESS);
-  return fence;
 }
 
 void Window::recreate_swapchain(this Window& self) noexcept {
-  VkFormat old_format = self._format;
   self.pick_format();
   self.pick_present_mode();
 
   self._fb_size = self._new_fb_size;
 
-  if (self._format != old_format) {
-    STATE->vk.DestroyRenderPass(STATE->device, self._render_pass,
-                                &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed render pass {}", self._render_pass);
-    self.create_render_pass();
-  }
-
   self.destroy_swapchain();
-
-  auto old_image_count = self.image_count();
-
   self.create_swapchain();
-
-  for (; old_image_count < self.image_count(); ++old_image_count) {
-    self._render_finished_semaphores.push(create_semaphore());
-  }
-  for (; old_image_count > self.image_count(); --old_image_count) {
-    STATE->vk.DestroySemaphore(
-        STATE->device, self._render_finished_semaphores[old_image_count - 1],
-        &STATE->vk_cpu_alloc_callbacks);
-    self._render_finished_semaphores.pop();
-  }
 }
 
 void Window::destroy_swapchain(this Window& self) noexcept {
   CmdEncoder::wait_queue_idle();
   STATE->vk.QueueWaitIdle(STATE->queue);
 
-  for (yacsl::u32 i = 0; i < self.image_count(); ++i) {
-    STATE->vk.DestroyFramebuffer(STATE->device, self._framebuffers[i],
-                                 &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyImageView(STATE->device, self._image_views[i],
-                               &STATE->vk_cpu_alloc_callbacks);
-  }
-
   STATE->vk.DestroySwapchainKHR(STATE->device, self._swapchain,
                                 &STATE->vk_cpu_alloc_callbacks);
   log_debug("Destroyed swapchain {}", self._swapchain);
 }
 
-Window::Window(Info info) noexcept
-    : _frames_in_flight(info.frames_in_flight),
-      _image_acquired_semaphores(info.frames_in_flight),
-      _render_finished_fences(info.frames_in_flight) {
-  create_window(info);
+Window::Window(yacsl::math::Vec2<yacsl::u32> size,
+               yacsl::ranges::StringView     title) noexcept {
+  create_window(size, title);
   create_surface();
-
-  for (u32 i = 0; i < _frames_in_flight; ++i) {
-    _image_acquired_semaphores[i] = create_semaphore();
-    _render_finished_fences[i]    = create_fence();
-  }
 
   pick_format();
   pick_present_mode();
-  create_render_pass();
   create_swapchain();
-
-  for (u32 i = 0; i < image_count(); ++i) {
-    _render_finished_semaphores.push(create_semaphore());
-  }
-  acquire_image();
 }
 
 Window::~Window() noexcept {
-  STATE->vk.DestroyRenderPass(STATE->device, _render_pass,
-                              &STATE->vk_cpu_alloc_callbacks);
-  log_debug("Destroyed render pass {}", _render_pass);
-
   destroy_swapchain();
-
-  for (VkSemaphore semaphore : _render_finished_semaphores) {
-    STATE->vk.DestroySemaphore(STATE->device, semaphore,
-                               &STATE->vk_cpu_alloc_callbacks);
-  }
-
-  for (u32 i = 0; i < _frames_in_flight; ++i) {
-    STATE->vk.DestroyFence(STATE->device, _render_finished_fences[i],
-                           &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroySemaphore(STATE->device, _image_acquired_semaphores[i],
-                               &STATE->vk_cpu_alloc_callbacks);
-  }
 
   STATE->vk.DestroySurfaceKHR(STATE->instance, _surface,
                               &STATE->vk_cpu_alloc_callbacks);
@@ -384,68 +226,81 @@ Window::~Window() noexcept {
   detail::glfw_release();
 }
 
-void Window::acquire_image(this Window& self) noexcept {
-  self._frame_index = (self._frame_index + 1) % self._frames_in_flight;
+RenderContext Window::create_render_context(this Window&      self,
+                                            RenderContextInfo info) noexcept {
+  auto acquired_semaphores =
+      yacsl::containers::Vector32<VkSemaphore>(info.frames_in_flight);
 
-  u64 no_timeout = yacsl::meta::Limits<u64>::MAX;
-
-  assert_eq(
-      STATE->vk.WaitForFences(STATE->device, 1,
-                              &self._render_finished_fences[self._frame_index],
-                              VK_TRUE, no_timeout),
-      VK_SUCCESS);
-  assert_eq(
-      STATE->vk.ResetFences(STATE->device, 1,
-                            &self._render_finished_fences[self._frame_index]),
-      VK_SUCCESS);
-
-  VkSemaphore semaphore = self._image_acquired_semaphores[self._frame_index];
-
-  VkResult result = STATE->vk.AcquireNextImageKHR(
-      STATE->device, self._swapchain, no_timeout, semaphore, VK_NULL_HANDLE,
-      &self._image_index);
-
-  if (result == VK_ERROR_OUT_OF_DATE_KHR) {
-    self.recreate_swapchain();
-    self.acquire_image();
-  } else if (result != VK_SUBOPTIMAL_KHR) {
-    assert_eq(result, VK_SUCCESS);
+  for (auto& semaphore : acquired_semaphores) {
+    semaphore = create_semaphore();
   }
+
+  RenderContext::InitInfo init_info = {
+      .frames_in_flight = info.frames_in_flight,
+  };
+
+  init_info.present = [&self](RenderContext::PresentInfo present_info) {
+    VkPresentInfoKHR vk_present_info = {
+        .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+        .waitSemaphoreCount = 1,
+        .pWaitSemaphores    = &present_info.wait_semaphore,
+        .swapchainCount     = 1,
+        .pSwapchains        = &self._swapchain,
+        .pImageIndices      = &present_info.image_index,
+    };
+    VkResult result = STATE->vk.QueuePresentKHR(STATE->queue, &vk_present_info);
+    log_trace1("Presented image #{} with wait semaphore {}",
+               present_info.image_index, vk_present_info.pWaitSemaphores[0]);
+
+    if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR ||
+        self._new_fb_size != self._fb_size) {
+      self.recreate_swapchain();
+    } else {
+      assert_eq(result, VK_SUCCESS);
+    }
+  };
+  init_info.update = [&self, acquired_semaphores](
+                         RenderContext::UpdateInfo update_info) {
+    return RenderContext::UpdatedInfo{
+        .image_index =
+            self.acquire_image(acquired_semaphores[update_info.frame_index]),
+        .images = self._images.slice(),
+        .size   = self._fb_size,
+        .format = self._format,
+        .image_acquired_semaphore =
+            acquired_semaphores[update_info.frame_index],
+    };
+  };
+  init_info.deinit = [acquired_semaphores] {
+    for (VkSemaphore semaphore : acquired_semaphores) {
+      STATE->vk.DestroySemaphore(STATE->device, semaphore,
+                                 &STATE->vk_cpu_alloc_callbacks);
+    }
+  };
+
+  return RenderContext(init_info);
 }
 
-void Window::draw_frame(this Window&      self,
-                        CmdEncoder const& cmd_encoder) noexcept {
-  cmd_encoder.submit({
-      .wait_infoes =
-          {
-              {
-                  .semaphore =
-                      self._image_acquired_semaphores[self._frame_index],
-                  .stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-              },
-          },
-      .signal_semaphore = self._render_finished_semaphores[self._image_index],
-      .signal_fence     = self._render_finished_fences[self._frame_index],
-  });
+u32 Window::acquire_image(this Window& self,
+                          VkSemaphore  acquired_semaphore) noexcept {
+  u64 no_timeout = yacsl::meta::Limits<u64>::MAX;
 
-  VkPresentInfoKHR present_info = {
-      .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-      .waitSemaphoreCount = 1,
-      .pWaitSemaphores = &self._render_finished_semaphores[self._image_index],
-      .swapchainCount  = 1,
-      .pSwapchains     = &self._swapchain,
-      .pImageIndices   = &self._image_index,
-  };
-  VkResult result = STATE->vk.QueuePresentKHR(STATE->queue, &present_info);
-
-  if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR ||
-      self._new_fb_size != self._fb_size) {
+  u32      image_index = 0;
+  VkResult result      = STATE->vk.AcquireNextImageKHR(
+      STATE->device, self._swapchain, no_timeout, acquired_semaphore,
+      VK_NULL_HANDLE, &image_index);
+  if (result == VK_ERROR_OUT_OF_DATE_KHR) {
     self.recreate_swapchain();
+    return self.acquire_image(acquired_semaphore);
+  }
+  if (result != VK_SUBOPTIMAL_KHR) {
+    assert_eq(result, VK_SUCCESS);
   }
 
-  self.acquire_image();
+  log_trace1("Acquired image #{} with semaphore {}", image_index,
+             acquired_semaphore);
 
-  glfwPollEvents();
+  return image_index;
 }
 
 bool Window::should_close(this Window const& self) noexcept {

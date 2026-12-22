@@ -2,25 +2,25 @@
 #include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/bind_group.hpp"
-#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
+#include "yacsl/containers/ref_wrapper.hpp"
+#include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/fs/common.hpp"
 #include "yacsl/fs/file.hpp"
 #include "yacsl/math/vector.hpp"
-#include "yacsl/memory/bytes_of.hpp"
-#include "yacsl/type_aliases.hpp"
-#include "yacsl/containers/ref_wrapper.hpp"
-#include "yacsl/containers/result.hpp"
-#include "yacsl/fs/common.hpp"
 #include "yacsl/memory/arena.hpp"
+#include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
+#include "yacsl/image/color_space.hpp"
 
 using vulkan_renderer::GPUBuffer;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
@@ -93,40 +93,31 @@ int main() {
       .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
-  auto window = vulkan_renderer::Window({
-      .size             = {800, 800},
-      .title            = "hello triangle",
-      .frames_in_flight = 2,
-  });
+  auto window = vulkan_renderer::Window({800, 800}, "hello triangle");
 
-  auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
-      window.frames_in_flight());
+  auto render_ctx = window.create_render_context();
 
   while (!window.should_close()) {
-    auto& encoder = cmd_encoders[window.current_frame_index()];
-
     UniformData ubo_data = {
         .mouse_pos     = window.mouse_pos_normalized(),
         .mouse_pressed = window.key_pressed(vulkan_renderer::Window::Key::LMB),
     };
     ubo.write(yacsl::memory::bytes_of(ubo_data),
-              {.section = window.current_frame_index()});
+              {.section = render_ctx.frame_index()});
 
-    encoder.begin_rendering(window.current_render_target(),
-                            {.r = 0.0, .g = 0.0, .b = 0.0, .a = 1.0});
-    encoder.bind_index_buffer(ibo, {0, indices.len()}, VK_INDEX_TYPE_UINT16);
-    encoder.bind_vertex_buffer(vbo, {0, vertices.len()});
-    encoder.bind(pipeline);
-    encoder.bind(bind_group.instance(window.current_frame_index()),
-                 pipeline.layout());
-    encoder.draw_indexed({
+    render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
+    render_ctx.bind_index_buffer(ibo, {0, indices.len()}, VK_INDEX_TYPE_UINT16);
+    render_ctx.bind_vertex_buffer(vbo, {0, vertices.len()});
+    render_ctx.bind(pipeline);
+    render_ctx.bind(bind_group.instance(render_ctx.frame_index()),
+                    pipeline.layout());
+    render_ctx.draw_indexed({
         .indices    = {0, indices.len()},
         .instances  = {0, 1},
         .vbo_offset = 0,
     });
-    encoder.end();
 
-    window.draw_frame(encoder);
+    render_ctx.draw_frame();
   }
   yacsl::debug::flush_logger();
 }

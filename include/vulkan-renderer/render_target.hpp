@@ -12,6 +12,7 @@ struct RenderTarget {
   VkRenderPass                  render_pass = VK_NULL_HANDLE;
   VkSwapchainKHR                swapchain   = VK_NULL_HANDLE;
   yacsl::math::Vec2<yacsl::u32> size        = {0, 0};
+  yacsl::u32                    frame_index = 0;
 };
 
 } // namespace vulkan_renderer

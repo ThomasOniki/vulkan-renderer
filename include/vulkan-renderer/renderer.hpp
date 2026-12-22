@@ -5,7 +5,7 @@
 
 namespace vulkan_renderer {
 
-class CmdEncoder;
+class RenderContext;
 
 class Renderer {
 public:
@@ -20,7 +20,7 @@ public:
   Scene load_scene(this Renderer const&      self,
                    Scene::Description const& desc) noexcept VULKAN_RENDERER_API;
 
-  void render_scene(this Renderer const& self, CmdEncoder& encoder,
+  void render_scene(this Renderer const& self, RenderContext& ctx,
                     Scene const& scene) noexcept VULKAN_RENDERER_API;
 };
 

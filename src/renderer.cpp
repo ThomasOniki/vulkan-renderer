@@ -4,6 +4,7 @@
 
 #include "vulkan-renderer/cmd_encoder.hpp" // IWYU pragma: keep
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/render_context.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -108,22 +109,22 @@ Scene Renderer::load_scene(this Renderer const& /*self*/,
   return scene;
 }
 
-void Renderer::render_scene(this Renderer const& /*self*/, CmdEncoder& encoder,
+void Renderer::render_scene(this Renderer const& /*self*/, RenderContext& ctx,
                             Scene const& scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
-  encoder.bind_vertex_buffer(scene._vertex_buffer,
-                             {0, scene._vertex_buffer.padded_section_size()});
+  ctx.bind_vertex_buffer(scene._vertex_buffer,
+                         {0, scene._vertex_buffer.padded_section_size()});
   for (auto& draw_call : scene._draw_calls) {
     if (index_type != draw_call.index_type) {
       index_type = draw_call.index_type;
-      encoder.bind_index_buffer(scene._index_buffer,
-                                {0, scene._index_buffer.padded_section_size()},
-                                index_type);
+      ctx.bind_index_buffer(scene._index_buffer,
+                            {0, scene._index_buffer.padded_section_size()},
+                            index_type);
     }
-    encoder.bind(draw_call.pipeline);
+    ctx.bind(draw_call.pipeline);
 
-    encoder.draw_indexed_indirect(scene._indirect_buffer,
-                                  draw_call.indirect_draw_range);
+    ctx.draw_indexed_indirect(scene._indirect_buffer,
+                              draw_call.indirect_draw_range);
   }
 }
 

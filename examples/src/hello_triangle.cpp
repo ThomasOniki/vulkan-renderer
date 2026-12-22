@@ -1,22 +1,22 @@
-#include <vulkan/vulkan_core.h>
 #include <stddef.h>
+#include <vulkan/vulkan_core.h>
 
-#include "vulkan-renderer/cmd_encoder.hpp"
 #include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
+#include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/fs/file.hpp"
-#include "yacsl/type_aliases.hpp"
-#include "yacsl/containers/result.hpp"
 #include "yacsl/fs/common.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/type_aliases.hpp"
+#include "yacsl/image/color_space.hpp"
 
 using vulkan_renderer::Renderer, vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
@@ -81,23 +81,14 @@ int main() {
 
   Scene scene = renderer.load_scene(scene_desc);
 
-  auto window = vulkan_renderer::Window({
-      .size             = {800, 800},
-      .title            = "hello triangle",
-      .frames_in_flight = 2,
-  });
+  auto window = vulkan_renderer::Window({800, 800}, "hello triangle");
 
-  auto cmd_encoders = yacsl::containers::Vector<vulkan_renderer::CmdEncoder>(
-      window.frames_in_flight());
+  auto render_ctx = window.create_render_context();
 
   while (!window.should_close()) {
-    auto& encoder = cmd_encoders[window.current_frame_index()];
-    encoder.begin_rendering(window.current_render_target(),
-                            {.r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0});
-    renderer.render_scene(encoder, scene);
-    encoder.end();
-
-    window.draw_frame(encoder);
+    render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
+    renderer.render_scene(render_ctx, scene);
+    render_ctx.draw_frame();
   }
   yacsl::debug::flush_logger();
 }
