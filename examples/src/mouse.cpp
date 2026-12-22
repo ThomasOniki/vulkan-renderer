@@ -3,6 +3,7 @@
 
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
+#include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -17,11 +18,10 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/bytes_of.hpp"
-#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::GPUBuffer;
+using vulkan_renderer::GPUBuffer, vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
@@ -92,6 +92,17 @@ int main() {
       .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
+  auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
+      {
+          .material   = &material,
+          .index_type = Scene::Description::IndexType::U16,
+          .vertices   = vertices.bytes(),
+          .indices    = indices.bytes(),
+      },
+  });
+
+  Scene scene = render_ctx.load_scene({.objects = objects.slice()});
+
   while (!window.should_close()) {
     UniformData ubo_data = {
         .mouse_pos     = window.mouse_pos_normalized(),
@@ -100,15 +111,7 @@ int main() {
     render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
 
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
-    render_ctx.bind_index_buffer(ibo, {0, indices.len()}, VK_INDEX_TYPE_UINT16);
-    render_ctx.bind_vertex_buffer(vbo, {0, vertices.len()});
-    render_ctx.bind(material);
-    render_ctx.draw_indexed({
-        .indices    = {0, indices.len()},
-        .instances  = {0, 1},
-        .vbo_offset = 0,
-    });
-
+    render_ctx.render_scene(scene);
     render_ctx.draw_frame();
   }
   yacsl::debug::flush_logger();

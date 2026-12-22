@@ -3,6 +3,7 @@
 
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
+#include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/texture.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -19,10 +20,10 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/bytes_of.hpp"
-#include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
+using vulkan_renderer::Scene;
 using yacsl::containers::StackArray;
 
 int main() {
@@ -135,14 +136,24 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto material =
-      vulkan_renderer::Material(vulkan_renderer::Material::Description{
-          .vertex_desc          = vertex_desc,
-          .vertex_shader_code   = vertex_spirv.slice(),
-          .fragment_shader_code = fragment_spirv.slice(),
-          .bind_groups          = {&bind_group},
-          .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-      });
+  auto material = vulkan_renderer::Material({
+      .vertex_desc          = vertex_desc,
+      .vertex_shader_code   = vertex_spirv.slice(),
+      .fragment_shader_code = fragment_spirv.slice(),
+      .bind_groups          = {&bind_group},
+      .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+  });
+
+  auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
+      {
+          .material   = &material,
+          .index_type = Scene::Description::IndexType::U16,
+          .vertices   = vertices.bytes(),
+          .indices    = indices.bytes(),
+      },
+  });
+
+  Scene scene = render_ctx.load_scene({.objects = objects.slice()});
 
   float time = 0;
 
@@ -159,24 +170,12 @@ int main() {
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 2}) *
                yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
     };
-
     render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
 
     time += 0.001F;
 
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
-
-    render_ctx.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
-    render_ctx.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
-                                 VK_INDEX_TYPE_UINT16);
-    render_ctx.bind(material);
-
-    render_ctx.draw_indexed({
-        .indices    = {0, indices.len()},
-        .instances  = {0, 1},
-        .vbo_offset = 0,
-    });
-
+    render_ctx.render_scene(scene);
     render_ctx.draw_frame();
   }
 }
