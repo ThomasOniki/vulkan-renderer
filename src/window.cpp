@@ -4,7 +4,7 @@
 
 #include "glfw.hpp"
 #include "sync.hpp"
-#include "vulkan-renderer/cmd_encoder.hpp"
+#include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -196,7 +196,7 @@ void Window::recreate_swapchain(this Window& self) noexcept {
 }
 
 void Window::destroy_swapchain(this Window& self) noexcept {
-  CmdEncoder::wait_queue_idle();
+  ComputeContext::wait_queue_idle();
   STATE->vk.QueueWaitIdle(STATE->queue);
 
   STATE->vk.DestroySwapchainKHR(STATE->device, self._swapchain,

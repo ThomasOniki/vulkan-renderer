@@ -3,7 +3,7 @@
 #include <limits.h>
 #include <vulkan/vulkan_core.h>
 
-#include "vulkan-renderer/cmd_encoder.hpp"
+#include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/containers/string.hpp"
@@ -133,12 +133,12 @@ void GPUBuffer::deinit(this GPUBuffer& self) noexcept {
 
 static void copy(GPUBuffer const& src, GPUBuffer const& dst,
                  VkBufferCopy region) noexcept {
-  auto cmd_encoder = CmdEncoder();
-  cmd_encoder.begin();
-  cmd_encoder.copy_buffers(src, dst, {region});
-  cmd_encoder.end();
-  cmd_encoder.submit({});
-  CmdEncoder::wait_queue_idle();
+  auto compute_ctx = ComputeContext();
+  compute_ctx.begin();
+  compute_ctx.copy_buffers(src, dst, {region});
+  compute_ctx.end();
+  compute_ctx.submit({});
+  ComputeContext::wait_queue_idle();
 }
 
 void GPUBuffer::access(this GPUBuffer& self, RWInfo info, void* pvoid_data,

@@ -3,7 +3,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "image_view.hpp"
-#include "vulkan-renderer/cmd_encoder.hpp"
+#include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -69,8 +69,8 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
                 GPUBuffer::MemoryType::MapOnWrite);
 
   {
-    auto cmd_encoder = CmdEncoder();
-    cmd_encoder.begin();
+    auto compute_ctx = ComputeContext();
+    compute_ctx.begin();
 
     VkImageMemoryBarrier barrier = {
         .sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
@@ -88,7 +88,7 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
                                 .layerCount     = 1},
     };
     STATE->vk.CmdPipelineBarrier(
-        cmd_encoder._handle, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+        compute_ctx._handle, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
         VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 
     VkBufferImageCopy region = {
@@ -110,7 +110,7 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
                 .depth  = 1,
             },
     };
-    STATE->vk.CmdCopyBufferToImage(cmd_encoder._handle, staging_buffer._buffer,
+    STATE->vk.CmdCopyBufferToImage(compute_ctx._handle, staging_buffer._buffer,
                                    _image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                    1, &region);
     yacsl::debug::log_trace1("Copied buffer {} to image {}",
@@ -120,13 +120,13 @@ Texture::Texture(yacsl::image::Decoded decoded, VkFormat format) noexcept {
     barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     barrier.oldLayout     = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    STATE->vk.CmdPipelineBarrier(cmd_encoder._handle,
+    STATE->vk.CmdPipelineBarrier(compute_ctx._handle,
                                  VK_PIPELINE_STAGE_TRANSFER_BIT,
                                  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0,
                                  nullptr, 0, nullptr, 1, &barrier);
 
-    cmd_encoder.end();
-    cmd_encoder.submit({});
+    compute_ctx.end();
+    compute_ctx.submit({});
   }
 
   // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
