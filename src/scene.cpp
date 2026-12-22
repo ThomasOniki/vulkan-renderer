@@ -1,9 +1,7 @@
-#include "vulkan-renderer/renderer.hpp"
-
 #include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/gpu_buffer.hpp"
-#include "vulkan-renderer/render_context.hpp" // IWYU pragma: keep
+#include "vulkan-renderer/render_context.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -40,8 +38,8 @@ struct Hash {
 };
 } // namespace
 
-Scene Renderer::load_scene(this Renderer const& /*self*/,
-                           Scene::Description const& desc) noexcept {
+Scene RenderContext::load_scene(this RenderContext const& /*self*/,
+                                Scene::Description const& desc) noexcept {
   Vector<u8>                             vertices;
   Vector<u8>                             indices;
   Vector32<VkDrawIndexedIndirectCommand> indirect_commands;
@@ -108,22 +106,22 @@ Scene Renderer::load_scene(this Renderer const& /*self*/,
   return scene;
 }
 
-void Renderer::render_scene(this Renderer const& /*self*/, RenderContext& ctx,
-                            Scene const& scene) noexcept {
+void RenderContext::render_scene(this RenderContext const& self,
+                                 Scene const&              scene) noexcept {
   VkIndexType index_type = VK_INDEX_TYPE_MAX_ENUM;
-  ctx.bind_vertex_buffer(scene._vertex_buffer,
-                         {0, scene._vertex_buffer.padded_section_size()});
+  self.bind_vertex_buffer(scene._vertex_buffer,
+                          {0, scene._vertex_buffer.padded_section_size()});
   for (auto& draw_call : scene._draw_calls) {
     if (index_type != draw_call.index_type) {
       index_type = draw_call.index_type;
-      ctx.bind_index_buffer(scene._index_buffer,
-                            {0, scene._index_buffer.padded_section_size()},
-                            index_type);
+      self.bind_index_buffer(scene._index_buffer,
+                             {0, scene._index_buffer.padded_section_size()},
+                             index_type);
     }
-    ctx.bind(draw_call.pipeline);
+    self.bind(draw_call.pipeline);
 
-    ctx.draw_indexed_indirect(scene._indirect_buffer,
-                              draw_call.indirect_draw_range);
+    self.draw_indexed_indirect(scene._indirect_buffer,
+                               draw_call.indirect_draw_range);
   }
 }
 

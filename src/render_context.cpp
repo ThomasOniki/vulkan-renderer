@@ -333,8 +333,8 @@ void RenderContext::clear(
   STATE->vk.CmdSetScissor(self._cmd_bufs[self._frame_index], 0, 1, &scissor);
 }
 
-void RenderContext::bind(this RenderContext& self,
-                         RenderPipeline&     pipeline) noexcept {
+void RenderContext::bind(this RenderContext const& self,
+                         RenderPipeline&           pipeline) noexcept {
   pipeline.update_render_pass(self._render_pass);
   STATE->vk.CmdBindPipeline(self._cmd_bufs[self._frame_index],
                             VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -343,7 +343,7 @@ void RenderContext::bind(this RenderContext& self,
 }
 
 void RenderContext::bind_index_buffer(
-    this RenderContext& self, GPUBuffer const& buffer,
+    this RenderContext const& self, GPUBuffer const& buffer,
     yacsl::ranges::IntegerRange<yacsl::u64> range, VkIndexType type) noexcept {
   STATE->vk.CmdBindIndexBuffer(self._cmd_bufs[self._frame_index],
                                buffer._buffer, range.begin(), type);
@@ -352,7 +352,7 @@ void RenderContext::bind_index_buffer(
 }
 
 void RenderContext::bind_vertex_buffer(
-    this RenderContext& self, GPUBuffer const& buffer,
+    this RenderContext const& self, GPUBuffer const& buffer,
     yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept {
   StackArray<VkBuffer, 1>     handles = {buffer._buffer};
   StackArray<VkDeviceSize, 1> offsets = {range.begin()};
@@ -372,7 +372,7 @@ void RenderContext::bind(this RenderContext& self, BindGroup const& group,
   log_trace1("Bound descriptor set {}", group);
 }
 
-void RenderContext::draw(this RenderContext& self, Draw draw) noexcept {
+void RenderContext::draw(this RenderContext const& self, Draw draw) noexcept {
   STATE->vk.CmdDraw(self._cmd_bufs[self._frame_index], draw.vertices.len(),
                     draw.instances.len(), draw.vertices.begin(),
                     draw.instances.begin());
@@ -381,8 +381,8 @@ void RenderContext::draw(this RenderContext& self, Draw draw) noexcept {
              *draw.instances.begin(), *draw.instances.end());
 }
 
-void RenderContext::draw_indexed(this RenderContext& self,
-                                 IndexedDraw         draw) noexcept {
+void RenderContext::draw_indexed(this RenderContext const& self,
+                                 IndexedDraw               draw) noexcept {
   STATE->vk.CmdDrawIndexed(self._cmd_bufs[self._frame_index],
                            draw.indices.len(), draw.instances.len(),
                            draw.indices.begin(), draw.vbo_offset,
@@ -394,7 +394,7 @@ void RenderContext::draw_indexed(this RenderContext& self,
 }
 
 void RenderContext::draw_indexed_indirect(
-    this RenderContext& self, GPUBuffer const& indirect_buffer,
+    this RenderContext const& self, GPUBuffer const& indirect_buffer,
     yacsl::ranges::IntegerRange<yacsl::u32> draws, yacsl::u32 stride) noexcept {
   STATE->vk.CmdDrawIndexedIndirect(self._cmd_bufs[self._frame_index],
                                    indirect_buffer._buffer, draws.begin(),

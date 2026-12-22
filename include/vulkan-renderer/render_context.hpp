@@ -4,6 +4,7 @@
 
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -59,6 +60,10 @@ public:
              yacsl::image::Color<yacsl::image::Format::RGBA_F32> color) noexcept
       VULKAN_RENDERER_API;
 
+  [[nodiscard]] Scene
+  load_scene(this RenderContext const& self,
+             Scene::Description const& desc) noexcept VULKAN_RENDERER_API;
+
   [[nodiscard]] UniformBuffer
   create_ubo(this RenderContext const& self,
              yacsl::usize              size) noexcept VULKAN_RENDERER_API;
@@ -73,13 +78,17 @@ public:
 
   void draw_frame(this RenderContext& self) noexcept VULKAN_RENDERER_API;
 
-  void bind(this RenderContext& self,
-            RenderPipeline&     pipeline) noexcept VULKAN_RENDERER_API;
-  void bind_index_buffer(this RenderContext& self, GPUBuffer const& buffer,
+  void render_scene(this RenderContext const& self,
+                    Scene const& scene) noexcept VULKAN_RENDERER_API;
+
+  void bind(this RenderContext const& self,
+            RenderPipeline&           pipeline) noexcept VULKAN_RENDERER_API;
+  void bind_index_buffer(this RenderContext const&               self,
+                         GPUBuffer const&                        buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
                          VkIndexType type) noexcept VULKAN_RENDERER_API;
   void
-  bind_vertex_buffer(this RenderContext& self, GPUBuffer const& buffer,
+  bind_vertex_buffer(this RenderContext const& self, GPUBuffer const& buffer,
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
@@ -90,18 +99,19 @@ public:
     yacsl::ranges::IntegerRange<yacsl::u32> vertices;
     yacsl::ranges::IntegerRange<yacsl::u32> instances = {0, 1};
   };
-  void draw(this RenderContext& self, Draw draw) noexcept VULKAN_RENDERER_API;
+  void draw(this RenderContext const& self,
+            Draw                      draw) noexcept VULKAN_RENDERER_API;
 
   struct IndexedDraw {
     yacsl::ranges::IntegerRange<yacsl::u32> indices;
     yacsl::ranges::IntegerRange<yacsl::u32> instances  = {0, 1};
     yacsl::i32                              vbo_offset = 0;
   };
-  void draw_indexed(this RenderContext& self,
-                    IndexedDraw         draw) noexcept VULKAN_RENDERER_API;
+  void draw_indexed(this RenderContext const& self,
+                    IndexedDraw draw) noexcept VULKAN_RENDERER_API;
 
   void draw_indexed_indirect(
-      this RenderContext& self, GPUBuffer const& indirect_buffer,
+      this RenderContext const& self, GPUBuffer const& indirect_buffer,
       yacsl::ranges::IntegerRange<yacsl::u32> draws,
       yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
       VULKAN_RENDERER_API;

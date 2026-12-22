@@ -1,7 +1,6 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
-#include "vulkan-renderer/renderer.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -18,14 +17,13 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::Renderer, vulkan_renderer::Scene;
+using vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
-  auto renderer   = Renderer();
 
   struct Vertex {
     Vec2<f32> position;
@@ -79,15 +77,14 @@ int main() {
       .objects = objects.slice(),
   };
 
-  Scene scene = renderer.load_scene(scene_desc);
-
-  auto window = vulkan_renderer::Window({800, 800}, "hello triangle");
-
+  auto window     = vulkan_renderer::Window({800, 800}, "hello triangle");
   auto render_ctx = window.create_render_context();
+
+  Scene scene = render_ctx.load_scene(scene_desc);
 
   while (!window.should_close()) {
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
-    renderer.render_scene(render_ctx, scene);
+    render_ctx.render_scene(scene);
     render_ctx.draw_frame();
   }
   yacsl::debug::flush_logger();

@@ -9,8 +9,6 @@
 
 namespace vulkan_renderer {
 
-class Renderer;
-
 class Scene {
 public:
   struct Description {
@@ -34,7 +32,7 @@ public:
     yacsl::ranges::Slice<Object> objects;
   };
 
-  friend class Renderer;
+  friend class RenderContext;
 
   Scene() noexcept  = default;
   ~Scene() noexcept = default;
