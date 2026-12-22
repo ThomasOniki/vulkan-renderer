@@ -5,6 +5,7 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/state.hpp"
+#include "vulkan-renderer/texture.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/ref_wrapper.hpp"
@@ -13,6 +14,7 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/fs/common.hpp"
 #include "yacsl/fs/file.hpp"
+#include "yacsl/image/color_space.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
 #include "yacsl/math/vector.hpp"
@@ -21,14 +23,13 @@
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/image/color_space.hpp"
 
 using yacsl::containers::StackArray;
 
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
 
-  auto window = vulkan_renderer::Window({800, 800}, "spinning cube");
+  auto window = vulkan_renderer::Window({800, 800}, "textured spinning cube");
 
   struct UBOData {
     alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
@@ -42,18 +43,22 @@ int main() {
       VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
       vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
 
+  auto texture =
+      vulkan_renderer::Texture::open_file(
+          VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
+          .value();
+
   auto bind_group = vulkan_renderer::BindGroup({
       .instance_count = 2,
-      .ubos =
-          {
-              {.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT},
-          },
+      .ubos     = {{.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT}},
       .ssbos    = {},
-      .textures = {},
+      .textures = {{.texture    = texture,
+                    .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
   struct Vertex {
     yacsl::math::Vec3<yacsl::f32> pos;
+    yacsl::math::Vec2<yacsl::f32> uv;
   };
 
   // with z = -0.5
@@ -62,15 +67,33 @@ int main() {
   // with z = +0.5
   // |4 5|
   // |6 7|
-  auto vertices = StackArray<Vertex, 8, yacsl::usize>({
-      {.pos = {-0.5, -0.5, -0.5}},
-      {.pos = {+0.5, -0.5, -0.5}},
-      {.pos = {-0.5, +0.5, -0.5}},
-      {.pos = {+0.5, +0.5, -0.5}},
-      {.pos = {-0.5, -0.5, +0.5}},
-      {.pos = {+0.5, -0.5, +0.5}},
-      {.pos = {-0.5, +0.5, +0.5}},
-      {.pos = {+0.5, +0.5, +0.5}},
+  auto vertices = StackArray<Vertex, 24, yacsl::usize>({
+      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
+
+      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
+
+      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
   });
   auto vbo      = vulkan_renderer::GPUBuffer(vertices.bytes(),
                                              VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
@@ -79,10 +102,12 @@ int main() {
   auto indices = StackArray<yacsl::u16, 36, yacsl::usize>({
       1, 0, 2, 1, 2, 3,
       4, 5, 6, 6, 5, 7,
-      2, 0, 4, 4, 6, 2,
-      1, 3, 5, 7, 5, 3,
-			0, 1, 4, 4, 1, 5,
-			3, 2, 6, 6, 7, 3,
+
+			8, 9, 10, 10, 9, 11,
+			12, 14, 13, 13, 14, 15,
+
+			17, 16, 18, 17, 18, 19,
+			20, 21, 22, 22, 21, 23,
   });
   // clang-format on
 
@@ -91,13 +116,13 @@ int main() {
 
   auto vertex_spirv =
       yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                            "/vertex/spinning_cube.spv",
+                            "/vertex/3d.spv",
                             yacsl::fs::OpenFlags::Read)
           .value()
           .read();
   auto fragment_spirv =
       yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                            "/fragment/red.spv",
+                            "/fragment/texture.spv",
                             yacsl::fs::OpenFlags::Read)
           .value()
           .read();
@@ -108,6 +133,10 @@ int main() {
               {
                   .type   = vulkan_renderer::VertexAttributeType::F32x3,
                   .offset = offsetof(Vertex, pos),
+              },
+              {
+                  .type   = vulkan_renderer::VertexAttributeType::F32x2,
+                  .offset = offsetof(Vertex, uv),
               },
           },
       .stride = sizeof(Vertex),
@@ -136,7 +165,7 @@ int main() {
                    .znear = 0.1F,
                    .zfar  = 500,
                }) *
-               yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 10}) *
+               yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 2}) *
                yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
     };
     ubo.write(yacsl::memory::bytes_of(ubo_data),
