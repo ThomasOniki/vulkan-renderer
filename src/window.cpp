@@ -2,8 +2,8 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "common.hpp"
 #include "glfw.hpp"
-#include "sync.hpp"
 #include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/string.hpp"

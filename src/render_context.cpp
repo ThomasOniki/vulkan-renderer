@@ -1,7 +1,6 @@
 #include "vulkan-renderer/render_context.hpp"
 
-#include "image_view.hpp"
-#include "sync.hpp"
+#include "common.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/render_pipeline.hpp"
 #include "vulkan-renderer/state.hpp"

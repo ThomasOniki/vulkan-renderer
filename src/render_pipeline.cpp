@@ -2,7 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include "pipelines.hpp"
+#include "common.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/stack_array.hpp"

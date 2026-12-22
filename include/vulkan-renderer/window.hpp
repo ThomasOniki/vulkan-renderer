@@ -7,9 +7,9 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/vector.hpp"
+#include "yacsl/memory/arena.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/memory/arena.hpp"
 
 using GLFWwindow = struct GLFWwindow;
 
