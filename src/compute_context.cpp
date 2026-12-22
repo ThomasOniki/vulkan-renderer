@@ -75,10 +75,11 @@ void ComputeContext::bind(this ComputeContext& self,
   log_trace1("Bound compute pipeline {}", pipeline._pipeline);
 }
 
-void ComputeContext::bind(this ComputeContext& self, VkDescriptorSet group,
+void ComputeContext::bind(this ComputeContext& self, BindGroup const& group,
                           VkPipelineLayout pipeline_layout) noexcept {
   STATE->vk.CmdBindDescriptorSets(self._handle, VK_PIPELINE_BIND_POINT_COMPUTE,
-                                  pipeline_layout, 0, 1, &group, 0, nullptr);
+                                  pipeline_layout, 0, 1, &group._sets[0], 0,
+                                  nullptr);
   log_trace1("Bound descriptor set {}", group);
 }
 

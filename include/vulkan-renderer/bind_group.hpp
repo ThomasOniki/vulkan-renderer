@@ -57,11 +57,6 @@ public:
     return self._layout;
   }
 
-  [[nodiscard]] auto instance(this BindGroup const& self,
-                              yacsl::u32            index) noexcept {
-    return self._sets[index];
-  }
-
 public:
   yacsl::usize                                 _pool_index = 0;
   VkDescriptorSetLayout                        _layout     = VK_NULL_HANDLE;

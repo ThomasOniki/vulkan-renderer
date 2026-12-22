@@ -51,7 +51,7 @@ public:
   void bind(this ComputeContext& self,
             ComputePipeline&     pipeline) noexcept VULKAN_RENDERER_API;
 
-  void bind(this ComputeContext& self, VkDescriptorSet group,
+  void bind(this ComputeContext& self, BindGroup const& group,
             VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
 
   void dispatch(this ComputeContext&          self,

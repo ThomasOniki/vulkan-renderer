@@ -170,8 +170,7 @@ int main() {
     render_ctx.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
     render_ctx.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
                                  VK_INDEX_TYPE_UINT16);
-    render_ctx.bind(bind_group.instance(render_ctx.frame_index()),
-                    pipeline.layout());
+    render_ctx.bind(bind_group, pipeline.layout());
     render_ctx.bind(pipeline);
 
     render_ctx.draw_indexed({

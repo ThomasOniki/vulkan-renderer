@@ -362,13 +362,13 @@ void RenderContext::bind_vertex_buffer(
              *range.end(), buffer._buffer);
 }
 
-void RenderContext::bind(this RenderContext& self, VkDescriptorSet group,
+void RenderContext::bind(this RenderContext& self, BindGroup const& group,
                          VkPipelineLayout pipeline_layout) noexcept {
-  STATE->vk.CmdBindDescriptorSets(self._cmd_bufs[self._frame_index],
-                                  self._render_pass != VK_NULL_HANDLE
-                                      ? VK_PIPELINE_BIND_POINT_GRAPHICS
-                                      : VK_PIPELINE_BIND_POINT_COMPUTE,
-                                  pipeline_layout, 0, 1, &group, 0, nullptr);
+  STATE->vk.CmdBindDescriptorSets(
+      self._cmd_bufs[self._frame_index],
+      self._render_pass != VK_NULL_HANDLE ? VK_PIPELINE_BIND_POINT_GRAPHICS
+                                          : VK_PIPELINE_BIND_POINT_COMPUTE,
+      pipeline_layout, 0, 1, &group._sets[self._frame_index], 0, nullptr);
   log_trace1("Bound descriptor set {}", group);
 }
 

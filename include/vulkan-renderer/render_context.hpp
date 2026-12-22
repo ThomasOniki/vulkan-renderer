@@ -87,7 +87,7 @@ public:
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
-  void bind(this RenderContext& self, VkDescriptorSet group,
+  void bind(this RenderContext& self, BindGroup const& group,
             VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
 
   struct Draw {

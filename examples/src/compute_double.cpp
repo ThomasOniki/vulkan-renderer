@@ -51,7 +51,7 @@ int main() {
 
   compute_ctx.begin();
   compute_ctx.bind(pipeline);
-  compute_ctx.bind(bind_group.instance(0), pipeline.layout());
+  compute_ctx.bind(bind_group, pipeline.layout());
   compute_ctx.dispatch({ssbo_data.len(), 1, 1});
   compute_ctx.end();
   compute_ctx.submit({
