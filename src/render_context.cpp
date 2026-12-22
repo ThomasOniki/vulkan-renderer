@@ -420,7 +420,7 @@ void RenderContext::draw_indexed_indirect(
 void RenderContext::deinit(this RenderContext& self) noexcept {
   if (self._render_pass != VK_NULL_HANDLE) {
     log_debug("Waiting for queue {}...", STATE->queue);
-    STATE->vk.QueueWaitIdle(STATE->queue);
+    assert_eq(STATE->vk.QueueWaitIdle(STATE->queue), VK_SUCCESS);
 
     for (VkSemaphore semaphore : self._render_finished_semaphores) {
       STATE->vk.DestroySemaphore(STATE->device, semaphore,

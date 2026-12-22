@@ -10,9 +10,9 @@
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/math/vector.hpp"
+#include "yacsl/memory/arena.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/memory/arena.hpp"
 
 using yacsl::containers::Vector;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug,
@@ -124,7 +124,7 @@ void ComputeContext::submit(this ComputeContext const& self,
 
 void ComputeContext::wait_queue_idle() noexcept {
   log_debug("Waiting for queue {}...", STATE->queue);
-  STATE->vk.QueueWaitIdle(STATE->queue);
+  assert_eq(STATE->vk.QueueWaitIdle(STATE->queue), VK_SUCCESS);
 }
 
 } // namespace vulkan_renderer
