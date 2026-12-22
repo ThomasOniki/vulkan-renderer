@@ -1,17 +1,18 @@
 #pragma once
 
+#include <vulkan/vulkan_core.h>
+
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
+class Shader;
 
 class ComputePipeline {
 public:
   struct Description {
-    // This must be a SPIRV 1.0 binaries with entrypoints called main
-    yacsl::ranges::Slice<yacsl::u8 const> shader_code = {nullptr, 0ZU};
+    Shader const* shader = nullptr;
 
     yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
         bind_group_layouts = {nullptr, yacsl::u32{0}};

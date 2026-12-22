@@ -4,6 +4,7 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
+#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -12,8 +13,6 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/fs/common.hpp"
-#include "yacsl/fs/file.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
@@ -21,7 +20,8 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::GPUBuffer, vulkan_renderer::Scene;
+using vulkan_renderer::GPUBuffer, vulkan_renderer::Scene,
+    vulkan_renderer::Shader;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
@@ -55,18 +55,10 @@ int main() {
       .stride     = sizeof(Vertex),
   };
 
-  auto vertex_spirv =
-      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                            "/vertex/mouse.spv",
-                            yacsl::fs::OpenFlags::Read)
-          .value()
-          .read();
-  auto fragment_spirv =
-      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                            "/fragment/mouse.spv",
-                            yacsl::fs::OpenFlags::Read)
-          .value()
-          .read();
+  auto vertex_shader =
+      Shader::open_file(SHADER_BUILD_DIR "/vertex/mouse.spv").value();
+  auto fragment_shader =
+      Shader::open_file(SHADER_BUILD_DIR "/fragment/mouse.spv").value();
 
   struct UniformData {
     alignas(8) Vec2<yacsl::f32> mouse_pos = {};
@@ -85,11 +77,11 @@ int main() {
   });
 
   auto material = vulkan_renderer::Material({
-      .vertex_desc          = vertex_desc,
-      .vertex_shader_code   = vertex_spirv.slice(),
-      .fragment_shader_code = fragment_spirv.slice(),
-      .bind_groups          = {&bind_group},
-      .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+      .vertex_desc     = vertex_desc,
+      .vertex_shader   = &vertex_shader,
+      .fragment_shader = &fragment_shader,
+      .bind_groups     = {&bind_group},
+      .topology        = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
   auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({

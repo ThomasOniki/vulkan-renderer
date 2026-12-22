@@ -13,6 +13,7 @@
 #include "yacsl/ranges/integer_range.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
+#include "vulkan-renderer/shader.hpp"
 
 using yacsl::u8, yacsl::u32, yacsl::containers::StackArray,
     yacsl::debug::assert_eq, yacsl::debug::log_debug;
@@ -25,8 +26,8 @@ vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 Material::Material(Description const& desc, VkRenderPass render_pass) noexcept
     : _vertex_attributes(desc.vertex_desc.attributes.len()),
       _vertex_stride(desc.vertex_desc.stride), _topology(desc.topology),
-      _vertex_shader_module(create_shader_module(desc.vertex_shader_code)),
-      _fragment_shader_module(create_shader_module(desc.fragment_shader_code)),
+      _vertex_shader_module(desc.vertex_shader->_handle),
+      _fragment_shader_module(desc.fragment_shader->_handle),
       _render_pass(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
     _vertex_attributes[index] = {
@@ -187,13 +188,6 @@ void Material::deinit(this Material& self) noexcept {
     STATE->vk.DestroyPipelineLayout(STATE->device, self._layout,
                                     &STATE->vk_cpu_alloc_callbacks);
     log_debug("Destroyed graphics pipeline layout {}", self._layout);
-
-    STATE->vk.DestroyShaderModule(STATE->device, self._fragment_shader_module,
-                                  &STATE->vk_cpu_alloc_callbacks);
-    STATE->vk.DestroyShaderModule(STATE->device, self._vertex_shader_module,
-                                  &STATE->vk_cpu_alloc_callbacks);
-    log_debug("Destroyed shader modules {} and {}", self._vertex_shader_module,
-              self._fragment_shader_module);
   }
 }
 

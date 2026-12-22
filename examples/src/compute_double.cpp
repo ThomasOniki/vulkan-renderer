@@ -3,19 +3,18 @@
 #include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/compute_pipeline.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
+#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
-#include "yacsl/fs/common.hpp"
-#include "yacsl/fs/file.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer;
+using yacsl::containers::StackArray, vulkan_renderer::GPUBuffer,
+    vulkan_renderer::Shader;
 
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
@@ -37,13 +36,10 @@ int main() {
       .textures = {},
   });
 
-  auto spirv    = yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                                        "/compute/double.spv",
-                                        yacsl::fs::OpenFlags::Read)
-                      .value()
-                      .read();
+  auto shader =
+      Shader::open_file(SHADER_BUILD_DIR "/compute/double.spv").value();
   auto pipeline = vulkan_renderer::ComputePipeline({
-      .shader_code        = spirv.slice(),
+      .shader             = &shader,
       .bind_group_layouts = {bind_group.layout()},
   });
 

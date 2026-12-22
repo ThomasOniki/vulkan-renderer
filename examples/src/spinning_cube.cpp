@@ -11,9 +11,6 @@
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/containers/vector.hpp"
-#include "yacsl/fs/common.hpp"
-#include "yacsl/fs/file.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
@@ -22,8 +19,10 @@
 #include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
+#include "vulkan-renderer/shader.hpp"
+#include "yacsl/containers/vector.hpp"
 
-using vulkan_renderer::Scene;
+using vulkan_renderer::Scene, vulkan_renderer::Shader;
 using yacsl::containers::StackArray;
 
 int main() {
@@ -89,18 +88,12 @@ int main() {
   auto ibo = vulkan_renderer::GPUBuffer(indices.bytes(),
                                         VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 
-  auto vertex_spirv =
-      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                            "/vertex/3d.spv",
-                            yacsl::fs::OpenFlags::Read)
-          .value()
-          .read();
-  auto fragment_spirv =
-      yacsl::fs::File::open(VULKAN_RENDERER_EXAMPLE_SHADER_BUILD_DIR
-                            "/fragment/texture.spv",
-                            yacsl::fs::OpenFlags::Read)
-          .value()
-          .read();
+  auto render_ctx = window.create_render_context();
+
+  struct UniformData {
+    alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
+  };
+  auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
   auto vertex_desc = vulkan_renderer::VertexDesc{
       .attributes =
@@ -117,13 +110,6 @@ int main() {
       .stride = sizeof(Vertex),
   };
 
-  auto render_ctx = window.create_render_context();
-
-  struct UniformData {
-    alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
-  };
-  auto ubo = render_ctx.create_ubo(sizeof(UniformData));
-
   auto texture =
       vulkan_renderer::Texture::open_file(
           VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
@@ -136,12 +122,17 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
+  auto vertex_shader =
+      Shader::open_file(SHADER_BUILD_DIR "/vertex/3d.spv").value();
+  auto fragment_shader =
+      Shader::open_file(SHADER_BUILD_DIR "/fragment/texture.spv").value();
+
   auto material = vulkan_renderer::Material({
-      .vertex_desc          = vertex_desc,
-      .vertex_shader_code   = vertex_spirv.slice(),
-      .fragment_shader_code = fragment_spirv.slice(),
-      .bind_groups          = {&bind_group},
-      .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+      .vertex_desc     = vertex_desc,
+      .vertex_shader   = &vertex_shader,
+      .fragment_shader = &fragment_shader,
+      .bind_groups     = {&bind_group},
+      .topology        = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
   auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({

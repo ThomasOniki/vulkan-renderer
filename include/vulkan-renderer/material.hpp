@@ -12,6 +12,7 @@
 
 namespace vulkan_renderer {
 class BindGroup;
+class Shader;
 
 class Material {
 public:
@@ -19,8 +20,8 @@ public:
     VertexDesc vertex_desc;
 
     // These must be SPIRV 1.0 binaries with entrypoints called main
-    yacsl::ranges::Slice<yacsl::u8 const> vertex_shader_code   = {nullptr, 0ZU};
-    yacsl::ranges::Slice<yacsl::u8 const> fragment_shader_code = {nullptr, 0ZU};
+    Shader const* vertex_shader   = nullptr;
+    Shader const* fragment_shader = nullptr;
 
     yacsl::ranges::Slice<BindGroup* const, yacsl::u32> bind_groups;
 
