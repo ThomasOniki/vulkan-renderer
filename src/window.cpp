@@ -1,4 +1,3 @@
-#include "yacsl/containers/function.hpp"
 #include "vulkan-renderer/window.hpp"
 
 #include <vulkan/vulkan_core.h>
@@ -235,11 +234,7 @@ RenderContext Window::create_render_context(this Window&      self,
     semaphore = create_semaphore();
   }
 
-  RenderContext::InitInfo init_info = {
-      .frames_in_flight = info.frames_in_flight,
-  };
-
-  init_info.present = [&self](RenderContext::PresentInfo present_info) {
+  auto present = [&self](RenderContext::PresentInfo present_info) {
     VkPresentInfoKHR vk_present_info = {
         .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
         .waitSemaphoreCount = 1,
@@ -259,8 +254,11 @@ RenderContext Window::create_render_context(this Window&      self,
       assert_eq(result, VK_SUCCESS);
     }
   };
-  init_info.update = [&self, acquired_semaphores](
-                         RenderContext::UpdateInfo update_info) {
+
+  auto update = [&self,
+                 acquired_semaphores](RenderContext::UpdateInfo update_info) {
+    glfwPollEvents();
+
     return RenderContext::UpdatedInfo{
         .image_index =
             self.acquire_image(acquired_semaphores[update_info.frame_index]),
@@ -271,14 +269,20 @@ RenderContext Window::create_render_context(this Window&      self,
             acquired_semaphores[update_info.frame_index],
     };
   };
-  init_info.deinit = [acquired_semaphores] {
+
+  auto deinit = [acquired_semaphores] {
     for (VkSemaphore semaphore : acquired_semaphores) {
       STATE->vk.DestroySemaphore(STATE->device, semaphore,
                                  &STATE->vk_cpu_alloc_callbacks);
     }
   };
 
-  return RenderContext(init_info);
+  return RenderContext({
+      .present          = present,
+      .update           = update,
+      .deinit           = deinit,
+      .frames_in_flight = info.frames_in_flight,
+  });
 }
 
 u32 Window::acquire_image(this Window& self,
