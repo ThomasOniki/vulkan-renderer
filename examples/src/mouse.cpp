@@ -84,11 +84,11 @@ int main() {
       .textures = {},
   });
 
-  auto pipeline = vulkan_renderer::Material({
+  auto material = vulkan_renderer::Material({
       .vertex_desc          = vertex_desc,
       .vertex_shader_code   = vertex_spirv.slice(),
       .fragment_shader_code = fragment_spirv.slice(),
-      .bind_group_layouts   = {bind_group.layout()},
+      .bind_groups          = {&bind_group},
       .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
@@ -102,8 +102,7 @@ int main() {
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
     render_ctx.bind_index_buffer(ibo, {0, indices.len()}, VK_INDEX_TYPE_UINT16);
     render_ctx.bind_vertex_buffer(vbo, {0, vertices.len()});
-    render_ctx.bind(pipeline);
-    render_ctx.bind(bind_group, pipeline.layout());
+    render_ctx.bind(material);
     render_ctx.draw_indexed({
         .indices    = {0, indices.len()},
         .instances  = {0, 1},

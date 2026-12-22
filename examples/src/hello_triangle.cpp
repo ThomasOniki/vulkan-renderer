@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -57,16 +58,17 @@ int main() {
           .value()
           .read();
 
+  auto material = vulkan_renderer::Material({
+      .vertex_desc          = vertex_desc,
+      .vertex_shader_code   = vertex_spirv.slice(),
+      .fragment_shader_code = fragment_spirv.slice(),
+      .bind_groups          = {},
+      .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+  });
+
   auto objects = StackArray<Scene::Description::Object, 1, usize>({
       {
-          .pipeline_desc =
-              {
-                  .vertex_desc          = vertex_desc,
-                  .vertex_shader_code   = vertex_spirv.slice(),
-                  .fragment_shader_code = fragment_spirv.slice(),
-                  .bind_group_layouts   = {},
-                  .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-              },
+          .material   = &material,
           .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),
           .indices    = indices.bytes(),

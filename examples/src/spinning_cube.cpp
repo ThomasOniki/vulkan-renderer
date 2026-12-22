@@ -135,12 +135,12 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto pipeline =
+  auto material =
       vulkan_renderer::Material(vulkan_renderer::Material::Description{
           .vertex_desc          = vertex_desc,
           .vertex_shader_code   = vertex_spirv.slice(),
           .fragment_shader_code = fragment_spirv.slice(),
-          .bind_group_layouts   = {bind_group.layout()},
+          .bind_groups          = {&bind_group},
           .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
       });
 
@@ -169,8 +169,7 @@ int main() {
     render_ctx.bind_vertex_buffer(vbo, {0, vbo.padded_section_size()});
     render_ctx.bind_index_buffer(ibo, {0, ibo.padded_section_size()},
                                  VK_INDEX_TYPE_UINT16);
-    render_ctx.bind(bind_group, pipeline.layout());
-    render_ctx.bind(pipeline);
+    render_ctx.bind(material);
 
     render_ctx.draw_indexed({
         .indices    = {0, indices.len()},

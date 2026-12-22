@@ -19,14 +19,18 @@ public:
     };
 
     struct Object {
-      Material::Description pipeline_desc;
-      IndexType             index_type = IndexType::U32;
+      Material* material   = nullptr;
+      IndexType index_type = IndexType::U32;
 
       yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
       yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
 
-      constexpr bool operator==(this Object const&,
-                                Object const&) noexcept = default;
+      constexpr bool operator==(this Object const& self,
+                                Object const&      other) noexcept {
+        return &*self.material == &*other.material &&
+               self.index_type == other.index_type &&
+               self.vertices == other.indices;
+      }
     };
 
     yacsl::ranges::Slice<Object> objects;
@@ -45,8 +49,8 @@ public:
 
 private:
   struct DrawCall {
-    Material                                pipeline;
-    VkIndexType                             index_type;
+    Material*                               material   = nullptr;
+    VkIndexType                             index_type = VK_INDEX_TYPE_MAX_ENUM;
     yacsl::ranges::IntegerRange<yacsl::u32> indirect_draw_range;
   };
 

@@ -23,11 +23,9 @@ vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept;
 
 Material::Material(Description const& desc, VkRenderPass render_pass) noexcept
     : _vertex_attributes(desc.vertex_desc.attributes.len()),
-      _bind_group_layouts(desc.bind_group_layouts),
       _vertex_stride(desc.vertex_desc.stride), _topology(desc.topology),
       _vertex_shader_module(create_shader_module(desc.vertex_shader_code)),
       _fragment_shader_module(create_shader_module(desc.fragment_shader_code)),
-      _layout(create_pipeline_layout(desc.bind_group_layouts)),
       _render_pass(render_pass) {
   for (auto const index : desc.vertex_desc.attributes.indices()) {
     _vertex_attributes[index] = {
@@ -38,6 +36,18 @@ Material::Material(Description const& desc, VkRenderPass render_pass) noexcept
         .offset = desc.vertex_desc.attributes[index].offset,
     };
   }
+
+  yacsl::containers::Vector32<VkDescriptorSetLayout> set_layouts;
+  set_layouts.reserve(desc.bind_groups.len());
+  _descriptor_sets.reserve(desc.bind_groups.len());
+  for (auto const& group : desc.bind_groups) {
+    set_layouts.push(group->_layout);
+    _descriptor_sets.push_range(group->_sets);
+    _descriptor_set_instance_counts.push(group->_sets.len());
+  }
+
+  _layout = create_pipeline_layout(set_layouts.slice());
+  log_debug("Created pipeline layout {}", _layout);
 
   if (render_pass != VK_NULL_HANDLE) {
     init();

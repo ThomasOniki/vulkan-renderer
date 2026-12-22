@@ -335,12 +335,35 @@ void RenderContext::clear(
 }
 
 void RenderContext::bind(this RenderContext const& self,
-                         Material&                 pipeline) noexcept {
-  pipeline.update_render_pass(self._render_pass);
+                         Material&                 material) noexcept {
+  material.update_render_pass(self._render_pass);
+
+  yacsl::containers::Vector32<VkDescriptorSet> sets;
+  yacsl::u32                                   set_index = 0;
+
+  if (material._descriptor_sets.len() > 0) {
+    for (yacsl::u32 count : material._descriptor_set_instance_counts) {
+      if (count == 1) {
+        sets.push(material._descriptor_sets[set_index]);
+      } else {
+        yacsl::debug::assert_eq_unchecked(
+            count, self._cmd_bufs.len(),
+            "Tried to bind material that references a BindGroup created "
+            "with another DrawContext!");
+        sets.push(material._descriptor_sets[set_index + self._frame_index]);
+      }
+      set_index += count;
+    }
+    STATE->vk.CmdBindDescriptorSets(
+        self._cmd_bufs[self._frame_index], VK_PIPELINE_BIND_POINT_GRAPHICS,
+        material._layout, 0, sets.len(), sets.data(), 0, nullptr);
+    log_trace1("Bound descriptor sets {}", sets);
+  }
+
   STATE->vk.CmdBindPipeline(self._cmd_bufs[self._frame_index],
                             VK_PIPELINE_BIND_POINT_GRAPHICS,
-                            pipeline._pipeline);
-  log_trace1("Bound graphics pipeline {}", pipeline._pipeline);
+                            material._pipeline);
+  log_trace1("Bound graphics pipeline {}", material._pipeline);
 }
 
 void RenderContext::bind_index_buffer(
@@ -361,16 +384,6 @@ void RenderContext::bind_vertex_buffer(
                                  handles.len(), handles.data(), offsets.data());
   log_trace1("Bound bytes [{}, {}) of vertex buffer {}", *range.begin(),
              *range.end(), buffer._buffer);
-}
-
-void RenderContext::bind(this RenderContext& self, BindGroup const& group,
-                         VkPipelineLayout pipeline_layout) noexcept {
-  STATE->vk.CmdBindDescriptorSets(
-      self._cmd_bufs[self._frame_index],
-      self._render_pass != VK_NULL_HANDLE ? VK_PIPELINE_BIND_POINT_GRAPHICS
-                                          : VK_PIPELINE_BIND_POINT_COMPUTE,
-      pipeline_layout, 0, 1, &group._sets[self._frame_index], 0, nullptr);
-  log_trace1("Bound descriptor set {}", group);
 }
 
 void RenderContext::draw(this RenderContext const& self, Draw draw) noexcept {

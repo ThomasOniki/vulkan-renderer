@@ -22,7 +22,7 @@ using yacsl::containers::HashMap, yacsl::containers::Vector,
 
 namespace {
 struct Key {
-  Material::Description         pipeline_desc;
+  Material*                     material;
   Scene::Description::IndexType index_type = Scene::Description::IndexType::U16;
 
   constexpr bool operator==(this Key const&, Key const&) = default;
@@ -32,8 +32,8 @@ struct Hash {
   constexpr usize operator()(this Hash const& /*self*/,
                              Key const& key) noexcept {
     return static_cast<u32>(key.index_type) * 123 ^
-           key.pipeline_desc.vertex_desc.stride * 456 ^
-           key.pipeline_desc.vertex_desc.attributes.len() * 789;
+           key.material->_vertex_stride * 456 ^
+           key.material->_vertex_attributes.len() * 789;
   }
 };
 } // namespace
@@ -52,8 +52,8 @@ Scene RenderContext::load_scene(this RenderContext const& /*self*/,
   for (usize const obj_index : desc.objects.indices()) {
     auto inserted = index_map.try_insert(
         Key{
-            .pipeline_desc = desc.objects[obj_index].pipeline_desc,
-            .index_type    = desc.objects[obj_index].index_type,
+            .material   = &*desc.objects[obj_index].material,
+            .index_type = desc.objects[obj_index].index_type,
         },
         1ZU, obj_index);
     if (inserted.is_error()) {
@@ -63,7 +63,7 @@ Scene RenderContext::load_scene(this RenderContext const& /*self*/,
 
   for (auto const& [key, mapped_indices] : index_map) {
     draw_calls.push(Scene::DrawCall{
-        .pipeline   = Material(key.pipeline_desc, VK_NULL_HANDLE),
+        .material   = key.material,
         .index_type = key.index_type == Scene::Description::IndexType::U16
                           ? VK_INDEX_TYPE_UINT16
                           : VK_INDEX_TYPE_UINT32,
@@ -75,7 +75,7 @@ Scene RenderContext::load_scene(this RenderContext const& /*self*/,
             },
     });
     for (auto const index : mapped_indices) {
-      u32 stride = desc.objects[index].pipeline_desc.vertex_desc.stride;
+      u32 stride = desc.objects[index].material->_vertex_stride;
       vertices.resize((vertices.len() + stride - 1) -
                       (vertices.len() + stride - 1) % stride);
 
@@ -118,7 +118,7 @@ void RenderContext::render_scene(this RenderContext const& self,
                              {0, scene._index_buffer.padded_section_size()},
                              index_type);
     }
-    self.bind(draw_call.pipeline);
+    self.bind(*draw_call.material);
 
     self.draw_indexed_indirect(scene._indirect_buffer,
                                draw_call.indirect_draw_range);

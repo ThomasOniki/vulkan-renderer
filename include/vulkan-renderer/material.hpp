@@ -2,8 +2,10 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
+#include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -21,8 +23,7 @@ public:
     yacsl::ranges::Slice<yacsl::u8 const> vertex_shader_code   = {nullptr, 0ZU};
     yacsl::ranges::Slice<yacsl::u8 const> fragment_shader_code = {nullptr, 0ZU};
 
-    yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
-        bind_group_layouts;
+    yacsl::ranges::Slice<BindGroup* const, yacsl::u32> bind_groups;
 
     VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
@@ -74,9 +75,10 @@ public:
 
 public:
   yacsl::containers::Vector32<VkVertexInputAttributeDescription>
-                                                     _vertex_attributes;
-  yacsl::containers::Vector32<VkDescriptorSetLayout> _bind_group_layouts;
-  yacsl::u32                                         _vertex_stride = 0;
+                                               _vertex_attributes;
+  yacsl::containers::Vector32<VkDescriptorSet> _descriptor_sets;
+  yacsl::containers::Vector32<yacsl::u32>      _descriptor_set_instance_counts;
+  yacsl::u32                                   _vertex_stride = 0;
 
   VkPrimitiveTopology _topology               = VK_PRIMITIVE_TOPOLOGY_MAX_ENUM;
   VkShaderModule      _vertex_shader_module   = VK_NULL_HANDLE;

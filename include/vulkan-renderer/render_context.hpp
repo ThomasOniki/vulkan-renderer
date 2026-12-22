@@ -4,6 +4,7 @@
 
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
@@ -81,8 +82,6 @@ public:
   void render_scene(this RenderContext const& self,
                     Scene const& scene) noexcept VULKAN_RENDERER_API;
 
-  void bind(this RenderContext const& self,
-            Material&                 pipeline) noexcept VULKAN_RENDERER_API;
   void bind_index_buffer(this RenderContext const&               self,
                          GPUBuffer const&                        buffer,
                          yacsl::ranges::IntegerRange<yacsl::u64> range,
@@ -92,8 +91,8 @@ public:
                      yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
       VULKAN_RENDERER_API;
 
-  void bind(this RenderContext& self, BindGroup const& group,
-            VkPipelineLayout pipeline_layout) noexcept VULKAN_RENDERER_API;
+  void bind(this RenderContext const& self,
+            Material&                 material) noexcept VULKAN_RENDERER_API;
 
   struct Draw {
     yacsl::ranges::IntegerRange<yacsl::u32> vertices;
