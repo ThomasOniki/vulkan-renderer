@@ -2,6 +2,7 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/texture.hpp"
+#include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
@@ -105,8 +106,8 @@ BindGroup::BindGroup(Description const& desc) noexcept
     for (auto const& ubo : desc.ubos) {
       VkDescriptorBufferInfo buf_info = {
           .buffer = ubo.buffer->_buffer,
-          .offset = ubo.buffer->padded_section_size() * i,
-          .range  = ubo.buffer->padded_section_size(),
+          .offset = ubo.buffer->_section_size * i,
+          .range  = ubo.buffer->_section_size,
       };
       writes.push(VkWriteDescriptorSet{
           .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,

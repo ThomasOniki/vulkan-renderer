@@ -13,6 +13,7 @@
 namespace vulkan_renderer {
 
 class GPUBuffer;
+class UniformBuffer;
 class Texture;
 
 class BindGroup {
@@ -20,7 +21,11 @@ public:
   struct Description {
     yacsl::u32 instance_count = 0;
 
-    struct Buffer {
+    struct UniformBuffer {
+      yacsl::containers::RefWrapper<vulkan_renderer::UniformBuffer> buffer;
+      VkShaderStageFlags                                            visibility;
+    };
+    struct StorageBuffer {
       yacsl::containers::RefWrapper<GPUBuffer> buffer;
       VkShaderStageFlags                       visibility;
     };
@@ -30,9 +35,9 @@ public:
     };
 
     // These must have instance_count sections.
-    yacsl::ranges::Slice<Buffer const, yacsl::u32>  ubos;
-    yacsl::ranges::Slice<Buffer const, yacsl::u32>  ssbos;
-    yacsl::ranges::Slice<Texture const, yacsl::u32> textures;
+    yacsl::ranges::Slice<UniformBuffer const, yacsl::u32> ubos;
+    yacsl::ranges::Slice<StorageBuffer const, yacsl::u32> ssbos;
+    yacsl::ranges::Slice<Texture const, yacsl::u32>       textures;
 
     constexpr bool operator==(this Description, Description) = default;
   };

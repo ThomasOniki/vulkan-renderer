@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <vulkan/vulkan_core.h>
 
+#include "common.hpp"
 #include "vulkan-renderer/compute_context.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "yacsl/containers/option.hpp"
@@ -16,38 +17,9 @@
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 
-namespace yacsl::fmt {
-template <typename T> class Formatter;
-} // namespace yacsl::fmt
-
 using yacsl::u8, yacsl::u32, yacsl::usize, yacsl::containers::Option,
     yacsl::ranges::Slice;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug;
-
-namespace {
-enum class StrongUsage : VkBufferUsageFlags {};
-} // namespace
-
-template <> class yacsl::fmt::Formatter<StrongUsage> {
-public:
-  constexpr char const* parse(this Formatter& /*self*/,
-                              char const* fmt) noexcept {
-    return fmt + 2;
-  }
-  void format(this Formatter const& /*self*/, containers::String& buf,
-              StrongUsage flags) noexcept {
-    if (flags != StrongUsage{0}) {
-      for (u32 i = 0; i < sizeof(VkBufferUsageFlags) * CHAR_BIT; ++i) {
-        auto masked = static_cast<VkBufferUsageFlags>(flags) & (1U << i);
-        if (masked > 0) {
-          fmt::format_to(buf, "{}|",
-                         static_cast<VkBufferUsageFlagBits>(masked));
-        }
-      }
-      buf.resize(buf.len() - 1);
-    }
-  }
-};
 
 namespace vulkan_renderer {
 
@@ -77,39 +49,15 @@ GPUBuffer::GPUBuffer(Layout layout, VkBufferUsageFlags usage,
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
   }
 
-  yacsl::u32 const   queue_family_index = STATE->device_info.queue_family_index;
-  VkBufferCreateInfo info               = {
-      .sType                 = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-      .size                  = layout.section_count * _padded_section_size,
-      .usage                 = usage,
-      .sharingMode           = VK_SHARING_MODE_EXCLUSIVE,
-      .queueFamilyIndexCount = 1,
-      .pQueueFamilyIndices   = &queue_family_index,
-  };
-  assert_eq(STATE->vk.CreateBuffer(STATE->device, &info,
-                                   &STATE->vk_cpu_alloc_callbacks, &_buffer),
-            VK_SUCCESS);
-  log_debug("Created buffer {} with {} sections of {} ({} with padding) bytes, "
-            "usage {}, section alignment {}",
-            _buffer, layout.section_count, layout.section_size,
-            _padded_section_size, StrongUsage{usage}, align);
-
-  VkMemoryRequirements requirements;
-  STATE->vk.GetBufferMemoryRequirements(STATE->device, _buffer, &requirements);
-
-  VkMemoryAllocateInfo alloc_info = {
-      .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-      .allocationSize  = requirements.size,
-      .memoryTypeIndex = memory_type <= MemoryType::GPUOptimalReadWrite
+  auto [buf, mem] = create_buffer(
+      {.usage          = usage,
+       .size           = static_cast<VkDeviceSize>(_padded_section_size *
+                                                   layout.section_count),
+       .mem_type_index = memory_type <= MemoryType::GPUOptimalReadWrite
                              ? STATE->device_info.optimal_memory_type_index
-                             : STATE->device_info.mappable_memory_type_index,
-  };
-  assert_eq(STATE->vk.AllocateMemory(STATE->device, &alloc_info,
-                                     &STATE->vk_cpu_alloc_callbacks, &_memory),
-            VK_SUCCESS);
-
-  assert_eq(STATE->vk.BindBufferMemory(STATE->device, _buffer, _memory, 0),
-            VK_SUCCESS);
+                             : STATE->device_info.mappable_memory_type_index});
+  _buffer = buf;
+  _memory = mem;
 
   if (memory_type == MemoryType::AlwaysMap) {
     assert_eq(STATE->vk.MapMemory(STATE->device, _memory, 0, VK_WHOLE_SIZE, 0,

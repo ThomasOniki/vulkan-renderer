@@ -45,6 +45,9 @@ int main() {
   constexpr auto indices = StackArray<u16, 3, usize>{0, 1, 2};
   auto ibo = GPUBuffer(indices.bytes(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 
+  auto window     = vulkan_renderer::Window({800, 800}, "hello triangle");
+  auto render_ctx = window.create_render_context();
+
   auto vertex_desc = VertexDesc{
       .attributes = {{
           .type   = VertexAttributeType::F32x2,
@@ -70,9 +73,7 @@ int main() {
     alignas(8) Vec2<yacsl::f32> mouse_pos = {};
     alignas(4) bool mouse_pressed         = false;
   };
-  auto ubo = GPUBuffer(
-      {.section_size = sizeof(UniformData), .section_count = 2},
-      VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, GPUBuffer::MemoryType::AlwaysMap);
+  auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
   auto bind_group = vulkan_renderer::BindGroup({
       .instance_count = 2,
@@ -93,17 +94,12 @@ int main() {
       .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
-  auto window = vulkan_renderer::Window({800, 800}, "hello triangle");
-
-  auto render_ctx = window.create_render_context();
-
   while (!window.should_close()) {
     UniformData ubo_data = {
         .mouse_pos     = window.mouse_pos_normalized(),
         .mouse_pressed = window.key_pressed(vulkan_renderer::Window::Key::LMB),
     };
-    ubo.write(yacsl::memory::bytes_of(ubo_data),
-              {.section = render_ctx.frame_index()});
+    render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
 
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
     render_ctx.bind_index_buffer(ibo, {0, indices.len()}, VK_INDEX_TYPE_UINT16);

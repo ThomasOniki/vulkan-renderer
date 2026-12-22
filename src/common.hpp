@@ -1,11 +1,19 @@
 #pragma once
 
+#include "yacsl/containers/tuple.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan_renderer {
 
+struct BufferInfo {
+  VkBufferUsageFlags usage;
+  VkDeviceSize       size;
+  yacsl::u32         mem_type_index;
+};
+yacsl::containers::Tuple<VkBuffer, VkDeviceMemory>
+create_buffer(BufferInfo buffer_info) noexcept;
 VkImageView      create_image_view(VkImage image, VkFormat format) noexcept;
 VkSemaphore      create_semaphore() noexcept;
 VkFence          create_fence(VkFenceCreateFlags flags) noexcept;

@@ -3,6 +3,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "vulkan-renderer/compiler/export.hpp"
+#include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/image/color_space.hpp"
@@ -60,6 +61,14 @@ public:
   [[nodiscard]] auto frame_index(this RenderContext const& self) noexcept {
     return self._frame_index;
   }
+
+  [[nodiscard]] UniformBuffer
+  create_ubo(this RenderContext const& self,
+             yacsl::usize              size) noexcept VULKAN_RENDERER_API;
+
+  void write_to(this RenderContext const& self, UniformBuffer const& ubo,
+                yacsl::ranges::Slice<yacsl::u8 const> data) noexcept
+      VULKAN_RENDERER_API;
 
   void draw_frame(this RenderContext& self) noexcept VULKAN_RENDERER_API;
 

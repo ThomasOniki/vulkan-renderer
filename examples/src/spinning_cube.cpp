@@ -31,31 +31,6 @@ int main() {
 
   auto window = vulkan_renderer::Window({800, 800}, "textured spinning cube");
 
-  struct UBOData {
-    alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
-  };
-
-  auto ubo = vulkan_renderer::GPUBuffer(
-      {
-          .section_size  = sizeof(UBOData),
-          .section_count = 2,
-      },
-      VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-      vulkan_renderer::GPUBuffer::MemoryType::AlwaysMap);
-
-  auto texture =
-      vulkan_renderer::Texture::open_file(
-          VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
-          .value();
-
-  auto bind_group = vulkan_renderer::BindGroup({
-      .instance_count = 2,
-      .ubos     = {{.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT}},
-      .ssbos    = {},
-      .textures = {{.texture    = texture,
-                    .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
-  });
-
   struct Vertex {
     yacsl::math::Vec3<yacsl::f32> pos;
     yacsl::math::Vec2<yacsl::f32> uv;
@@ -142,6 +117,26 @@ int main() {
       .stride = sizeof(Vertex),
   };
 
+  auto render_ctx = window.create_render_context();
+
+  struct UniformData {
+    alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
+  };
+  auto ubo = render_ctx.create_ubo(sizeof(UniformData));
+
+  auto texture =
+      vulkan_renderer::Texture::open_file(
+          VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
+          .value();
+
+  auto bind_group = vulkan_renderer::BindGroup({
+      .instance_count = 2,
+      .ubos     = {{.buffer = ubo, .visibility = VK_SHADER_STAGE_VERTEX_BIT}},
+      .ssbos    = {},
+      .textures = {{.texture    = texture,
+                    .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
+  });
+
   auto pipeline = vulkan_renderer::RenderPipeline(
       vulkan_renderer::RenderPipeline::Description{
           .vertex_desc          = vertex_desc,
@@ -151,12 +146,10 @@ int main() {
           .topology             = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
       });
 
-  auto render_ctx = window.create_render_context();
-
   float time = 0;
 
   while (!window.should_close()) {
-    UBOData ubo_data = {
+    UniformData ubo_data = {
         .mpv = yacsl::math::project<yacsl::f32>({
                    .aspect =
                        static_cast<yacsl::f32>(window.framebuffer_size()[0]) /
@@ -168,8 +161,9 @@ int main() {
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 2}) *
                yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
     };
-    ubo.write(yacsl::memory::bytes_of(ubo_data),
-              {.section = render_ctx.frame_index()});
+
+    render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
+
     time += 0.001F;
 
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});

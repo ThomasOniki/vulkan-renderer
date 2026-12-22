@@ -131,6 +131,33 @@ RenderContext::RenderContext(InitInfo info) noexcept
   }
 }
 
+UniformBuffer RenderContext::create_ubo(this RenderContext const& self,
+                                        yacsl::usize size) noexcept {
+  auto align = yacsl::math::max(STATE->device_info.buffer_map_flush_align,
+                                STATE->device_info.ubo_align);
+  auto section_size =
+      yacsl::math::round_up_to_multiple(static_cast<VkDeviceSize>(size), align);
+
+  auto [buf, mem] = create_buffer({
+      .usage          = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+      .size           = section_size * self._cmd_bufs.len(),
+      .mem_type_index = STATE->device_info.mappable_memory_type_index,
+  });
+  void* mapped    = nullptr;
+  assert_eq(
+      STATE->vk.MapMemory(STATE->device, mem, 0, VK_WHOLE_SIZE, 0, &mapped),
+      VK_SUCCESS);
+
+  return {section_size, buf, mem, mapped};
+}
+
+void RenderContext::write_to(
+    this RenderContext const& self, UniformBuffer const& ubo,
+    yacsl::ranges::Slice<yacsl::u8 const> data) noexcept {
+  yacsl::memory::copy(data, static_cast<yacsl::u8*>(ubo._mapped) +
+                                ubo._section_size * self._frame_index);
+}
+
 void RenderContext::draw_frame(this RenderContext& self) noexcept {
   STATE->vk.CmdEndRenderPass(self._cmd_bufs[self._frame_index]);
   log_trace1("Ended render pass");
