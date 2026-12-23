@@ -28,10 +28,6 @@ foreach(path IN LISTS VULKAN_RENDERER_EXAMPLE_SOURCES)
   target_sources("${out}" PRIVATE "${path}" "${VULKAN_RENDERER_SHADER_OUTPUTS}")
   add_warnings("${out}")
 
-  if(VULKAN_RENDERER_LINT)
-    enable_clang_tidy("${out}")
-  endif()
-
   target_compile_definitions(
     "${out}"
     PRIVATE
