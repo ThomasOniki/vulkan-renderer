@@ -4,6 +4,7 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
+#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/texture.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -11,6 +12,7 @@
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/containers/vector.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
@@ -18,9 +20,9 @@
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/bytes_of.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/time/duration.hpp"
+#include "yacsl/time/timer.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "vulkan-renderer/shader.hpp"
-#include "yacsl/containers/vector.hpp"
 
 using vulkan_renderer::Scene, vulkan_renderer::Shader;
 using yacsl::containers::StackArray;
@@ -146,7 +148,7 @@ int main() {
 
   Scene scene = render_ctx.load_scene({.objects = objects.slice()});
 
-  float time = 0;
+  yacsl::time::Timer timer;
 
   while (!window.should_close()) {
     UniformData ubo_data = {
@@ -159,11 +161,10 @@ int main() {
                    .zfar  = 500,
                }) *
                yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 2}) *
-               yacsl::math::rotate_y(time) * yacsl::math::rotate_x(time),
+               yacsl::math::rotate_y(timer.get().to_secs_f32() * 2) *
+               yacsl::math::rotate_x(timer.get().to_secs_f32() * 2),
     };
     render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
-
-    time += 0.001F;
 
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
     render_ctx.render_scene(scene);
