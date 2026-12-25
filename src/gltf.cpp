@@ -63,12 +63,14 @@ struct Accessor {
   u32                 count;
   u32                 stride;
 };
-struct Mesh {
-  u32        first_index   = 0;
-  u32        index_count   = 0;
-  u32        vertex_offset = 0;
-  VertexDesc vertex_desc;
+struct Primitive {
+  u32                 first_index   = 0;
+  u32                 index_count   = 0;
+  u32                 vertex_offset = 0;
+  VertexDesc          vertex_desc;
+  VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 };
+using Mesh = Vector32<Primitive>;
 struct State {
   RenderContext* ctx = nullptr;
 
@@ -144,6 +146,8 @@ parse_header(State* state, yacsl::ranges::StringView read) noexcept {
   VAL_GET(Object, root, parsed.value_unchecked());
   state->root = yacsl::memory::move(root);
 
+  log_trace1("The JSON: {}", state->root);
+
   if (read.len() == 0) {
     return NIL;
   }
@@ -216,7 +220,7 @@ get_type(yacsl::ranges::GenericStringView<char, u32> type, u32 component_type) {
     if (type == "SCALAR") {
       return VertexAttributeType::U16x2;
     }
-    log_error("Only SCALAR is supported for GL_FLOAT, not {}", type);
+    log_error("Only SCALAR is supported for GL_UNSIGNED_SHORT, not {}", type);
     return UnsupportedContents;
   }
   log_error("Component type {} ({#x}) is unsupported!", component_type,
@@ -314,6 +318,36 @@ static Result<Nil, Error> create_mesh(State* state, f64 index) noexcept {
     return NIL;
   }
 
+  OBJ_GET(Array, json_meshes, state->root, "meshes");
+  ARR_GET(Object, json_mesh, json_meshes, static_cast<u32>(index));
+  OBJ_GET(Array, json_primitives, json_mesh, "primitives");
+
+  auto& mesh = state->meshes[static_cast<u32>(index)].emplace();
+  mesh.resize(json_primitives.len());
+
+  for (auto const i : json_primitives.indices()) {
+    VAL_GET(Object, json_primitive, json_primitives[i]);
+
+    auto& primitive = mesh[i];
+
+    auto mode_opt = json_primitive.get_option("mode");
+    if (mode_opt.is_value()) {
+      VAL_GET(f64, mode, mode_opt.value_unchecked());
+      if (mode == 0) {
+        primitive.topology = VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
+      } else if (mode == 1) {
+        primitive.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+      } else if (mode == 4) {
+        primitive.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+      } else {
+        log_error("Invalid topology {}! It must be GL_POINTS, GL_LINES or "
+                  "GL_TRIANGLES.",
+                  mode);
+        return InvalidContents;
+      }
+    }
+  }
+
   return NIL;
 }
 
@@ -346,7 +380,10 @@ static Result<Nil, Error> parse_node(State* state, f64 index,
 
     for (auto const& child : children) {
       VAL_GET(f64, node_index, child);
-      parse_node(state, node_index, transform);
+      auto res = parse_node(state, node_index, transform);
+      if (res.is_error()) {
+        return res.error_unchecked();
+      }
     }
   }
   return NIL;
@@ -405,7 +442,10 @@ RenderContext::load_gltf(this RenderContext&    self,
 
     for (auto const& node : scene_nodes) {
       VAL_GET(f64, node_idx, node);
-      auto loaded = parse_node(&state, node_idx, yacsl::math::identity<f32>());
+      auto res = parse_node(&state, node_idx, yacsl::math::identity<f32>());
+      if (res.is_error()) [[unlikely]] {
+        return res.error_unchecked();
+      }
     }
   }
 
