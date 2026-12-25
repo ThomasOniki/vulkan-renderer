@@ -74,6 +74,7 @@ public:
     UnsupportedVersion,
     InvalidJSON,
     InvalidContents,
+    UnsupportedContents,
   };
 
   [[nodiscard]] yacsl::containers::Result<yacsl::containers::Vector<Scene>,

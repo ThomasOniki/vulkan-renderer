@@ -6,10 +6,12 @@
 namespace vulkan_renderer {
 
 enum class VertexAttributeType : yacsl::u8;
+enum class VertexAttributeUsage : yacsl::u8;
 
 struct VertexAttribute {
-  VertexAttributeType type;
-  yacsl::u32          offset;
+  VertexAttributeType  type   = VertexAttributeType{0};
+  VertexAttributeUsage usage  = VertexAttributeUsage{0};
+  yacsl::u32           offset = 0;
 
   constexpr bool operator==(this VertexAttribute,
                             VertexAttribute) noexcept = default;
@@ -17,7 +19,7 @@ struct VertexAttribute {
 
 struct VertexDesc {
   yacsl::containers::Vector32<VertexAttribute> attributes;
-  yacsl::u32                                   stride;
+  yacsl::u32                                   stride = 0;
 
   constexpr bool operator==(this VertexDesc const&,
                             VertexDesc const&) noexcept = default;
@@ -63,6 +65,13 @@ enum class VertexAttributeType : yacsl::u8 {
   F32x2,
   F32x3,
   F32x4,
+};
+
+enum class VertexAttributeUsage : yacsl::u8 {
+  Custom,
+  Position,
+  Normal,
+  Texcoord0,
 };
 
 } // namespace vulkan_renderer
