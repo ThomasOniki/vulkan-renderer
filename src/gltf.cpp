@@ -14,13 +14,15 @@ namespace vulkan_renderer {
 
 using yacsl::containers::Option, yacsl::containers::Result;
 using yacsl::containers::Vector, yacsl::containers::Vector32;
+using yacsl::debug::log_error, yacsl::debug::log_trace1;
 using yacsl::math::Mat4, yacsl::f32, yacsl::f64, yacsl::u32, yacsl::u8;
-using yacsl::memory::MainArenaAllocator, yacsl::debug::log_error;
+using yacsl::memory::MainArenaAllocator;
 using yacsl::utils::NIL, yacsl::utils::Nil;
-using Object = yacsl::json::Object<MainArenaAllocator, u32>;
-using Array  = yacsl::json::Array<MainArenaAllocator, u32>;
-using Value  = yacsl::json::Value<MainArenaAllocator, u32>;
-using Error  = RenderContext::LoadGLTFError;
+using Object     = yacsl::json::Object<MainArenaAllocator, u32>;
+using Array      = yacsl::json::Array<MainArenaAllocator, u32>;
+using Value      = yacsl::json::Value<MainArenaAllocator, u32>;
+using JSONString = yacsl::json::String<MainArenaAllocator, u32>;
+using Error      = RenderContext::LoadGLTFError;
 using enum Error;
 
 #define VAL_GET(type, var, val)                                                \
@@ -33,7 +35,7 @@ using enum Error;
 #define OBJ_GET(type, var, obj, key)                                           \
   auto _##var##_opt_var = (obj).get_option(key);                               \
   if (_##var##_opt_var.is_nil()) [[unlikely]] {                                \
-    log_error("Could not find JSON value {}[{}]", #obj, key);                  \
+    log_error("Could not find JSON value {}[{?}]", #obj, key);                 \
     return InvalidContents;                                                    \
   }                                                                            \
   if (!_##var##_opt_var.value_unchecked().data.is_a<type>()) [[unlikely]] {    \
@@ -55,6 +57,12 @@ using enum Error;
   type const& var = arr[index].data.get_unchecked<type>();
 
 namespace {
+struct Accessor {
+  VertexAttributeType data_type;
+  u32                 offset;
+  u32                 count;
+  u32                 stride;
+};
 struct Mesh {
   u32        first_index   = 0;
   u32        index_count   = 0;
@@ -66,6 +74,8 @@ struct State {
 
   Object                         root;
   yacsl::ranges::Slice<u8 const> bin_buffer;
+
+  Vector32<Accessor> accessors;
 
   Vector32<Option<Mesh>> meshes;
   Vector32<u8>           indices;
@@ -155,7 +165,121 @@ parse_header(State* state, yacsl::ranges::StringView read) noexcept {
     return FileTruncated;
   }
 
-  state->bin_buffer = read.bytes();
+  state->bin_buffer = {read.bytes().data(), chunk_length};
+
+  return NIL;
+}
+
+static Result<Nil, Error> validate_buffers(State* state) noexcept {
+  OBJ_GET(Array, buffers, state->root, "buffers");
+
+  if (buffers.len() > 1) {
+    log_error("There must be exactly one buffer pointing to the binary chunk. "
+              "URIs to external files are not supported.");
+    return UnsupportedContents;
+  }
+  VAL_GET(Object, buffer, buffers[0]);
+  if (buffer.contains("uri")) {
+    log_error("There must be exactly one buffer pointing to the binary chunk. "
+              "URIs to external files are not supported.");
+    return UnsupportedContents;
+  }
+  OBJ_GET(f64, buffer_len, buffer, "byteLength");
+  if (static_cast<u32>(buffer_len) != state->bin_buffer.len()) {
+    log_error("The size of the buffer ({}) doesn't match that of the binary "
+              "chunk ({}).",
+              buffer_len, state->bin_buffer.len());
+    return UnsupportedContents;
+  }
+
+  return NIL;
+}
+
+static Result<VertexAttributeType, Error>
+get_type(yacsl::ranges::GenericStringView<char, u32> type, u32 component_type) {
+  using enum VertexAttributeType;
+  using yacsl::operator""_u32;
+
+  u32 gl_float          = 0x1406;
+  u32 gl_unsigned_short = 0x1403;
+  if (component_type == gl_float) {
+    if (type == "VEC2") {
+      return VertexAttributeType::F32x2;
+    }
+    if (type == "VEC3") {
+      return VertexAttributeType::F32x3;
+    }
+    log_error("Only VEC2 and VEC3 are supported for GL_FLOAT, not {}", type);
+    return UnsupportedContents;
+  }
+  if (component_type == gl_unsigned_short) {
+    if (type == "SCALAR") {
+      return VertexAttributeType::U16x2;
+    }
+    log_error("Only SCALAR is supported for GL_FLOAT, not {}", type);
+    return UnsupportedContents;
+  }
+  log_error("Component type {} ({#x}) is unsupported!", component_type,
+            component_type);
+  return UnsupportedContents;
+}
+
+static Result<Nil, Error> parse_accessors(State* state) noexcept {
+  OBJ_GET(Array, accessors, state->root, "accessors");
+  OBJ_GET(Array, buffer_views, state->root, "bufferViews");
+
+  state->accessors.resize(accessors.len());
+
+  for (auto const i : accessors.indices()) {
+    auto& accessor = state->accessors[i];
+
+    VAL_GET(Object, json_accessor, accessors[i]);
+
+    OBJ_GET(f64, component_type, json_accessor, "componentType");
+    OBJ_GET(JSONString, type, json_accessor, "type");
+
+    auto type_res = get_type(type.view(), static_cast<u32>(component_type));
+    if (type_res.is_error()) [[unlikely]] {
+      return type_res.error_unchecked();
+    }
+    accessor.data_type = type_res.value_unchecked();
+
+    OBJ_GET(f64, count, json_accessor, "count");
+    accessor.count = static_cast<u32>(count);
+
+    OBJ_GET(f64, view_index, json_accessor, "bufferView");
+    if (view_index > buffer_views.len()) {
+      log_error(
+          "accessor {} points buffer view {} which doesn't exist (there are "
+          "only {})",
+          i, view_index, buffer_views.len());
+      return InvalidContents;
+    }
+
+    ARR_GET(Object, view, buffer_views, static_cast<u32>(view_index));
+
+    auto stride_opt = view.get_option("stride");
+    if (stride_opt.is_value()) {
+      VAL_GET(f64, stride, stride_opt.value_unchecked());
+      accessor.stride = static_cast<u32>(stride);
+    } else {
+      accessor.stride = static_cast<u32>(accessor.data_type) & 0B11111;
+    }
+
+    OBJ_GET(f64, view_offset, view, "byteOffset");
+    accessor.offset = static_cast<u32>(view_offset);
+
+    auto offset_opt = json_accessor.get_option("byteOffset");
+    if (offset_opt.is_value()) {
+      VAL_GET(f64, offset, offset_opt.value_unchecked());
+      accessor.offset += static_cast<u32>(offset);
+    }
+
+    log_trace1(
+        "accessors[{}]: data_type = {}, offset = {}, count = {}, stride = {}",
+        i, accessor.data_type, accessor.offset, accessor.count,
+        accessor.stride);
+  }
 
   return NIL;
 }
@@ -251,12 +375,22 @@ RenderContext::load_gltf(this RenderContext&    self,
 
   State state = {.ctx = &self};
 
-  auto read   = file.value_unchecked().read_chars();
-  auto parsed = parse_header(&state, read.view());
-  if (parsed.is_error()) [[unlikely]] {
+  auto read       = file.value_unchecked().read_chars();
+  auto header_res = parse_header(&state, read.view());
+  if (header_res.is_error()) [[unlikely]] {
     arena.reset();
     swap(arena, MainArenaAllocator::INSTANCE);
-    return parsed.error_unchecked();
+    return header_res.error_unchecked();
+  }
+
+  auto buffer_res = validate_buffers(&state);
+  if (buffer_res.is_error()) [[unlikely]] {
+    return buffer_res.error_unchecked();
+  }
+
+  auto accessor_res = parse_accessors(&state);
+  if (accessor_res.is_error()) [[unlikely]] {
+    return accessor_res.error_unchecked();
   }
 
   OBJ_GET(Array, json_scenes, state.root, "scenes");
