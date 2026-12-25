@@ -24,7 +24,7 @@ public:
                               char const* fmt) noexcept {
     return fmt + 2;
   }
-  void format(this Formatter const& /*self*/, containers::String& buf,
+  void format(this Formatter const& /*self*/, containers::String* buf,
               StrongUsage flags) noexcept {
     if (flags != StrongUsage{0}) {
       for (u32 i = 0; i < sizeof(VkBufferUsageFlags) * CHAR_BIT; ++i) {
@@ -34,7 +34,7 @@ public:
                          static_cast<VkBufferUsageFlagBits>(masked));
         }
       }
-      buf.resize(buf.len() - 1);
+      buf->resize(buf->len() - 1);
     }
   }
 };
