@@ -4,6 +4,7 @@
 #include "yacsl/fs/file.hpp"
 #include "yacsl/json/json.hpp"
 #include "yacsl/math/matrix.hpp"
+#include "yacsl/math/transformations.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/utils/nil.hpp"
@@ -17,7 +18,8 @@ using yacsl::utils::NIL, yacsl::utils::Nil;
 using Object = yacsl::json::Object<MainArenaAllocator, u32>;
 using Array  = yacsl::json::Array<MainArenaAllocator, u32>;
 using Value  = yacsl::json::Value<MainArenaAllocator, u32>;
-using enum RenderContext::LoadGLTFError;
+using Error  = RenderContext::LoadGLTFError;
+using enum Error;
 
 #define VAL_GETP(var, val, type)                                               \
   do {                                                                         \
@@ -61,12 +63,10 @@ struct State {
   Array const*  scenes = nullptr;
   Array const*  nodes  = nullptr;
   Array const*  meshes = nullptr;
-
-  Mat4<f32> transform;
 };
 } // namespace
 
-static Result<Value, RenderContext::LoadGLTFError>
+static Result<Value, Error>
 parse_header(yacsl::ranges::StringView read) noexcept {
   if (read.len() > yacsl::meta::Limits<u32>::MAX) {
     return FileTooLarge;
@@ -110,11 +110,47 @@ parse_header(yacsl::ranges::StringView read) noexcept {
   return parsed.value_unchecked();
 }
 
-static Result<Nil, RenderContext::LoadGLTFError> parse_node(State* state,
-                                                            f64    index) {
+static Result<Mat4<f32>, Error> get_transform(Object const& node) {
+  auto translation_opt = node.get_option("translation");
+
+  auto transform = yacsl::math::identity<f32>();
+
+  if (translation_opt.is_value()) {
+    Array const* translation = nullptr;
+    VAL_GETP(translation, translation_opt.value_unchecked(), Array);
+    if (translation->len() != 3) {
+      log_error("node[\"translation\"] must be a number[3]!");
+      return InvalidContents;
+    }
+    f64 const* x = nullptr;
+    f64 const* y = nullptr;
+    f64 const* z = nullptr;
+    VAL_GETP(x, (*translation)[0], f64);
+    VAL_GETP(y, (*translation)[1], f64);
+    VAL_GETP(z, (*translation)[2], f64);
+
+    transform = yacsl::math::translate<f32>({
+        static_cast<f32>(*x),
+        static_cast<f32>(*y),
+        static_cast<f32>(*z),
+    });
+  }
+
+  return transform;
+}
+
+static Result<Nil, Error> parse_node(State* state, f64 index,
+                                     Mat4<f32> parent_transform) {
   yacsl::debug::log_trace1("Parsing node #{}...", index);
   Object const* node_obj = nullptr;
   ARR_GETP(node_obj, *state->nodes, Object, static_cast<u32>(index));
+
+  auto transform_res = get_transform(*node_obj);
+  if (transform_res.is_error()) [[unlikely]] {
+    return transform_res.error_unchecked();
+  }
+  auto transform = transform_res.value_unchecked() * parent_transform;
+
   auto children_opt = node_obj->get_option("children");
   if (children_opt.is_value()) {
     Array const* children = nullptr;
@@ -123,13 +159,13 @@ static Result<Nil, RenderContext::LoadGLTFError> parse_node(State* state,
     for (auto const& child : *children) {
       f64 const* pnode_index = nullptr;
       VAL_GETP(pnode_index, child, f64);
-      parse_node(state, index);
+      parse_node(state, index, transform);
     }
   }
   return NIL;
 }
 
-Result<Vector<Scene>, RenderContext::LoadGLTFError>
+Result<Vector<Scene>, Error>
 RenderContext::load_gltf(this RenderContext&    self,
                          yacsl::fs::Path const& path) noexcept {
   if (path.extension() != "glb") [[unlikely]] {
@@ -176,7 +212,7 @@ RenderContext::load_gltf(this RenderContext&    self,
     for (auto const& node : *scene_nodes) {
       f64 const* node_idx = nullptr;
       VAL_GETP(node_idx, node, f64);
-      auto loaded = parse_node(&state, *node_idx);
+      auto loaded = parse_node(&state, *node_idx, yacsl::math::identity<f32>());
     }
   }
 

@@ -33,6 +33,7 @@ Checks: >
   -readability-math-missing-parentheses,
   -readability-redundant-access-specifiers,
   -readability-container-data-pointer,
+  -readability-identifier-length,
   -modernize-deprecated-headers,
   -modernize-avoid-c-arrays,
   -modernize-use-trailing-return-type,
@@ -70,8 +71,6 @@ CheckOptions:
     value: ::yacsl::memory::forward
   - key: cppcoreguidelines-rvalue-reference-param-not-moved.MoveFunction
     value: ::yacsl::memory::move
-  - key: readability-identifier-length.IgnoredVariableNames
-    value: _
   - key: cppcoreguidelines-avoid-do-while.IgnoreMacros
     value: true
   - key: readability-function-cognitive-complexity.IgnoreMacros
