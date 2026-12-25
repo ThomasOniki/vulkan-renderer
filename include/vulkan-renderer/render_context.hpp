@@ -8,6 +8,7 @@
 #include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/fs/common.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
@@ -64,6 +65,22 @@ public:
   load_scene(this RenderContext const& self,
              Scene::Description const& desc) noexcept VULKAN_RENDERER_API;
 
+  enum class LoadGLTFError : yacsl::u8 {
+    NotGLB,
+    FileOpenFailed,
+    FileTooLarge,
+    FileTruncated,
+    InvalidHeader,
+    UnsupportedVersion,
+    InvalidJSON,
+    InvalidContents,
+  };
+
+  [[nodiscard]] yacsl::containers::Result<yacsl::containers::Vector<Scene>,
+                                          LoadGLTFError>
+  load_gltf(this RenderContext&    self,
+            yacsl::fs::Path const& path) noexcept VULKAN_RENDERER_API;
+
   [[nodiscard]] UniformBuffer
   create_ubo(this RenderContext const& self,
              yacsl::usize              size) noexcept VULKAN_RENDERER_API;
@@ -80,6 +97,13 @@ public:
 
   void render_scene(this RenderContext const& self,
                     Scene const& scene) noexcept VULKAN_RENDERER_API;
+
+  void render_scenes(this RenderContext const&         self,
+                     yacsl::ranges::Slice<Scene const> scenes) noexcept {
+    for (auto const& scene : scenes) {
+      self.render_scene(scene);
+    }
+  }
 
   void bind_index_buffer(this RenderContext const&               self,
                          GPUBuffer const&                        buffer,
