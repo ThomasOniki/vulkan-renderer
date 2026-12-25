@@ -56,6 +56,11 @@ using enum Error;
   } /*NOLINTNEXTLINE(bugprone-macro-parentheses)*/                             \
   type const& var = arr[index].data.get_unchecked<type>();
 
+#define PROPAGATE(res)                                                         \
+  if ((res).is_error()) [[unlikely]] {                                         \
+    return (res).error_unchecked();                                            \
+  }
+
 namespace {
 struct Accessor {
   VertexAttributeType data_type;
@@ -244,9 +249,7 @@ static Result<Nil, Error> parse_accessors(State* state) noexcept {
     OBJ_GET(JSONString, type, json_accessor, "type");
 
     auto type_res = get_type(type.view(), static_cast<u32>(component_type));
-    if (type_res.is_error()) [[unlikely]] {
-      return type_res.error_unchecked();
-    }
+    PROPAGATE(type_res);
     accessor.data_type = type_res.value_unchecked();
 
     OBJ_GET(f64, count, json_accessor, "count");
@@ -411,15 +414,13 @@ static Result<Nil, Error> store_vertices(State* state, Primitive* primitive,
 
     auto const& accessor = state->accessors[static_cast<u32>(accessor_idx)];
 
-    auto usage = vertex_attrib_usage(attrib_name);
-    if (usage.is_error()) [[unlikely]] {
-      return usage.error_unchecked();
-    }
+    auto usage_res = vertex_attrib_usage(attrib_name);
+    PROPAGATE(usage_res);
     auto type = accessor.data_type;
 
     primitive->vertex_desc.attributes.push(VertexAttribute{
         .type   = type,
-        .usage  = usage.value_unchecked(),
+        .usage  = usage_res.value_unchecked(),
         .offset = primitive->vertex_desc.stride,
     });
     primitive->vertex_desc.stride += size_of_type(type);
@@ -464,20 +465,14 @@ static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
     auto& primitive = mesh[i];
 
     auto topology_res = get_topology(json_primitive);
-    if (topology_res.is_error()) [[unlikely]] {
-      return topology_res.error_unchecked();
-    }
+    PROPAGATE(topology_res);
     primitive.topology = topology_res.value_unchecked();
 
     auto indices_res = store_indices(state, &primitive, json_primitive);
-    if (indices_res.is_error()) [[unlikely]] {
-      return indices_res.error_unchecked();
-    }
+    PROPAGATE(indices_res);
 
     auto vertices_res = store_vertices(state, &primitive, json_primitive);
-    if (vertices_res.is_error()) [[unlikely]] {
-      return vertices_res.error_unchecked();
-    }
+    PROPAGATE(vertices_res);
   }
 
   return NIL;
@@ -492,18 +487,14 @@ static Result<Nil, Error> parse_node(State* state, f64 index,
   ARR_GET(Object, node_obj, nodes, static_cast<u32>(index));
 
   auto transform_res = get_transform(node_obj);
-  if (transform_res.is_error()) [[unlikely]] {
-    return transform_res.error_unchecked();
-  }
+  PROPAGATE(transform_res);
   auto transform = transform_res.value_unchecked() * parent_transform;
 
   auto mesh_index_opt = node_obj.get_option("mesh");
   if (mesh_index_opt.is_value()) {
     VAL_GET(f64, mesh_index, mesh_index_opt.value_unchecked());
-    auto res = create_mesh(state, mesh_index);
-    if (res.is_error()) [[unlikely]] {
-      return res.error_unchecked();
-    }
+    auto mesh_res = create_mesh(state, mesh_index);
+    PROPAGATE(mesh_res);
   }
 
   auto children_opt = node_obj.get_option("children");
@@ -512,10 +503,8 @@ static Result<Nil, Error> parse_node(State* state, f64 index,
 
     for (auto const& child : children) {
       VAL_GET(f64, node_index, child);
-      auto res = parse_node(state, node_index, transform);
-      if (res.is_error()) {
-        return res.error_unchecked();
-      }
+      auto node_res = parse_node(state, node_index, transform);
+      PROPAGATE(node_res);
     }
   }
   return NIL;
@@ -553,14 +542,10 @@ RenderContext::load_gltf(this RenderContext&    self,
   }
 
   auto buffer_res = validate_buffers(&state);
-  if (buffer_res.is_error()) [[unlikely]] {
-    return buffer_res.error_unchecked();
-  }
+  PROPAGATE(buffer_res);
 
   auto accessor_res = parse_accessors(&state);
-  if (accessor_res.is_error()) [[unlikely]] {
-    return accessor_res.error_unchecked();
-  }
+  PROPAGATE(accessor_res);
 
   OBJ_GET(Array, json_scenes, state.root, "scenes");
   Vector<Scene> scenes;
@@ -574,10 +559,9 @@ RenderContext::load_gltf(this RenderContext&    self,
 
     for (auto const& node : scene_nodes) {
       VAL_GET(f64, node_idx, node);
-      auto res = parse_node(&state, node_idx, yacsl::math::identity<f32>());
-      if (res.is_error()) [[unlikely]] {
-        return res.error_unchecked();
-      }
+      auto node_res =
+          parse_node(&state, node_idx, yacsl::math::identity<f32>());
+      PROPAGATE(node_res);
     }
   }
 
