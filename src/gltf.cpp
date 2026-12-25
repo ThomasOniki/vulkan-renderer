@@ -68,7 +68,8 @@ struct Primitive {
   u32                 index_count   = 0;
   u32                 vertex_offset = 0;
   VertexDesc          vertex_desc;
-  VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  VkPrimitiveTopology topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  VkIndexType         index_type = VK_INDEX_TYPE_MAX_ENUM;
 };
 using Mesh = Vector32<Primitive>;
 struct State {
@@ -267,7 +268,7 @@ static Result<Nil, Error> parse_accessors(State* state) noexcept {
       VAL_GET(f64, stride, stride_opt.value_unchecked());
       accessor.stride = static_cast<u32>(stride);
     } else {
-      accessor.stride = static_cast<u32>(accessor.data_type) & 0B11111;
+      accessor.stride = size_of_type(accessor.data_type);
     }
 
     OBJ_GET(f64, view_offset, view, "byteOffset");
@@ -313,16 +314,70 @@ static Result<Mat4<f32>, Error> get_transform(Object const& node) {
   return transform;
 }
 
-static Result<Nil, Error> create_mesh(State* state, f64 index) noexcept {
-  if (state->meshes[static_cast<u32>(index)].is_value()) {
+static void store_accessor_data(State const& state, u8* data, u32 stride,
+                                Accessor accessor) {
+  log_trace1("src accessor: stride = {}, type = {}, count = {}, offset = {}",
+             accessor.stride, accessor.data_type, accessor.count,
+             accessor.offset);
+  log_trace1("dst address: {}, dst stride: {}", static_cast<void const*>(data),
+             stride);
+
+  u8 const* base = state.bin_buffer.data() + accessor.offset;
+  for (u32 i = 0; i < accessor.count; ++i) {
+    yacsl::memory::copy({base + yacsl::usize{i} * accessor.stride,
+                         size_of_type(accessor.data_type)},
+                        data + yacsl::usize{i} * stride);
+  }
+}
+
+static Result<VertexAttributeUsage, Error>
+vertex_attrib_usage(JSONString const& name) noexcept {
+  using enum VertexAttributeUsage;
+  if (name == "POSITION") {
+    return Position;
+  }
+  if (name == "NORMAL") {
+    return Normal;
+  }
+  if (name == "TEXCOORD_0") {
+    return TexCoord0;
+  }
+  log_error("Invalid or unsupported vertex attribute {}!", name);
+  return UnsupportedContents;
+}
+
+static Result<VkPrimitiveTopology, Error>
+get_topology(Object const& primitive) {
+  auto mode_opt = primitive.get_option("mode");
+  if (mode_opt.is_nil()) {
+    return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  }
+  VAL_GET(f64, mode, mode_opt.value_unchecked());
+  if (mode == 0) {
+    return VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
+  }
+  if (mode == 1) {
+    return VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+  }
+  if (mode == 4) {
+    return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  }
+  log_error("Invalid topology {}! It must be GL_POINTS, GL_LINES or "
+            "GL_TRIANGLES.",
+            mode);
+  return InvalidContents;
+}
+
+static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
+  if (state->meshes[static_cast<u32>(mesh_index)].is_value()) {
     return NIL;
   }
 
   OBJ_GET(Array, json_meshes, state->root, "meshes");
-  ARR_GET(Object, json_mesh, json_meshes, static_cast<u32>(index));
+  ARR_GET(Object, json_mesh, json_meshes, static_cast<u32>(mesh_index));
   OBJ_GET(Array, json_primitives, json_mesh, "primitives");
 
-  auto& mesh = state->meshes[static_cast<u32>(index)].emplace();
+  auto& mesh = state->meshes[static_cast<u32>(mesh_index)].emplace();
   mesh.resize(json_primitives.len());
 
   for (auto const i : json_primitives.indices()) {
@@ -330,21 +385,79 @@ static Result<Nil, Error> create_mesh(State* state, f64 index) noexcept {
 
     auto& primitive = mesh[i];
 
-    auto mode_opt = json_primitive.get_option("mode");
-    if (mode_opt.is_value()) {
-      VAL_GET(f64, mode, mode_opt.value_unchecked());
-      if (mode == 0) {
-        primitive.topology = VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
-      } else if (mode == 1) {
-        primitive.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
-      } else if (mode == 4) {
-        primitive.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-      } else {
-        log_error("Invalid topology {}! It must be GL_POINTS, GL_LINES or "
-                  "GL_TRIANGLES.",
-                  mode);
+    auto topology_res = get_topology(json_primitive);
+    if (topology_res.is_error()) [[unlikely]] {
+      return topology_res.error_unchecked();
+    }
+    primitive.topology = topology_res.value_unchecked();
+
+    OBJ_GET(f64, indices_accessor_idx, json_primitive, "indices");
+    if (indices_accessor_idx < 0 ||
+        indices_accessor_idx > state->accessors.len()) {
+      log_error("accessor {} does not exist (there are {})",
+                indices_accessor_idx, state->accessors.len());
+      return InvalidContents;
+    }
+
+    auto const& indices_accessor =
+        state->accessors[static_cast<u32>(indices_accessor_idx)];
+    if (indices_accessor.data_type == VertexAttributeType::U16x2) {
+      primitive.index_type = VK_INDEX_TYPE_UINT16;
+    } else {
+      primitive.index_type = VK_INDEX_TYPE_UINT32;
+    }
+
+    auto grown = state->indices.grow(indices_accessor.count *
+                                     size_of_type(indices_accessor.data_type));
+
+    store_accessor_data(*state, grown.data(),
+                        size_of_type(indices_accessor.data_type),
+                        indices_accessor);
+
+    OBJ_GET(Object, attributes, json_primitive, "attributes");
+
+    Vector32<u32> accessor_indices;
+    accessor_indices.reserve(attributes.pair_count());
+
+    Option<u32> vertex_count = NIL;
+
+    for (auto const& [attrib_name, accessor_idx_val] : attributes) {
+      VAL_GET(f64, accessor_idx, accessor_idx_val);
+      accessor_indices.push(static_cast<u32>(accessor_idx));
+
+      auto const& accessor = state->accessors[static_cast<u32>(accessor_idx)];
+
+      auto usage = vertex_attrib_usage(attrib_name);
+      if (usage.is_error()) [[unlikely]] {
+        return usage.error_unchecked();
+      }
+      auto type = accessor.data_type;
+
+      primitive.vertex_desc.attributes.push(VertexAttribute{
+          .type   = type,
+          .usage  = usage.value_unchecked(),
+          .offset = primitive.vertex_desc.stride,
+      });
+      primitive.vertex_desc.stride += size_of_type(type);
+
+      if (vertex_count.is_nil()) {
+        vertex_count = accessor.count;
+      } else if (vertex_count != accessor.count) {
+        log_error("All vertex attribute accessors must have the same count! "
+                  "Got {} and {}.",
+                  vertex_count, accessor.count);
         return InvalidContents;
       }
+    }
+
+    u8* base =
+        state->vertices
+            .grow(primitive.vertex_desc.stride * vertex_count.value_or(0))
+            .data();
+    for (auto const idx_idx : accessor_indices.indices()) {
+      store_accessor_data(*state, base, primitive.vertex_desc.stride,
+                          state->accessors[accessor_indices[idx_idx]]);
+      base += size_of_type(primitive.vertex_desc.attributes[idx_idx].type);
     }
   }
 
@@ -353,7 +466,7 @@ static Result<Nil, Error> create_mesh(State* state, f64 index) noexcept {
 
 static Result<Nil, Error> parse_node(State* state, f64 index,
                                      Mat4<f32> parent_transform) {
-  yacsl::debug::log_trace1("Parsing node #{}...", index);
+  log_trace1("Parsing node #{}...", index);
 
   OBJ_GET(Array, nodes, state->root, "nodes");
 

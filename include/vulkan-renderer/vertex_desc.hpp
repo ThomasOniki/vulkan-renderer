@@ -25,8 +25,6 @@ struct VertexDesc {
                             VertexDesc const&) noexcept = default;
 };
 
-// size = type & 0B11111
-// component_type = type >> 5
 enum class VertexAttributeType : yacsl::u8 {
   U8x1  = 1 | 0 << 5,
   U8x2  = 2 | 0 << 5,
@@ -62,11 +60,15 @@ enum class VertexAttributeType : yacsl::u8 {
   F32x4 = 16 | 7 << 5,
 };
 
+constexpr yacsl::u32 size_of_type(VertexAttributeType type) {
+  return static_cast<yacsl::u32>(type) & 0B11111;
+}
+
 enum class VertexAttributeUsage : yacsl::u8 {
   Custom,
   Position,
   Normal,
-  Texcoord0,
+  TexCoord0,
 };
 
 } // namespace vulkan_renderer
