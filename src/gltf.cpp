@@ -21,48 +21,42 @@ using Value  = yacsl::json::Value<MainArenaAllocator, u32>;
 using Error  = RenderContext::LoadGLTFError;
 using enum Error;
 
-#define VAL_GETP(var, val, type)                                               \
-  do {                                                                         \
-    auto&& _val = val;                                                         \
-    if (!_val.data.is_a<type>()) [[unlikely]] {                                \
-      log_error("JSON value was not of type {}", #type);                       \
-      return InvalidContents;                                                  \
-    }                                                                          \
-    auto& _var = var;                                                          \
-    _var       = &_val.data.get_unchecked<type>();                             \
-  } while (false)
+#define VAL_GET(type, var, val)                                                \
+  if (!(val).data.is_a<type>()) [[unlikely]] {                                 \
+    log_error("JSON value not of type {}", #type);                             \
+    return InvalidContents;                                                    \
+  } /*NOLINTNEXTLINE(bugprone-macro-parentheses)*/                             \
+  type const& var = (val).data.get_unchecked<type>();
 
-#define OBJ_GETP(var, obj, type, key)                                          \
-  do {                                                                         \
-    auto _opt = (obj).get_option(key);                                         \
-    if (_opt.is_nil() || !_opt.value_unchecked().data.is_a<type>())            \
-        [[unlikely]] {                                                         \
-      log_error("Could not find JSON entry at key {}", key);                   \
-      return InvalidContents;                                                  \
-    }                                                                          \
-    auto& _var = var;                                                          \
-    _var       = &_opt.value_unchecked().data.get_unchecked<type>();           \
-  } while (false)
+#define OBJ_GET(type, var, obj, key)                                           \
+  auto _##var##_opt_var = (obj).get_option(key);                               \
+  if (_##var##_opt_var.is_nil()) [[unlikely]] {                                \
+    log_error("Could not find JSON value {}[{}]", #obj, key);                  \
+    return InvalidContents;                                                    \
+  }                                                                            \
+  if (!_##var##_opt_var.value_unchecked().data.is_a<type>()) [[unlikely]] {    \
+    log_error("JSON value {}[{}] was not of type {}", #obj, key, #type);       \
+    return InvalidContents;                                                    \
+  } /*NOLINTNEXTLINE(bugprone-macro-parentheses)*/                             \
+  type const& var =                                                            \
+      _##var##_opt_var.value_unchecked().data.get_unchecked<type>();
 
-#define ARR_GETP(var, arr, type, index)                                        \
-  do {                                                                         \
-    if ((arr).len() < (index) || !(arr)[index].data.is_a<type>())              \
-        [[unlikely]] {                                                         \
-      log_error("JSON array doesn't have a {}th element!", index);             \
-      return InvalidContents;                                                  \
-    }                                                                          \
-    auto& _var = var;                                                          \
-    _var       = &(arr)[index].data.get_unchecked<type>();                     \
-  } while (false)
+#define ARR_GET(type, var, arr, index)                                         \
+  if ((arr).len() < (index)) [[unlikely]] {                                    \
+    log_error("Could not find JSON value {}[{}]", #arr, index);                \
+    return InvalidContents;                                                    \
+  }                                                                            \
+  if (!(arr)[index].data.is_a<type>()) [[unlikely]] {                          \
+    log_error("JSON value {}[{}] was not of type {}", #arr, index, #type);     \
+    return InvalidContents;                                                    \
+  } /*NOLINTNEXTLINE(bugprone-macro-parentheses)*/                             \
+  type const& var = arr[index].data.get_unchecked<type>();
 
 namespace {
 struct State {
   RenderContext* ctx = nullptr;
 
-  Object const* root   = nullptr;
-  Array const*  scenes = nullptr;
-  Array const*  nodes  = nullptr;
-  Array const*  meshes = nullptr;
+  Object const* root = nullptr;
 };
 } // namespace
 
@@ -104,6 +98,7 @@ parse_header(yacsl::ranges::StringView read) noexcept {
   auto parsed = yacsl::json::parse<MainArenaAllocator, u32>(
       {read.data() + 20, chunk_length});
   if (parsed.is_error()) {
+    log_error("Invalid JSON: {}", parsed.error_unchecked());
     return InvalidJSON;
   }
 
@@ -116,23 +111,19 @@ static Result<Mat4<f32>, Error> get_transform(Object const& node) {
   auto transform = yacsl::math::identity<f32>();
 
   if (translation_opt.is_value()) {
-    Array const* translation = nullptr;
-    VAL_GETP(translation, translation_opt.value_unchecked(), Array);
-    if (translation->len() != 3) {
+    VAL_GET(Array, translation, translation_opt.value_unchecked());
+    if (translation.len() != 3) {
       log_error("node[\"translation\"] must be a number[3]!");
       return InvalidContents;
     }
-    f64 const* x = nullptr;
-    f64 const* y = nullptr;
-    f64 const* z = nullptr;
-    VAL_GETP(x, (*translation)[0], f64);
-    VAL_GETP(y, (*translation)[1], f64);
-    VAL_GETP(z, (*translation)[2], f64);
+    VAL_GET(f64, x, translation[0]);
+    VAL_GET(f64, y, translation[1]);
+    VAL_GET(f64, z, translation[2]);
 
     transform = yacsl::math::translate<f32>({
-        static_cast<f32>(*x),
-        static_cast<f32>(*y),
-        static_cast<f32>(*z),
+        static_cast<f32>(x),
+        static_cast<f32>(y),
+        static_cast<f32>(z),
     });
   }
 
@@ -142,24 +133,24 @@ static Result<Mat4<f32>, Error> get_transform(Object const& node) {
 static Result<Nil, Error> parse_node(State* state, f64 index,
                                      Mat4<f32> parent_transform) {
   yacsl::debug::log_trace1("Parsing node #{}...", index);
-  Object const* node_obj = nullptr;
-  ARR_GETP(node_obj, *state->nodes, Object, static_cast<u32>(index));
 
-  auto transform_res = get_transform(*node_obj);
+  OBJ_GET(Array, nodes, *state->root, "nodes");
+
+  ARR_GET(Object, node_obj, nodes, static_cast<u32>(index));
+
+  auto transform_res = get_transform(node_obj);
   if (transform_res.is_error()) [[unlikely]] {
     return transform_res.error_unchecked();
   }
   auto transform = transform_res.value_unchecked() * parent_transform;
 
-  auto children_opt = node_obj->get_option("children");
+  auto children_opt = node_obj.get_option("children");
   if (children_opt.is_value()) {
-    Array const* children = nullptr;
-    VAL_GETP(children, children_opt.value_unchecked(), Array);
+    VAL_GET(Array, children, children_opt.value_unchecked());
 
-    for (auto const& child : *children) {
-      f64 const* pnode_index = nullptr;
-      VAL_GETP(pnode_index, child, f64);
-      parse_node(state, index, transform);
+    for (auto const& child : children) {
+      VAL_GET(f64, node_index, child);
+      parse_node(state, node_index, transform);
     }
   }
   return NIL;
@@ -188,31 +179,27 @@ RenderContext::load_gltf(this RenderContext&    self,
 
   auto read   = file.value_unchecked().read_chars();
   auto parsed = parse_header(read.view());
-  if (parsed.is_error()) {
+  if (parsed.is_error()) [[unlikely]] {
     arena.reset();
     swap(arena, MainArenaAllocator::INSTANCE);
-    return InvalidJSON;
+    return parsed.error_unchecked();
   }
 
   State state = {.ctx = &self};
 
-  VAL_GETP(state.root, parsed.value_unchecked(), Object);
-  OBJ_GETP(state.nodes, *state.root, Array, "nodes");
-  OBJ_GETP(state.meshes, *state.root, Array, "meshes");
-  OBJ_GETP(state.scenes, *state.root, Array, "scenes");
+  VAL_GET(Object, root, parsed.value_unchecked());
+  state.root = &root;
 
+  OBJ_GET(Array, json_scenes, *state.root, "scenes");
   Vector<Scene> scenes;
 
-  for (auto const& scene : *state.scenes) {
-    Object const* scene_obj = nullptr;
-    VAL_GETP(scene_obj, scene, Object);
-    Array const* scene_nodes = nullptr;
-    OBJ_GETP(scene_nodes, *scene_obj, Array, "nodes");
+  for (auto const& scene : json_scenes) {
+    VAL_GET(Object, scene_obj, scene);
+    OBJ_GET(Array, scene_nodes, scene_obj, "nodes");
 
-    for (auto const& node : *scene_nodes) {
-      f64 const* node_idx = nullptr;
-      VAL_GETP(node_idx, node, f64);
-      auto loaded = parse_node(&state, *node_idx, yacsl::math::identity<f32>());
+    for (auto const& node : scene_nodes) {
+      VAL_GET(f64, node_idx, node);
+      auto loaded = parse_node(&state, node_idx, yacsl::math::identity<f32>());
     }
   }
 
