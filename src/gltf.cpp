@@ -368,6 +368,84 @@ get_topology(Object const& primitive) {
   return InvalidContents;
 }
 
+static Result<Nil, Error> store_indices(State* state, Primitive* primitive,
+                                        Object const& json_primitive) noexcept {
+  OBJ_GET(f64, indices_accessor_idx, json_primitive, "indices");
+  if (indices_accessor_idx < 0 ||
+      indices_accessor_idx > state->accessors.len()) {
+    log_error("accessor {} does not exist (there are {})", indices_accessor_idx,
+              state->accessors.len());
+    return InvalidContents;
+  }
+
+  auto const& indices_accessor =
+      state->accessors[static_cast<u32>(indices_accessor_idx)];
+  if (indices_accessor.data_type == VertexAttributeType::U16x2) {
+    primitive->index_type = VK_INDEX_TYPE_UINT16;
+  } else {
+    primitive->index_type = VK_INDEX_TYPE_UINT32;
+  }
+
+  auto grown = state->indices.grow(indices_accessor.count *
+                                   size_of_type(indices_accessor.data_type));
+
+  store_accessor_data(*state, grown.data(),
+                      size_of_type(indices_accessor.data_type),
+                      indices_accessor);
+
+  return NIL;
+}
+
+static Result<Nil, Error> store_vertices(State* state, Primitive* primitive,
+                                         Object const& json_primitive) {
+  OBJ_GET(Object, attributes, json_primitive, "attributes");
+
+  Vector32<u32> accessor_indices;
+  accessor_indices.reserve(attributes.pair_count());
+
+  Option<u32> vertex_count = NIL;
+
+  for (auto const& [attrib_name, accessor_idx_val] : attributes) {
+    VAL_GET(f64, accessor_idx, accessor_idx_val);
+    accessor_indices.push(static_cast<u32>(accessor_idx));
+
+    auto const& accessor = state->accessors[static_cast<u32>(accessor_idx)];
+
+    auto usage = vertex_attrib_usage(attrib_name);
+    if (usage.is_error()) [[unlikely]] {
+      return usage.error_unchecked();
+    }
+    auto type = accessor.data_type;
+
+    primitive->vertex_desc.attributes.push(VertexAttribute{
+        .type   = type,
+        .usage  = usage.value_unchecked(),
+        .offset = primitive->vertex_desc.stride,
+    });
+    primitive->vertex_desc.stride += size_of_type(type);
+
+    if (vertex_count.is_nil()) {
+      vertex_count = accessor.count;
+    } else if (vertex_count != accessor.count) {
+      log_error("All vertex attribute accessors must have the same count! "
+                "Got {} and {}.",
+                vertex_count, accessor.count);
+      return InvalidContents;
+    }
+  }
+
+  u8* base = state->vertices
+                 .grow(primitive->vertex_desc.stride * vertex_count.value_or(0))
+                 .data();
+  for (auto const idx_idx : accessor_indices.indices()) {
+    store_accessor_data(*state, base, primitive->vertex_desc.stride,
+                        state->accessors[accessor_indices[idx_idx]]);
+    base += size_of_type(primitive->vertex_desc.attributes[idx_idx].type);
+  }
+
+  return NIL;
+}
+
 static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
   if (state->meshes[static_cast<u32>(mesh_index)].is_value()) {
     return NIL;
@@ -391,73 +469,14 @@ static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
     }
     primitive.topology = topology_res.value_unchecked();
 
-    OBJ_GET(f64, indices_accessor_idx, json_primitive, "indices");
-    if (indices_accessor_idx < 0 ||
-        indices_accessor_idx > state->accessors.len()) {
-      log_error("accessor {} does not exist (there are {})",
-                indices_accessor_idx, state->accessors.len());
-      return InvalidContents;
+    auto indices_res = store_indices(state, &primitive, json_primitive);
+    if (indices_res.is_error()) [[unlikely]] {
+      return indices_res.error_unchecked();
     }
 
-    auto const& indices_accessor =
-        state->accessors[static_cast<u32>(indices_accessor_idx)];
-    if (indices_accessor.data_type == VertexAttributeType::U16x2) {
-      primitive.index_type = VK_INDEX_TYPE_UINT16;
-    } else {
-      primitive.index_type = VK_INDEX_TYPE_UINT32;
-    }
-
-    auto grown = state->indices.grow(indices_accessor.count *
-                                     size_of_type(indices_accessor.data_type));
-
-    store_accessor_data(*state, grown.data(),
-                        size_of_type(indices_accessor.data_type),
-                        indices_accessor);
-
-    OBJ_GET(Object, attributes, json_primitive, "attributes");
-
-    Vector32<u32> accessor_indices;
-    accessor_indices.reserve(attributes.pair_count());
-
-    Option<u32> vertex_count = NIL;
-
-    for (auto const& [attrib_name, accessor_idx_val] : attributes) {
-      VAL_GET(f64, accessor_idx, accessor_idx_val);
-      accessor_indices.push(static_cast<u32>(accessor_idx));
-
-      auto const& accessor = state->accessors[static_cast<u32>(accessor_idx)];
-
-      auto usage = vertex_attrib_usage(attrib_name);
-      if (usage.is_error()) [[unlikely]] {
-        return usage.error_unchecked();
-      }
-      auto type = accessor.data_type;
-
-      primitive.vertex_desc.attributes.push(VertexAttribute{
-          .type   = type,
-          .usage  = usage.value_unchecked(),
-          .offset = primitive.vertex_desc.stride,
-      });
-      primitive.vertex_desc.stride += size_of_type(type);
-
-      if (vertex_count.is_nil()) {
-        vertex_count = accessor.count;
-      } else if (vertex_count != accessor.count) {
-        log_error("All vertex attribute accessors must have the same count! "
-                  "Got {} and {}.",
-                  vertex_count, accessor.count);
-        return InvalidContents;
-      }
-    }
-
-    u8* base =
-        state->vertices
-            .grow(primitive.vertex_desc.stride * vertex_count.value_or(0))
-            .data();
-    for (auto const idx_idx : accessor_indices.indices()) {
-      store_accessor_data(*state, base, primitive.vertex_desc.stride,
-                          state->accessors[accessor_indices[idx_idx]]);
-      base += size_of_type(primitive.vertex_desc.attributes[idx_idx].type);
+    auto vertices_res = store_vertices(state, &primitive, json_primitive);
+    if (vertices_res.is_error()) [[unlikely]] {
+      return vertices_res.error_unchecked();
     }
   }
 
