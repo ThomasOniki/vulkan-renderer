@@ -47,7 +47,7 @@ public:
   Scene(Scene const&)            = delete;
   Scene& operator=(Scene const&) = delete;
 
-private:
+public:
   struct DrawCall {
     Material*                               material   = nullptr;
     VkIndexType                             index_type = VK_INDEX_TYPE_MAX_ENUM;

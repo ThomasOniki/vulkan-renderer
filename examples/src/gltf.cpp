@@ -27,10 +27,10 @@ int main() {
       render_ctx.load_gltf(VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/suzanne.glb")
           .value();
 
-  //  while (!window.should_close()) {
-  //    render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
-  //    render_ctx.render_scenes(scenes.slice());
-  //    render_ctx.draw_frame();
-  //  }
+  while (!window.should_close()) {
+    render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});
+    render_ctx.render_scenes(scenes.slice());
+    render_ctx.draw_frame();
+  }
   yacsl::debug::flush_logger();
 }

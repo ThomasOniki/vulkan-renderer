@@ -1,5 +1,6 @@
 #include "vulkan-renderer/render_context.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
+#include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fs/file.hpp"
@@ -12,6 +13,7 @@
 
 namespace vulkan_renderer {
 
+using yacsl::containers::HashMap;
 using yacsl::containers::Option, yacsl::containers::Result;
 using yacsl::containers::Vector, yacsl::containers::Vector32;
 using yacsl::debug::log_error, yacsl::debug::log_trace1;
@@ -76,9 +78,30 @@ struct Primitive {
   VkPrimitiveTopology topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
   VkIndexType         index_type = VK_INDEX_TYPE_MAX_ENUM;
 };
+struct DrawCallDesc {
+  Material::Description material_desc;
+  VkIndexType           index_type = VK_INDEX_TYPE_MAX_ENUM;
+
+  constexpr bool operator==(this DrawCallDesc const&,
+                            DrawCallDesc const&) = default;
+};
+struct DrawCall {
+  Scene::DrawCall                        scene_call;
+  Vector32<VkDrawIndexedIndirectCommand> indirect_cmds;
+};
+struct Hash {
+  using SizeT = yacsl::usize;
+  SizeT operator()(this Hash const& /*self*/,
+                   DrawCallDesc const& desc) noexcept {
+    return static_cast<u32>(desc.index_type) ^
+           static_cast<u32>(desc.material_desc.topology) * 123 ^
+           desc.material_desc.vertex_desc.stride;
+  }
+};
 using Mesh = Vector32<Primitive>;
 struct State {
-  RenderContext* ctx = nullptr;
+  RenderContext*        ctx         = nullptr;
+  yacsl::memory::Arena* other_arena = nullptr;
 
   Object                         root;
   yacsl::ranges::Slice<u8 const> bin_buffer;
@@ -88,6 +111,8 @@ struct State {
   Vector32<Option<Mesh>> meshes;
   Vector32<u8>           indices;
   Vector32<u8>           vertices;
+
+  HashMap<DrawCallDesc, DrawCall, 0, MainArenaAllocator, Hash> draw_calls;
 };
 } // namespace
 
@@ -478,6 +503,54 @@ static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
   return NIL;
 }
 
+static void create_draw_call(State* state, Primitive const& primitive) {
+  DrawCallDesc call_desc = {
+      .material_desc =
+          {
+              .vertex_desc     = primitive.vertex_desc,
+              .vertex_shader   = nullptr,
+              .fragment_shader = nullptr,
+              .bind_groups     = {},
+              .topology        = primitive.topology,
+          },
+      .index_type = primitive.index_type,
+  };
+  VkDrawIndexedIndirectCommand indirect_cmd = {
+      .indexCount    = primitive.index_count,
+      .instanceCount = 1,
+      .firstIndex    = primitive.first_index,
+      .vertexOffset  = static_cast<yacsl::i32>(primitive.vertex_offset),
+      .firstInstance = 0,
+  };
+  DrawCall draw_call = {
+      .scene_call =
+          {
+              .material            = nullptr,
+              .index_type          = primitive.index_type,
+              .indirect_draw_range = {0, 1},
+          },
+      .indirect_cmds = {indirect_cmd},
+  };
+  auto inserted_res = state->draw_calls.try_insert(call_desc, draw_call);
+
+  if (inserted_res.is_value()) {
+    auto& inserted               = inserted_res.value_unchecked();
+    inserted.scene_call.material = static_cast<Material*>(
+        state->other_arena
+            ->allocate({.size = sizeof(Material), .align = alignof(Material)})
+            .data);
+    yacsl::memory::construct_at(inserted.scene_call.material,
+                                call_desc.material_desc);
+  } else {
+    auto& existing = inserted_res.error_unchecked();
+    existing.indirect_cmds.push(indirect_cmd);
+    existing.scene_call.indirect_draw_range = {
+        0,
+        existing.scene_call.indirect_draw_range.end() + 1,
+    };
+  }
+}
+
 static Result<Nil, Error> parse_node(State* state, f64 index,
                                      Mat4<f32> parent_transform) {
   log_trace1("Parsing node #{}...", index);
@@ -495,6 +568,11 @@ static Result<Nil, Error> parse_node(State* state, f64 index,
     VAL_GET(f64, mesh_index, mesh_index_opt.value_unchecked());
     auto mesh_res = create_mesh(state, mesh_index);
     PROPAGATE(mesh_res);
+
+    for (auto const& primitive :
+         state->meshes[static_cast<u32>(mesh_index)].value_unchecked()) {
+      create_draw_call(state, primitive);
+    }
   }
 
   auto children_opt = node_obj.get_option("children");
@@ -508,6 +586,36 @@ static Result<Nil, Error> parse_node(State* state, f64 index,
     }
   }
   return NIL;
+} // namespace vulkan_renderer
+
+static Scene create_scene(State* state) noexcept {
+  Scene                                  scene;
+  Vector32<VkDrawIndexedIndirectCommand> all_cmds;
+
+  for (auto const& [desc, call] : state->draw_calls) {
+    scene._draw_calls.push({
+        .material   = call.scene_call.material,
+        .index_type = call.scene_call.index_type,
+        .indirect_draw_range =
+            {
+                call.scene_call.indirect_draw_range.begin() + all_cmds.len(),
+                call.scene_call.indirect_draw_range.end() + all_cmds.len(),
+            },
+    });
+    all_cmds.push_range(call.indirect_cmds);
+  }
+
+  scene._vertex_buffer =
+      GPUBuffer({state->vertices.bytes().data(), state->vertices.bytes().len()},
+                VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+  scene._index_buffer =
+      GPUBuffer({state->indices.bytes().data(), state->indices.bytes().len()},
+                VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+  scene._indirect_buffer =
+      GPUBuffer({all_cmds.bytes().data(), all_cmds.bytes().len()},
+                VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
+
+  return scene;
 }
 
 Result<Vector<Scene>, Error>
@@ -527,16 +635,17 @@ RenderContext::load_gltf(this RenderContext&    self,
   auto file = yacsl::fs::File::open(path, yacsl::fs::OpenFlags::Read);
   if (file.is_error()) [[unlikely]] {
     swap(arena, MainArenaAllocator::INSTANCE);
-    arena.reset();
     return FileOpenFailed;
   }
 
-  State state = {.ctx = &self};
+  State state = {
+      .ctx         = &self,
+      .other_arena = &arena,
+  };
 
   auto read       = file.value_unchecked().read_chars();
   auto header_res = parse_header(&state, read.view());
   if (header_res.is_error()) [[unlikely]] {
-    arena.reset();
     swap(arena, MainArenaAllocator::INSTANCE);
     return header_res.error_unchecked();
   }
@@ -562,6 +671,11 @@ RenderContext::load_gltf(this RenderContext&    self,
       auto node_res =
           parse_node(&state, node_idx, yacsl::math::identity<f32>());
       PROPAGATE(node_res);
+    }
+
+    {
+      auto swapper = yacsl::memory::ArenaSwapper(arena);
+      scenes.push(create_scene(&state));
     }
   }
 
