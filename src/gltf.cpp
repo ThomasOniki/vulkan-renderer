@@ -534,10 +534,12 @@ static void create_draw_call(State* state, Primitive const& primitive) {
   auto inserted_res = state->draw_calls.try_insert(call_desc, draw_call);
 
   if (inserted_res.is_value()) {
+    auto swapper = yacsl::memory::ArenaSwapper(*state->other_arena);
+
     auto& inserted               = inserted_res.value_unchecked();
     inserted.scene_call.material = static_cast<Material*>(
-        state->other_arena
-            ->allocate({.size = sizeof(Material), .align = alignof(Material)})
+        MainArenaAllocator::INSTANCE
+            .allocate({.size = sizeof(Material), .align = alignof(Material)})
             .data);
     yacsl::memory::construct_at(inserted.scene_call.material,
                                 call_desc.material_desc);
@@ -659,8 +661,8 @@ RenderContext::load_gltf(this RenderContext&    self,
   OBJ_GET(Array, json_scenes, state.root, "scenes");
   Vector<Scene> scenes;
 
-  for (auto const& scene : json_scenes) {
-    VAL_GET(Object, scene_obj, scene);
+  for (auto const& scene_value : json_scenes) {
+    VAL_GET(Object, scene_obj, scene_value);
     OBJ_GET(Array, scene_nodes, scene_obj, "nodes");
 
     OBJ_GET(Array, meshes, state.root, "meshes");
@@ -673,9 +675,10 @@ RenderContext::load_gltf(this RenderContext&    self,
       PROPAGATE(node_res);
     }
 
+    Scene scene = create_scene(&state);
     {
       auto swapper = yacsl::memory::ArenaSwapper(arena);
-      scenes.push(create_scene(&state));
+      scenes.push(yacsl::memory::move(scene));
     }
   }
 
