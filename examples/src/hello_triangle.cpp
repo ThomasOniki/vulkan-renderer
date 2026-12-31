@@ -45,9 +45,8 @@ int main() {
   };
 
   auto vertex_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/vertex/hello_triangle.spv").value();
-  auto fragment_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/fragment/red.spv").value();
+      Shader::open_file(SHADER_DIR "/hello_triangle.vert").value();
+  auto fragment_shader = Shader::open_file(SHADER_DIR "/red.frag").value();
 
   auto material = vulkan_renderer::Material({
       .vertex_desc     = vertex_desc,
