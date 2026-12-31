@@ -17,7 +17,6 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
@@ -44,30 +43,29 @@ int main() {
       .stride     = sizeof(Vertex),
   };
 
-  auto objects = StackArray<Scene::Description::Object, 1, usize>({
-      {
-          .material =
-              {
-                  .vertex_desc = vertex_desc,
-                  .vertex_glsl = yacsl::fs::File::read_chars(
-                                     SHADER_DIR "/hello_triangle.vert")
-                                     .value(),
-                  .fragment_glsl =
-                      yacsl::fs::File::read_chars(SHADER_DIR "/red.frag")
-                          .value(),
-                  .bind_groups = {},
-                  .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-              },
-          .index_type = Scene::Description::IndexType::U16,
-          .vertices   = vertices.bytes(),
-          .indices    = indices.bytes(),
-      },
-  });
-
   auto window     = vulkan_renderer::Window({800, 800}, "hello triangle");
   auto render_ctx = window.create_render_context();
 
-  Scene scene = render_ctx.load_scene({.objects = objects.slice()});
+  auto scene =
+      vulkan_renderer::SceneBuilder()
+          .add_object({
+              .material =
+                  {
+                      .vertex_desc = vertex_desc,
+                      .vertex_glsl = yacsl::fs::File::read_chars(
+                                         SHADER_DIR "/hello_triangle.vert")
+                                         .value(),
+                      .fragment_glsl =
+                          yacsl::fs::File::read_chars(SHADER_DIR "/red.frag")
+                              .value(),
+                      .bind_groups = {},
+                      .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+                  },
+              .index_type = vulkan_renderer::IndexType::U16,
+              .vertices   = vertices.bytes(),
+              .indices    = indices.bytes(),
+          })
+          .build(render_ctx);
 
   while (!window.should_close()) {
     render_ctx.clear({.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F});

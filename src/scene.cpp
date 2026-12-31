@@ -26,8 +26,8 @@ using yacsl::debug::log_trace1, yacsl::debug::log_debug,
 
 namespace {
 struct Key {
-  Material                      material;
-  Scene::Description::IndexType index_type = Scene::Description::IndexType::U16;
+  Material  material;
+  IndexType index_type = IndexType::U16;
 
   constexpr bool operator==(this Key const&, Key const&) = default;
 };
@@ -234,8 +234,8 @@ vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept {
   }
 }
 
-Scene RenderContext::load_scene(this RenderContext const& self,
-                                Scene::Description const& desc) noexcept {
+Scene SceneBuilder::build(this SceneBuilder const& self,
+                          RenderContext const&     ctx) noexcept {
   Vector<u8>                             vertices;
   Vector<u8>                             indices;
   Vector32<VkDrawIndexedIndirectCommand> indirect_commands;
@@ -245,11 +245,11 @@ Scene RenderContext::load_scene(this RenderContext const& self,
       HashMap<Key, Vector<usize>, 8, yacsl::memory::MainArenaAllocator, Hash>(
           8);
 
-  for (usize const obj_index : desc.objects.indices()) {
+  for (usize const obj_index : self._objects.indices()) {
     auto inserted = index_map.try_insert(
         Key{
-            .material   = desc.objects[obj_index].material,
-            .index_type = desc.objects[obj_index].index_type,
+            .material   = self._objects[obj_index].material,
+            .index_type = self._objects[obj_index].index_type,
         },
         1ZU, obj_index);
     if (inserted.is_error()) {
@@ -268,10 +268,9 @@ Scene RenderContext::load_scene(this RenderContext const& self,
             key.material.vertex_glsl.view(), VK_SHADER_STAGE_VERTEX_BIT),
         .fragment_shader_module = create_shader_module(
             key.material.fragment_glsl.view(), VK_SHADER_STAGE_FRAGMENT_BIT),
-        .render_pass = self._render_pass,
-        .index_type  = key.index_type == Scene::Description::IndexType::U16
-                           ? VK_INDEX_TYPE_UINT16
-                           : VK_INDEX_TYPE_UINT32,
+        .render_pass = ctx._render_pass,
+        .index_type  = key.index_type == IndexType::U16 ? VK_INDEX_TYPE_UINT16
+                                                        : VK_INDEX_TYPE_UINT32,
         .indirect_draw_range =
             {
                 indirect_commands.len(),
@@ -307,22 +306,22 @@ Scene RenderContext::load_scene(this RenderContext const& self,
 
     draw_calls.push(draw_call);
     for (auto const index : mapped_indices) {
-      u32 stride = desc.objects[index].material.vertex_desc.stride;
+      u32 stride = self._objects[index].material.vertex_desc.stride;
       vertices.resize((vertices.len() + stride - 1) -
                       (vertices.len() + stride - 1) % stride);
 
-      auto index_size = static_cast<u32>(desc.objects[index].index_type);
+      auto index_size = static_cast<u32>(self._objects[index].index_type);
       indirect_commands.push({
           .indexCount =
-              static_cast<u32>(desc.objects[index].indices.len() / index_size),
+              static_cast<u32>(self._objects[index].indices.len() / index_size),
           .instanceCount = 1,
           .firstIndex    = static_cast<u32>(indices.len() / index_size),
           .vertexOffset  = static_cast<yacsl::i32>(vertices.len() / stride),
           .firstInstance = 0,
       });
 
-      vertices.push_range(desc.objects[index].vertices);
-      indices.push_range(desc.objects[index].indices);
+      vertices.push_range(self._objects[index].vertices);
+      indices.push_range(self._objects[index].indices);
     }
   }
 

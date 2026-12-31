@@ -124,27 +124,25 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
-      {
-          .material =
-              {
-                  .vertex_desc = vertex_desc,
-                  .vertex_glsl =
-                      yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert")
-                          .value(),
-                  .fragment_glsl =
-                      yacsl::fs::File::read_chars(SHADER_DIR "/texture.frag")
-                          .value(),
-                  .bind_groups = {&bind_group},
-                  .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-              },
-          .index_type = Scene::Description::IndexType::U16,
-          .vertices   = vertices.bytes(),
-          .indices    = indices.bytes(),
-      },
-  });
-
-  Scene scene = render_ctx.load_scene({.objects = objects.slice()});
+  auto scene = vulkan_renderer::SceneBuilder()
+                   .add_object({
+                       .material =
+                           {
+                               .vertex_desc   = vertex_desc,
+                               .vertex_glsl   = yacsl::fs::File::read_chars(
+                                                    SHADER_DIR "/3d.vert")
+                                                    .value(),
+                               .fragment_glsl = yacsl::fs::File::read_chars(
+                                                    SHADER_DIR "/texture.frag")
+                                                    .value(),
+                               .bind_groups   = {&bind_group},
+                               .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+                           },
+                       .index_type = vulkan_renderer::IndexType::U16,
+                       .vertices   = vertices.bytes(),
+                       .indices    = indices.bytes(),
+                   })
+                   .build(render_ctx);
 
   yacsl::time::Timer timer;
 

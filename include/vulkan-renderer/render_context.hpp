@@ -4,7 +4,6 @@
 
 #include "vulkan-renderer/bind_group.hpp"
 #include "vulkan-renderer/compiler/export.hpp"
-#include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/uniform_buffer.hpp"
 #include "yacsl/containers/function.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -18,7 +17,7 @@
 
 namespace vulkan_renderer {
 
-class GPUBuffer;
+class Scene;
 
 class RenderContext {
 public:
@@ -58,10 +57,6 @@ public:
   void clear(this RenderContext&                                 self,
              yacsl::image::Color<yacsl::image::Format::RGBA_F32> color) noexcept
       VULKAN_RENDERER_API;
-
-  [[nodiscard]] Scene
-  load_scene(this RenderContext const& self,
-             Scene::Description const& desc) noexcept VULKAN_RENDERER_API;
 
   [[nodiscard]] UniformBuffer
   create_ubo(this RenderContext const& self,
@@ -112,7 +107,7 @@ public:
   RenderContext& operator=(this RenderContext&,
                            RenderContext const&) noexcept = delete;
 
-private:
+public:
   VkFormat                      _format      = VK_FORMAT_UNDEFINED;
   yacsl::math::Vec2<yacsl::u32> _size        = {0, 0};
   VkRenderPass                  _render_pass = VK_NULL_HANDLE;

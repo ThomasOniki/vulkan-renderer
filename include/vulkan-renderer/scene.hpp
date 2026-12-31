@@ -9,29 +9,16 @@
 
 namespace vulkan_renderer {
 
+class RenderContext;
+
+// size = (usize)type
+enum class IndexType : yacsl::u8 {
+  U16 = 2,
+  U32 = 4,
+};
+
 class Scene {
 public:
-  struct Description {
-    // size = (usize)type
-    enum class IndexType : yacsl::u8 {
-      U16 = 2,
-      U32 = 4,
-    };
-
-    struct Object {
-      Material  material;
-      IndexType index_type = IndexType::U32;
-
-      yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
-      yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
-
-      constexpr bool operator==(this Object const& self,
-                                Object const&      other) noexcept = default;
-    };
-
-    yacsl::ranges::Slice<Object> objects;
-  };
-
   friend class RenderContext;
 
   Scene() noexcept = default;
@@ -65,6 +52,37 @@ public:
   GPUBuffer                               _index_buffer;
   GPUBuffer                               _vertex_buffer;
   GPUBuffer                               _indirect_buffer;
+};
+
+class SceneBuilder {
+public:
+  struct Object {
+    Material  material;
+    IndexType index_type = IndexType::U32;
+
+    yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
+    yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
+
+    constexpr bool operator==(this Object const& self,
+                              Object const&      other) noexcept = default;
+  };
+
+  template <yacsl::meta::MutableType Self>
+  Self&& add_object(this Self&& self, Object&& obj) noexcept {
+    self._objects.push(yacsl::memory::move(obj));
+    return yacsl::memory::forward<Self>(self);
+  }
+  template <yacsl::meta::MutableType Self>
+  Self&& add_object(this Self&& self, Object const& obj) noexcept {
+    self._objects.push(obj);
+    return yacsl::memory::forward<Self>(self);
+  }
+
+  Scene build(this SceneBuilder const& self,
+              RenderContext const&     ctx) noexcept VULKAN_RENDERER_API;
+
+private:
+  yacsl::containers::Vector<Object> _objects;
 };
 
 } // namespace vulkan_renderer
