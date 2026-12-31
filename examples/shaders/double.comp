@@ -1,4 +1,7 @@
-RWStructuredBuffer<uint32_t> ssbo;
+layout(binding = 0) buffer SSBO { uint values[]; } ssbo;
 
-[shader("compute")]
-void main(uint32_t3 tid: SV_DispatchThreadID) { ssbo[tid.x] = ssbo[tid.x] * 2; }
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+void main() {
+	ssbo.values[gl_GlobalInvocationID.x] = ssbo.values[gl_GlobalInvocationID.x] * 2;
+}

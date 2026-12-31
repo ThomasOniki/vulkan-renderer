@@ -1,19 +1,15 @@
-struct UniformData {
-  float32_t2 mouse_pos;
-  bool       mouse_pressed;
-};
-ConstantBuffer<UniformData> ubo;
+layout(binding = 0) uniform UBO {
+  vec2 mouse_pos;
+  bool mouse_pressed;
+} ubo;
 
-struct Output {
-  float4 pos : SV_Position;
-};
+layout(location = 0) in vec2 pos;
 
-[shader("vertex")]
-Output main(float32_t2 pos: POSITION) {
-  return {
+void main() {
+  gl_Position = vec4(
     pos.x + ubo.mouse_pos.x,
     pos.y + ubo.mouse_pos.y,
     0,
-    1,
-  };
+    1
+	);
 }
