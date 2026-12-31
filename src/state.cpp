@@ -409,112 +409,25 @@ static void load_global_functions(State* state) noexcept {
 }
 
 void load_instance_functions(State* state) noexcept {
-  auto load = []<typename F>(F& fptr, char const* name) {
-    fptr = reinterpret_cast<F>(
-        STATE->vk.GetInstanceProcAddr(STATE->instance, name));
-    assert_(fptr != nullptr, "Failed to load {}!", name);
-  };
+#define X(func)                                                                \
+  state->vk.func = reinterpret_cast<PFN_vk##func>(                             \
+      state->vk.GetInstanceProcAddr(state->instance, "vk" #func));             \
+  assert_(state->vk.func != nullptr, "Failed to load " #func "!")
 
-  auto& table = state->vk;
-  // clang-format off
-  load(table.DestroyInstance,                          "vkDestroyInstance");
-  load(table.EnumeratePhysicalDevices,                 "vkEnumeratePhysicalDevices");
-  load(table.GetPhysicalDeviceProperties,              "vkGetPhysicalDeviceProperties");
-  load(table.GetPhysicalDeviceQueueFamilyProperties,   "vkGetPhysicalDeviceQueueFamilyProperties");
-  load(table.GetPhysicalDeviceMemoryProperties,        "vkGetPhysicalDeviceMemoryProperties");
-  load(table.EnumerateDeviceExtensionProperties,       "vkEnumerateDeviceExtensionProperties");
-  load(table.GetPhysicalDeviceSurfaceFormatsKHR,       "vkGetPhysicalDeviceSurfaceFormatsKHR");
-  load(table.GetPhysicalDeviceSurfacePresentModesKHR,  "vkGetPhysicalDeviceSurfacePresentModesKHR");
-  load(table.GetPhysicalDeviceSurfaceCapabilitiesKHR,  "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
-  load(table.CreateDevice,                             "vkCreateDevice");
-  load(table.DestroySurfaceKHR,                        "vkDestroySurfaceKHR");
-  // clang-format on
+  VULKAN_RENDERER_INSTANCE_FUNCTIONS();
 
-  load(table.GetDeviceProcAddr, "vkGetDeviceProcAddr");
+  X(GetDeviceProcAddr);
+#undef X
 }
 
 void load_device_functions(State* state) noexcept {
-  auto load = []<typename F>(F& fptr, char const* name) {
-    fptr =
-        reinterpret_cast<F>(STATE->vk.GetDeviceProcAddr(STATE->device, name));
-    assert_(fptr != nullptr, "Failed to load {}!", name);
-  };
+#define X(func)                                                                \
+  state->vk.func = reinterpret_cast<PFN_vk##func>(                             \
+      state->vk.GetDeviceProcAddr(state->device, "vk" #func));                 \
+  assert_(state->vk.func != nullptr, "Failed to load " #func "!")
 
-  auto& table = state->vk;
-  // clang-format off
-  load(table.GetDeviceProcAddr,                        "vkGetDeviceProcAddr");
-  load(table.DestroyDevice,                            "vkDestroyDevice");
-  load(table.GetDeviceQueue,                           "vkGetDeviceQueue");
-  load(table.CreateCommandPool,                        "vkCreateCommandPool");
-  load(table.DestroyCommandPool,                       "vkDestroyCommandPool");
-  load(table.AllocateCommandBuffers,                   "vkAllocateCommandBuffers");
-  load(table.FreeCommandBuffers,                       "vkFreeCommandBuffers");
-  load(table.BeginCommandBuffer,                       "vkBeginCommandBuffer");
-  load(table.EndCommandBuffer,                         "vkEndCommandBuffer");
-  load(table.CmdCopyBuffer,                            "vkCmdCopyBuffer");
-  load(table.CmdCopyBufferToImage,                     "vkCmdCopyBufferToImage");
-  load(table.CmdPipelineBarrier,                       "vkCmdPipelineBarrier");
-  load(table.CmdBeginRenderPass,                       "vkCmdBeginRenderPass");
-  load(table.CmdEndRenderPass,                         "vkCmdEndRenderPass");
-  load(table.CmdSetViewport,                           "vkCmdSetViewport");
-  load(table.CmdSetScissor,                            "vkCmdSetScissor");
-  load(table.CmdBindPipeline,                          "vkCmdBindPipeline");
-  load(table.CmdBindIndexBuffer,                       "vkCmdBindIndexBuffer");
-  load(table.CmdBindVertexBuffers,                     "vkCmdBindVertexBuffers");
-  load(table.CmdBindDescriptorSets,                    "vkCmdBindDescriptorSets");
-  load(table.CmdDrawIndexedIndirect,                   "vkCmdDrawIndexedIndirect");
-  load(table.CmdDispatch,                              "vkCmdDispatch");
-  load(table.QueueSubmit,                              "vkQueueSubmit");
-  load(table.CreateBuffer,                             "vkCreateBuffer");
-  load(table.DestroyBuffer,                            "vkDestroyBuffer");
-  load(table.GetBufferMemoryRequirements,              "vkGetBufferMemoryRequirements");
-  load(table.AllocateMemory,                           "vkAllocateMemory");
-  load(table.FreeMemory,                               "vkFreeMemory");
-  load(table.BindBufferMemory,                         "vkBindBufferMemory");
-  load(table.MapMemory,                                "vkMapMemory");
-  load(table.UnmapMemory,                              "vkUnmapMemory");
-  load(table.FlushMappedMemoryRanges,                  "vkFlushMappedMemoryRanges");
-  load(table.CreateRenderPass,                         "vkCreateRenderPass");
-  load(table.DestroyRenderPass,                        "vkDestroyRenderPass");
-  load(table.CreateImage,                              "vkCreateImage");
-  load(table.DestroyImage,                             "vkDestroyImage");
-  load(table.GetImageMemoryRequirements,               "vkGetImageMemoryRequirements");
-  load(table.BindImageMemory,                          "vkBindImageMemory");
-  load(table.CreateImageView,                          "vkCreateImageView");
-  load(table.DestroyImageView,                         "vkDestroyImageView");
-  load(table.CreateSampler,                            "vkCreateSampler");
-  load(table.DestroySampler,                           "vkDestroySampler");
-  load(table.CreateFramebuffer,                        "vkCreateFramebuffer");
-  load(table.DestroyFramebuffer,                       "vkDestroyFramebuffer");
-  load(table.CreateSemaphore,                          "vkCreateSemaphore");
-  load(table.DestroySemaphore,                         "vkDestroySemaphore");
-  load(table.CreateFence,                              "vkCreateFence");
-  load(table.DestroyFence,                             "vkDestroyFence");
-  load(table.WaitForFences,                            "vkWaitForFences");
-  load(table.ResetFences,                              "vkResetFences");
-  load(table.CreateSwapchainKHR,                       "vkCreateSwapchainKHR");
-  load(table.DestroySwapchainKHR,                      "vkDestroySwapchainKHR");
-  load(table.AcquireNextImageKHR,                      "vkAcquireNextImageKHR");
-  load(table.QueuePresentKHR,                          "vkQueuePresentKHR");
-  load(table.GetSwapchainImagesKHR,                    "vkGetSwapchainImagesKHR");
-  load(table.QueueWaitIdle,                            "vkQueueWaitIdle");
-  load(table.CreateShaderModule,                       "vkCreateShaderModule");
-  load(table.DestroyShaderModule,                      "vkDestroyShaderModule");
-  load(table.CreatePipelineCache,                      "vkCreatePipelineCache");
-  load(table.DestroyPipelineCache,                     "vkDestroyPipelineCache");
-  load(table.CreatePipelineLayout,                     "vkCreatePipelineLayout");
-  load(table.DestroyPipelineLayout,                    "vkDestroyPipelineLayout");
-  load(table.CreateGraphicsPipelines,                  "vkCreateGraphicsPipelines");
-  load(table.CreateComputePipelines,                   "vkCreateComputePipelines");
-  load(table.DestroyPipeline,                          "vkDestroyPipeline");
-  load(table.CreateDescriptorPool,                     "vkCreateDescriptorPool");
-  load(table.DestroyDescriptorPool,                    "vkDestroyDescriptorPool");
-  load(table.CreateDescriptorSetLayout,                "vkCreateDescriptorSetLayout");
-  load(table.DestroyDescriptorSetLayout,               "vkDestroyDescriptorSetLayout");
-  load(table.AllocateDescriptorSets,                   "vkAllocateDescriptorSets");
-  load(table.FreeDescriptorSets,                       "vkFreeDescriptorSets");
-  load(table.UpdateDescriptorSets,                     "vkUpdateDescriptorSets");
-  // clang-format on
+  VULKAN_RENDERER_DEVICE_FUNCTIONS();
+#undef X
 }
 
 } // namespace vulkan_renderer

@@ -11,7 +11,7 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/meta/limits.hpp"
 
-using yacsl::u32, yacsl::math::Vec2, yacsl::containers::StackArray;
+using yacsl::u32, yacsl::math::Vec2;
 using yacsl::debug::assert_eq, yacsl::debug::log_debug,
     yacsl::debug::log_trace1;
 
