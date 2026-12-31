@@ -55,10 +55,8 @@ int main() {
       .stride     = sizeof(Vertex),
   };
 
-  auto vertex_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/vertex/mouse.spv").value();
-  auto fragment_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/fragment/mouse.spv").value();
+  auto vertex_shader   = Shader::open_file(SHADER_DIR "/mouse.vert").value();
+  auto fragment_shader = Shader::open_file(SHADER_DIR "/mouse.frag").value();
 
   struct UniformData {
     alignas(8) Vec2<yacsl::f32> mouse_pos = {};

@@ -124,10 +124,8 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto vertex_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/vertex/3d.spv").value();
-  auto fragment_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/fragment/texture.spv").value();
+  auto vertex_shader   = Shader::open_file(SHADER_DIR "/3d.vert").value();
+  auto fragment_shader = Shader::open_file(SHADER_DIR "/texture.frag").value();
 
   auto material = vulkan_renderer::Material({
       .vertex_desc     = vertex_desc,

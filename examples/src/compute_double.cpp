@@ -36,8 +36,7 @@ int main() {
       .textures = {},
   });
 
-  auto shader =
-      Shader::open_file(SHADER_BUILD_DIR "/compute/double.spv").value();
+  auto shader   = Shader::open_file(SHADER_DIR "/double.comp").value();
   auto pipeline = vulkan_renderer::ComputePipeline({
       .shader             = &shader,
       .bind_group_layouts = {bind_group.layout()},

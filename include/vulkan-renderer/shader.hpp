@@ -5,19 +5,28 @@
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/debug/log.hpp"
 #include "yacsl/fs/common.hpp"
 #include "yacsl/fs/file.hpp"
+#include "yacsl/fs/path.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/fs/path.hpp"
 
 namespace vulkan_renderer {
 
+enum class ShaderKind : yacsl::u8 {
+  Auto,
+  Vertex,
+  Fragment,
+  Compute,
+};
+
 class Shader {
 public:
-  enum class CreateError : yacsl::u8 {
+  enum class Error : yacsl::u8 {
     FileOpenFailed,
-    InvalidShader,
+    ParseError,
+    LinkError,
   };
 
   Shader() noexcept = default;
@@ -36,16 +45,31 @@ public:
     return self;
   }
 
-  explicit Shader(yacsl::ranges::Slice<yacsl::u8 const> code) noexcept
-      VULKAN_RENDERER_API;
+  static yacsl::containers::Result<Shader, Error>
+  compile(yacsl::ranges::StringView glsl,
+          ShaderKind                kind) noexcept VULKAN_RENDERER_API;
 
-  static yacsl::containers::Result<Shader, yacsl::fs::OpenError>
-  open_file(yacsl::fs::Path const& path) noexcept {
+  static yacsl::containers::Result<Shader, Error>
+  open_file(yacsl::fs::Path const& path,
+            ShaderKind             kind = ShaderKind::Auto) noexcept {
     auto file = yacsl::fs::File::open(path, yacsl::fs::OpenFlags::Read);
     if (file.is_error()) {
-      return file.error_unchecked();
+      return Error::FileOpenFailed;
     }
-    return Shader(file.value_unchecked().read().slice());
+    if (kind == ShaderKind::Auto) {
+      if (path.extension() == "vert") {
+        kind = ShaderKind::Vertex;
+      } else if (path.extension() == "frag") {
+        kind = ShaderKind::Fragment;
+      } else if (path.extension() == "comp") {
+        kind = ShaderKind::Compute;
+      }
+    }
+    auto res = compile(file.value_unchecked().read_chars().view(), kind);
+    if (res.is_error()) {
+      yacsl::debug::log_error("Failed to compile shader {?}!", path.view());
+    }
+    return res;
   }
 
 public:

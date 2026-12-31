@@ -30,19 +30,11 @@ target_compile_features(vulkan-renderer PUBLIC cxx_std_26)
 set(YACSL_PCH "${VULKAN_RENDERER_PCH}")
 set(YACSL_WERROR OFF)
 set(YACSL_NO_LIBCPP "${VULKAN_RENDERER_NO_LIBCPP}")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/yacsl")
-target_link_libraries(vulkan-renderer PUBLIC yacsl::yacsl)
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw")
-set_target_properties(
-  glfw
-  PROPERTIES
-    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
-    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw/include>")
-target_link_libraries(vulkan-renderer PRIVATE glfw)
+add_subdirectory(third_party/yacsl)
 
 set(VULKAN_HEADERS_ENABLE_INSTALL ON)
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/Vulkan-Headers")
+add_subdirectory(third_party/Vulkan-Headers)
 set_target_properties(
   Vulkan-Headers
   PROPERTIES
@@ -50,7 +42,33 @@ set_target_properties(
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/Vulkan-Headers/include>"
 )
 
-target_link_libraries(vulkan-renderer PUBLIC Vulkan-Headers)
+add_subdirectory(third_party/glfw)
+set_target_properties(
+  glfw
+  PROPERTIES
+    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw/include>")
+
+add_subdirectory(third_party/SPIRV-Headers)
+
+set(SPIRV_SKIP_EXECUTABLES ON)
+add_subdirectory(third_party/SPIRV-Tools)
+
+set(ENABLE_HLSL OFF)
+set(GLSLANG_ENABLE_INSTALL ON)
+set(ENABLE_GLSLANG_BINARIES OFF)
+add_subdirectory(third_party/glslang)
+set_target_properties(
+  glslang
+  PROPERTIES
+    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/glslang/glslang/..>"
+)
+
+target_link_libraries(vulkan-renderer PUBLIC Vulkan-Headers yacsl::yacsl)
+target_link_libraries(
+  vulkan-renderer PRIVATE glfw glslang::glslang
+                          glslang::glslang-default-resource-limits)
 
 if(NOT WIN32)
   if(APPLE)
@@ -87,7 +105,7 @@ if(VULKAN_RENDERER_PCH)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/examples")
+  add_subdirectory(examples)
 endif()
 
 install_project_targets(vulkan-renderer TARGETS vulkan-renderer)
