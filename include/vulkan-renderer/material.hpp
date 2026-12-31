@@ -21,7 +21,7 @@ struct Material {
   yacsl::containers::String vertex_glsl   = nullptr;
   yacsl::containers::String fragment_glsl = nullptr;
 
-  yacsl::ranges::Slice<BindGroup* const, yacsl::u32> bind_groups;
+  yacsl::containers::Vector32<BindGroup*> bind_groups;
 
   VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 

@@ -123,7 +123,6 @@ int main() {
       .textures = {{.texture    = texture,
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
-  auto group_ptrs = {&bind_group};
 
   auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
       {
@@ -136,7 +135,7 @@ int main() {
                   .fragment_glsl =
                       yacsl::fs::File::read_chars(SHADER_DIR "/texture.frag")
                           .value(),
-                  .bind_groups = group_ptrs,
+                  .bind_groups = {&bind_group},
                   .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
               },
           .index_type = Scene::Description::IndexType::U16,
