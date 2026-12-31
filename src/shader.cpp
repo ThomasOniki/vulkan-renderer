@@ -65,6 +65,7 @@ Shader::compile(yacsl::ranges::StringView glsl, ShaderKind kind) noexcept {
   program.addShader(&shader);
 
   if (!program.link(EShMsgDefault)) {
+    yacsl::debug::log_error("program info log:\n{}", program.getInfoLog());
     return Error::LinkError;
   }
 
