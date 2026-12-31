@@ -4,15 +4,15 @@
 
 #include "vulkan-renderer/compiler/export.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace vulkan_renderer {
-class Shader;
 
 class ComputePipeline {
 public:
   struct Description {
-    Shader const* shader = nullptr;
+    yacsl::ranges::StringView glsl;
 
     yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
         bind_group_layouts = {nullptr, yacsl::u32{0}};
@@ -35,6 +35,7 @@ public:
   }
 
 public:
+  VkShaderModule   _shader   = VK_NULL_HANDLE;
   VkPipelineLayout _layout   = VK_NULL_HANDLE;
   VkPipeline       _pipeline = VK_NULL_HANDLE;
 };

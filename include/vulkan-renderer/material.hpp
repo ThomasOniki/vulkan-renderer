@@ -8,11 +8,11 @@
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/slice.hpp"
+#include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace vulkan_renderer {
 class BindGroup;
-class Shader;
 
 class Material {
 public:
@@ -20,8 +20,8 @@ public:
     VertexDesc vertex_desc;
 
     // These must be SPIRV 1.0 binaries with entrypoints called main
-    Shader const* vertex_shader   = nullptr;
-    Shader const* fragment_shader = nullptr;
+    yacsl::ranges::StringView vertex_glsl   = nullptr;
+    yacsl::ranges::StringView fragment_glsl = nullptr;
 
     yacsl::ranges::Slice<BindGroup* const, yacsl::u32> bind_groups;
 

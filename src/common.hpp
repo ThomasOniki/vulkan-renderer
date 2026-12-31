@@ -21,8 +21,8 @@ VkFence          create_fence(VkFenceCreateFlags flags) noexcept;
 VkPipelineLayout create_pipeline_layout(
     yacsl::ranges::Slice<VkDescriptorSetLayout const, yacsl::u32>
         set_layouts) noexcept;
-VkShaderModule
-create_shader_module(yacsl::ranges::Slice<yacsl::u8 const> code) noexcept;
+VkShaderModule create_shader_module(yacsl::ranges::StringView glsl,
+                                    VkShaderStageFlagBits     stage) noexcept;
 
 BindGroup create_bind_group(BindGroup::Description const& desc,
                             yacsl::u32 instance_count) noexcept;

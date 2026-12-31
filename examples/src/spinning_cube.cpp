@@ -4,7 +4,6 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
-#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/texture.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
@@ -13,6 +12,7 @@
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
@@ -24,7 +24,7 @@
 #include "yacsl/time/timer.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::Scene, vulkan_renderer::Shader;
+using vulkan_renderer::Scene;
 using yacsl::containers::StackArray;
 
 int main() {
@@ -124,15 +124,15 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto vertex_shader   = Shader::open_file(SHADER_DIR "/3d.vert").value();
-  auto fragment_shader = Shader::open_file(SHADER_DIR "/texture.frag").value();
-
   auto material = vulkan_renderer::Material({
-      .vertex_desc     = vertex_desc,
-      .vertex_shader   = &vertex_shader,
-      .fragment_shader = &fragment_shader,
-      .bind_groups     = {&bind_group},
-      .topology        = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+      .vertex_desc = vertex_desc,
+      .vertex_glsl =
+          yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert").value().view(),
+      .fragment_glsl = yacsl::fs::File::read_chars(SHADER_DIR "/texture.frag")
+                           .value()
+                           .view(),
+      .bind_groups   = {&bind_group},
+      .topology      = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
   auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({

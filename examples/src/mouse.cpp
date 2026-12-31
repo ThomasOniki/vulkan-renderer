@@ -4,7 +4,6 @@
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
-#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
@@ -13,6 +12,7 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/arena.hpp"
@@ -20,8 +20,7 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::GPUBuffer, vulkan_renderer::Scene,
-    vulkan_renderer::Shader;
+using vulkan_renderer::GPUBuffer, vulkan_renderer::Scene;
 using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
@@ -55,9 +54,6 @@ int main() {
       .stride     = sizeof(Vertex),
   };
 
-  auto vertex_shader   = Shader::open_file(SHADER_DIR "/mouse.vert").value();
-  auto fragment_shader = Shader::open_file(SHADER_DIR "/mouse.frag").value();
-
   struct UniformData {
     alignas(8) Vec2<yacsl::f32> mouse_pos = {};
     alignas(4) bool mouse_pressed         = false;
@@ -75,11 +71,13 @@ int main() {
   });
 
   auto material = vulkan_renderer::Material({
-      .vertex_desc     = vertex_desc,
-      .vertex_shader   = &vertex_shader,
-      .fragment_shader = &fragment_shader,
-      .bind_groups     = {&bind_group},
-      .topology        = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+      .vertex_desc = vertex_desc,
+      .vertex_glsl =
+          yacsl::fs::File::read_chars(SHADER_DIR "/mouse.vert").value().view(),
+      .fragment_glsl =
+          yacsl::fs::File::read_chars(SHADER_DIR "/mouse.frag").value().view(),
+      .bind_groups = {&bind_group},
+      .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
   });
 
   auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
