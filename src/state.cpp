@@ -462,8 +462,6 @@ void load_device_functions(State* state) noexcept {
   load(table.CmdBindIndexBuffer,                       "vkCmdBindIndexBuffer");
   load(table.CmdBindVertexBuffers,                     "vkCmdBindVertexBuffers");
   load(table.CmdBindDescriptorSets,                    "vkCmdBindDescriptorSets");
-  load(table.CmdDraw,                                  "vkCmdDraw");
-  load(table.CmdDrawIndexed,                           "vkCmdDrawIndexed");
   load(table.CmdDrawIndexedIndirect,                   "vkCmdDrawIndexedIndirect");
   load(table.CmdDispatch,                              "vkCmdDispatch");
   load(table.QueueSubmit,                              "vkQueueSubmit");
