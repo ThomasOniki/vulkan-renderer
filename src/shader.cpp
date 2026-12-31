@@ -79,10 +79,6 @@ Shader::compile(yacsl::ranges::StringView glsl, ShaderKind kind) noexcept {
   spv::SpvBuildLogger logger;
   glslang::GlslangToSpv(intermediate, code, &logger, &opts);
 
-  std::string ver;
-  glslang::GetSpirvVersion(ver);
-  yacsl::debug::log_info("SPIRV ver: {}", ver.c_str());
-
   if (!logger.getAllMessages().empty()) {
     yacsl::debug::log_error("SPIRV log messages: {}",
                             logger.getAllMessages().c_str());
