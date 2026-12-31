@@ -123,21 +123,22 @@ int main() {
       .textures = {{.texture    = texture,
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
-
-  auto material = vulkan_renderer::Material({
-      .vertex_desc = vertex_desc,
-      .vertex_glsl =
-          yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert").value().view(),
-      .fragment_glsl = yacsl::fs::File::read_chars(SHADER_DIR "/texture.frag")
-                           .value()
-                           .view(),
-      .bind_groups   = {&bind_group},
-      .topology      = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-  });
+  auto group_ptrs = {&bind_group};
 
   auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
       {
-          .material   = &material,
+          .material =
+              {
+                  .vertex_desc = vertex_desc,
+                  .vertex_glsl =
+                      yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert")
+                          .value(),
+                  .fragment_glsl =
+                      yacsl::fs::File::read_chars(SHADER_DIR "/texture.frag")
+                          .value(),
+                  .bind_groups = group_ptrs,
+                  .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+              },
           .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),
           .indices    = indices.bytes(),

@@ -19,18 +19,14 @@ public:
     };
 
     struct Object {
-      Material* material   = nullptr;
+      Material  material;
       IndexType index_type = IndexType::U32;
 
       yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
       yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
 
       constexpr bool operator==(this Object const& self,
-                                Object const&      other) noexcept {
-        return &*self.material == &*other.material &&
-               self.index_type == other.index_type &&
-               self.vertices == other.indices;
-      }
+                                Object const&      other) noexcept = default;
     };
 
     yacsl::ranges::Slice<Object> objects;
@@ -38,8 +34,8 @@ public:
 
   friend class RenderContext;
 
-  Scene() noexcept  = default;
-  ~Scene() noexcept = default;
+  Scene() noexcept = default;
+  ~Scene() noexcept VULKAN_RENDERER_API;
 
   Scene(Scene&&)            = default;
   Scene& operator=(Scene&&) = default;
@@ -47,10 +43,21 @@ public:
   Scene(Scene const&)            = delete;
   Scene& operator=(Scene const&) = delete;
 
-private:
+public:
   struct DrawCall {
-    Material*                               material   = nullptr;
-    VkIndexType                             index_type = VK_INDEX_TYPE_MAX_ENUM;
+    yacsl::containers::Vector32<VkVertexInputAttributeDescription>
+                                                 vertex_attributes;
+    yacsl::containers::Vector32<VkDescriptorSet> descriptor_sets;
+    yacsl::containers::Vector32<yacsl::u32>      descriptor_set_instance_counts;
+    yacsl::u32                                   vertex_stride = 0;
+
+    VkPrimitiveTopology topology               = VK_PRIMITIVE_TOPOLOGY_MAX_ENUM;
+    VkShaderModule      vertex_shader_module   = VK_NULL_HANDLE;
+    VkShaderModule      fragment_shader_module = VK_NULL_HANDLE;
+    VkPipelineLayout    layout                 = VK_NULL_HANDLE;
+    VkPipeline          pipeline               = VK_NULL_HANDLE;
+    VkRenderPass        render_pass            = VK_NULL_HANDLE;
+    VkIndexType         index_type             = VK_INDEX_TYPE_MAX_ENUM;
     yacsl::ranges::IntegerRange<yacsl::u32> indirect_draw_range;
   };
 

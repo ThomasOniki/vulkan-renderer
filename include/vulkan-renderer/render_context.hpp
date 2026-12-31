@@ -18,7 +18,6 @@
 
 namespace vulkan_renderer {
 
-class Material;
 class GPUBuffer;
 
 class RenderContext {

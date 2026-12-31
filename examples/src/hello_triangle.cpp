@@ -44,21 +44,20 @@ int main() {
       .stride     = sizeof(Vertex),
   };
 
-  auto material = vulkan_renderer::Material({
-      .vertex_desc = vertex_desc,
-      .vertex_glsl =
-          yacsl::fs::File::read_chars(SHADER_DIR "/hello_triangle.vert")
-              .value()
-              .view(),
-      .fragment_glsl =
-          yacsl::fs::File::read_chars(SHADER_DIR "/red.frag").value().view(),
-      .bind_groups = {},
-      .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-  });
-
   auto objects = StackArray<Scene::Description::Object, 1, usize>({
       {
-          .material   = &material,
+          .material =
+              {
+                  .vertex_desc = vertex_desc,
+                  .vertex_glsl = yacsl::fs::File::read_chars(
+                                     SHADER_DIR "/hello_triangle.vert")
+                                     .value(),
+                  .fragment_glsl =
+                      yacsl::fs::File::read_chars(SHADER_DIR "/red.frag")
+                          .value(),
+                  .bind_groups = {},
+                  .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+              },
           .index_type = Scene::Description::IndexType::U16,
           .vertices   = vertices.bytes(),
           .indices    = indices.bytes(),
