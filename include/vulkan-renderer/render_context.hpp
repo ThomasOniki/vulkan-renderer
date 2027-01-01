@@ -19,8 +19,7 @@
 
 namespace vulkan_renderer {
 
-class Material;
-class GPUBuffer;
+class Scene;
 
 class RenderContext {
 public:
@@ -60,10 +59,6 @@ public:
   void clear(this RenderContext&                                 self,
              yacsl::image::Color<yacsl::image::Format::RGBA_F32> color) noexcept
       VULKAN_RENDERER_API;
-
-  [[nodiscard]] Scene
-  load_scene(this RenderContext const& self,
-             Scene::Description const& desc) noexcept VULKAN_RENDERER_API;
 
   enum class LoadGLTFError : yacsl::u8 {
     NotGLB,
@@ -106,39 +101,6 @@ public:
     }
   }
 
-  void bind_index_buffer(this RenderContext const&               self,
-                         GPUBuffer const&                        buffer,
-                         yacsl::ranges::IntegerRange<yacsl::u64> range,
-                         VkIndexType type) noexcept VULKAN_RENDERER_API;
-  void
-  bind_vertex_buffer(this RenderContext const& self, GPUBuffer const& buffer,
-                     yacsl::ranges::IntegerRange<yacsl::u64> range) noexcept
-      VULKAN_RENDERER_API;
-
-  void bind(this RenderContext const& self,
-            Material&                 material) noexcept VULKAN_RENDERER_API;
-
-  struct Draw {
-    yacsl::ranges::IntegerRange<yacsl::u32> vertices;
-    yacsl::ranges::IntegerRange<yacsl::u32> instances = {0, 1};
-  };
-  void draw(this RenderContext const& self,
-            Draw                      draw) noexcept VULKAN_RENDERER_API;
-
-  struct IndexedDraw {
-    yacsl::ranges::IntegerRange<yacsl::u32> indices;
-    yacsl::ranges::IntegerRange<yacsl::u32> instances  = {0, 1};
-    yacsl::i32                              vbo_offset = 0;
-  };
-  void draw_indexed(this RenderContext const& self,
-                    IndexedDraw draw) noexcept VULKAN_RENDERER_API;
-
-  void draw_indexed_indirect(
-      this RenderContext const& self, GPUBuffer const& indirect_buffer,
-      yacsl::ranges::IntegerRange<yacsl::u32> draws,
-      yacsl::u32 stride = sizeof(VkDrawIndexedIndirectCommand)) noexcept
-      VULKAN_RENDERER_API;
-
   RenderContext(RenderContext&& other) noexcept
       : _format(other._format), _render_pass(other._render_pass),
         _frame_index(other._frame_index),
@@ -171,7 +133,7 @@ public:
   RenderContext& operator=(this RenderContext&,
                            RenderContext const&) noexcept = delete;
 
-private:
+public:
   VkFormat                      _format      = VK_FORMAT_UNDEFINED;
   yacsl::math::Vec2<yacsl::u32> _size        = {0, 0};
   VkRenderPass                  _render_pass = VK_NULL_HANDLE;

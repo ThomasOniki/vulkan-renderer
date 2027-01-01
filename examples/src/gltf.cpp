@@ -1,11 +1,10 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/data_type.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
-#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"

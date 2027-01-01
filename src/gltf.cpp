@@ -1,5 +1,5 @@
+#include "vulkan-renderer/data_type.hpp"
 #include "vulkan-renderer/render_context.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/log.hpp"
@@ -65,38 +65,22 @@ using enum Error;
 
 namespace {
 struct Accessor {
-  VertexAttributeType data_type;
-  u32                 offset;
-  u32                 count;
-  u32                 stride;
+  DataType data_type;
+  u32      offset;
+  u32      count;
+  u32      stride;
+};
+enum class VertexAttributeUsage : u8 {
+  Position,
+  Normal,
+  TexCoord0,
 };
 struct Primitive {
-  u32                 first_index   = 0;
-  u32                 index_count   = 0;
-  u32                 vertex_offset = 0;
-  VertexDesc          vertex_desc;
-  VkPrimitiveTopology topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-  VkIndexType         index_type = VK_INDEX_TYPE_MAX_ENUM;
-};
-struct DrawCallDesc {
-  Material::Description material_desc;
-  VkIndexType           index_type = VK_INDEX_TYPE_MAX_ENUM;
-
-  constexpr bool operator==(this DrawCallDesc const&,
-                            DrawCallDesc const&) = default;
-};
-struct DrawCall {
-  Scene::DrawCall                        scene_call;
-  Vector32<VkDrawIndexedIndirectCommand> indirect_cmds;
-};
-struct Hash {
-  using SizeT = yacsl::usize;
-  SizeT operator()(this Hash const& /*self*/,
-                   DrawCallDesc const& desc) noexcept {
-    return static_cast<u32>(desc.index_type) ^
-           static_cast<u32>(desc.material_desc.topology) * 123 ^
-           desc.material_desc.vertex_desc.stride;
-  }
+  SceneBuilder::IndexBuffer      ibo;
+  SceneBuilder::VertexBuffer     vbo;
+  Vector32<DataType>             vertex_attribute_types;
+  Vector32<VertexAttributeUsage> vertex_attribute_usages;
+  VkPrimitiveTopology            topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 };
 using Mesh = Vector32<Primitive>;
 struct State {
@@ -106,13 +90,10 @@ struct State {
   Object                         root;
   yacsl::ranges::Slice<u8 const> bin_buffer;
 
-  Vector32<Accessor> accessors;
-
+  Vector32<Accessor>     accessors;
   Vector32<Option<Mesh>> meshes;
-  Vector32<u8>           indices;
-  Vector32<u8>           vertices;
 
-  HashMap<DrawCallDesc, DrawCall, 0, MainArenaAllocator, Hash> draw_calls;
+  SceneBuilder scene_builder;
 };
 } // namespace
 
@@ -230,26 +211,26 @@ static Result<Nil, Error> validate_buffers(State* state) noexcept {
   return NIL;
 }
 
-static Result<VertexAttributeType, Error>
+static Result<DataType, Error>
 get_type(yacsl::ranges::GenericStringView<char, u32> type, u32 component_type) {
-  using enum VertexAttributeType;
+  using enum DataType;
   using yacsl::operator""_u32;
 
   u32 gl_float          = 0x1406;
   u32 gl_unsigned_short = 0x1403;
   if (component_type == gl_float) {
     if (type == "VEC2") {
-      return VertexAttributeType::F32x2;
+      return F32x2;
     }
     if (type == "VEC3") {
-      return VertexAttributeType::F32x3;
+      return F32x3;
     }
     log_error("Only VEC2 and VEC3 are supported for GL_FLOAT, not {}", type);
     return UnsupportedContents;
   }
   if (component_type == gl_unsigned_short) {
     if (type == "SCALAR") {
-      return VertexAttributeType::U16x2;
+      return U16x1;
     }
     log_error("Only SCALAR is supported for GL_UNSIGNED_SHORT, not {}", type);
     return UnsupportedContents;
@@ -296,7 +277,7 @@ static Result<Nil, Error> parse_accessors(State* state) noexcept {
       VAL_GET(f64, stride, stride_opt.value_unchecked());
       accessor.stride = static_cast<u32>(stride);
     } else {
-      accessor.stride = size_of_type(accessor.data_type);
+      accessor.stride = static_cast<u32>(accessor.data_type) & 0B11111;
     }
 
     OBJ_GET(f64, view_offset, view, "byteOffset");
@@ -340,22 +321,6 @@ static Result<Mat4<f32>, Error> get_transform(Object const& node) {
   }
 
   return transform;
-}
-
-static void store_accessor_data(State const& state, u8* data, u32 stride,
-                                Accessor accessor) {
-  log_trace1("src accessor: stride = {}, type = {}, count = {}, offset = {}",
-             accessor.stride, accessor.data_type, accessor.count,
-             accessor.offset);
-  log_trace1("dst address: {}, dst stride: {}", static_cast<void const*>(data),
-             stride);
-
-  u8 const* base = state.bin_buffer.data() + accessor.offset;
-  for (u32 i = 0; i < accessor.count; ++i) {
-    yacsl::memory::copy({base + yacsl::usize{i} * accessor.stride,
-                         size_of_type(accessor.data_type)},
-                        data + yacsl::usize{i} * stride);
-  }
 }
 
 static Result<VertexAttributeUsage, Error>
@@ -408,18 +373,23 @@ static Result<Nil, Error> store_indices(State* state, Primitive* primitive,
 
   auto const& indices_accessor =
       state->accessors[static_cast<u32>(indices_accessor_idx)];
-  if (indices_accessor.data_type == VertexAttributeType::U16x2) {
-    primitive->index_type = VK_INDEX_TYPE_UINT16;
-  } else {
-    primitive->index_type = VK_INDEX_TYPE_UINT32;
-  }
 
-  auto grown = state->indices.grow(indices_accessor.count *
-                                   size_of_type(indices_accessor.data_type));
+  primitive->ibo = {
+      .type = indices_accessor.data_type == DataType::U16x1 ? IndexType::U16
+                                                            : IndexType::U32,
+      .data =
+          {
+              .data   = state->bin_buffer.data() + indices_accessor.offset,
+              .stride = indices_accessor.stride,
+          },
+      .index_count = indices_accessor.count,
+  };
 
-  store_accessor_data(*state, grown.data(),
-                      size_of_type(indices_accessor.data_type),
-                      indices_accessor);
+  log_trace1("type: {}, data: {}, offset: {}, stride: {}, count: {}",
+             primitive->ibo.type,
+             static_cast<void const*>(primitive->ibo.data.data),
+             indices_accessor.offset, primitive->ibo.data.stride,
+             primitive->ibo.index_count);
 
   return NIL;
 }
@@ -443,12 +413,13 @@ static Result<Nil, Error> store_vertices(State* state, Primitive* primitive,
     PROPAGATE(usage_res);
     auto type = accessor.data_type;
 
-    primitive->vertex_desc.attributes.push(VertexAttribute{
-        .type   = type,
-        .usage  = usage_res.value_unchecked(),
-        .offset = primitive->vertex_desc.stride,
+    primitive->vertex_attribute_types.push(type);
+    primitive->vertex_attribute_usages.push(usage_res.value_unchecked());
+
+    primitive->vbo.attributes.push({
+        .data   = state->bin_buffer.data() + accessor.offset,
+        .stride = accessor.stride,
     });
-    primitive->vertex_desc.stride += size_of_type(type);
 
     if (vertex_count.is_nil()) {
       vertex_count = accessor.count;
@@ -460,14 +431,7 @@ static Result<Nil, Error> store_vertices(State* state, Primitive* primitive,
     }
   }
 
-  u8* base = state->vertices
-                 .grow(primitive->vertex_desc.stride * vertex_count.value_or(0))
-                 .data();
-  for (auto const idx_idx : accessor_indices.indices()) {
-    store_accessor_data(*state, base, primitive->vertex_desc.stride,
-                        state->accessors[accessor_indices[idx_idx]]);
-    base += size_of_type(primitive->vertex_desc.attributes[idx_idx].type);
-  }
+  primitive->vbo.vertex_count = vertex_count.value_unchecked();
 
   return NIL;
 }
@@ -504,53 +468,32 @@ static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
 }
 
 static void create_draw_call(State* state, Primitive const& primitive) {
-  DrawCallDesc call_desc = {
-      .material_desc =
+  state->scene_builder.add_object({
+      .material =
           {
-              .vertex_desc     = primitive.vertex_desc,
-              .vertex_shader   = nullptr,
-              .fragment_shader = nullptr,
-              .bind_groups     = {},
-              .topology        = primitive.topology,
-          },
-      .index_type = primitive.index_type,
-  };
-  VkDrawIndexedIndirectCommand indirect_cmd = {
-      .indexCount    = primitive.index_count,
-      .instanceCount = 1,
-      .firstIndex    = primitive.first_index,
-      .vertexOffset  = static_cast<yacsl::i32>(primitive.vertex_offset),
-      .firstInstance = 0,
-  };
-  DrawCall draw_call = {
-      .scene_call =
-          {
-              .material            = nullptr,
-              .index_type          = primitive.index_type,
-              .indirect_draw_range = {0, 1},
-          },
-      .indirect_cmds = {indirect_cmd},
-  };
-  auto inserted_res = state->draw_calls.try_insert(call_desc, draw_call);
+              .vertex_attribute_types = primitive.vertex_attribute_types,
+              .vertex_glsl            = R"(
+layout(location = 0) in vec3 pos;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 uv;
 
-  if (inserted_res.is_value()) {
-    auto swapper = yacsl::memory::ArenaSwapper(*state->other_arena);
-
-    auto& inserted               = inserted_res.value_unchecked();
-    inserted.scene_call.material = static_cast<Material*>(
-        MainArenaAllocator::INSTANCE
-            .allocate({.size = sizeof(Material), .align = alignof(Material)})
-            .data);
-    yacsl::memory::construct_at(inserted.scene_call.material,
-                                call_desc.material_desc);
-  } else {
-    auto& existing = inserted_res.error_unchecked();
-    existing.indirect_cmds.push(indirect_cmd);
-    existing.scene_call.indirect_draw_range = {
-        0,
-        existing.scene_call.indirect_draw_range.end() + 1,
-    };
-  }
+void main() {
+  gl_Position = vec4(pos, 1);
+	gl_Position.z += 10;
+	gl_Position.xy /= 10;
+}
+)",
+              .fragment_glsl          = R"(
+layout(location = 0) out vec4 color;
+void main() {
+  color = vec4(1, 0, 0, 1);
+})",
+              .bind_groups            = {},
+              .topology               = primitive.topology,
+          },
+      .vbo = primitive.vbo,
+      .ibo = primitive.ibo,
+  });
 }
 
 static Result<Nil, Error> parse_node(State* state, f64 index,
@@ -589,36 +532,6 @@ static Result<Nil, Error> parse_node(State* state, f64 index,
   }
   return NIL;
 } // namespace vulkan_renderer
-
-static Scene create_scene(State* state) noexcept {
-  Scene                                  scene;
-  Vector32<VkDrawIndexedIndirectCommand> all_cmds;
-
-  for (auto const& [desc, call] : state->draw_calls) {
-    scene._draw_calls.push({
-        .material   = call.scene_call.material,
-        .index_type = call.scene_call.index_type,
-        .indirect_draw_range =
-            {
-                call.scene_call.indirect_draw_range.begin() + all_cmds.len(),
-                call.scene_call.indirect_draw_range.end() + all_cmds.len(),
-            },
-    });
-    all_cmds.push_range(call.indirect_cmds);
-  }
-
-  scene._vertex_buffer =
-      GPUBuffer({state->vertices.bytes().data(), state->vertices.bytes().len()},
-                VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-  scene._index_buffer =
-      GPUBuffer({state->indices.bytes().data(), state->indices.bytes().len()},
-                VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
-  scene._indirect_buffer =
-      GPUBuffer({all_cmds.bytes().data(), all_cmds.bytes().len()},
-                VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
-
-  return scene;
-}
 
 Result<Vector<Scene>, Error>
 RenderContext::load_gltf(this RenderContext&    self,
@@ -662,6 +575,8 @@ RenderContext::load_gltf(this RenderContext&    self,
   Vector<Scene> scenes;
 
   for (auto const& scene_value : json_scenes) {
+    state.scene_builder = SceneBuilder();
+
     VAL_GET(Object, scene_obj, scene_value);
     OBJ_GET(Array, scene_nodes, scene_obj, "nodes");
 
@@ -675,7 +590,7 @@ RenderContext::load_gltf(this RenderContext&    self,
       PROPAGATE(node_res);
     }
 
-    Scene scene = create_scene(&state);
+    Scene scene = state.scene_builder.build(self);
     {
       auto swapper = yacsl::memory::ArenaSwapper(arena);
       scenes.push(yacsl::memory::move(scene));

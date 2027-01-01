@@ -1,5 +1,8 @@
 #include "common.hpp"
 
+#include <SPIRV/GlslangToSpv.h>
+#include <glslang/Public/ResourceLimits.h>
+#include <glslang/Public/ShaderLang.h>
 #include <limits.h>
 #include <vulkan/vulkan_core.h>
 
@@ -143,25 +146,82 @@ VkPipelineLayout create_pipeline_layout(
   return layout;
 }
 
-VkShaderModule
-create_shader_module(yacsl::ranges::Slice<yacsl::u8 const> code) noexcept {
-  auto u32_code =
-      yacsl::containers::Vector<yacsl::u32>((code.len() + 3) / 4 * 4);
-  yacsl::memory::copy(code, u32_code.bytes().data());
+VkShaderModule create_shader_module(yacsl::ranges::StringView glsl,
+                                    VkShaderStageFlagBits     stage) noexcept {
+  EShLanguage lang = EShLangCount;
+  if (stage == VK_SHADER_STAGE_VERTEX_BIT) {
+    lang = EShLangVertex;
+  } else if (stage == VK_SHADER_STAGE_FRAGMENT_BIT) {
+    lang = EShLangFragment;
+  } else if (stage == VK_SHADER_STAGE_COMPUTE_BIT) {
+    lang = EShLangCompute;
+  } else [[unlikely]] {
+    yacsl::debug::unreachable("Invalid shader stage {}!", stage);
+  }
+
+  auto shader = glslang::TShader(lang);
+
+  shader.setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_0);
+  shader.setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_0);
+  shader.setEntryPoint("main");
+
+  int  glslver    = 450;
+  bool fwd_compat = false;
+
+  char const* string     = glsl.data();
+  auto        string_len = static_cast<int>(glsl.len());
+  shader.setStringsWithLengths(&string, &string_len, 1);
+
+  glslang::TShader::ForbidIncluder includer;
+  std::string                      preprocessed;
+  shader.preprocess(GetDefaultResources(), glslver, ENoProfile, false,
+                    fwd_compat, EShMsgDefault, &preprocessed, includer);
+
+  string = preprocessed.c_str();
+  shader.setStrings(&string, 1);
+
+  if (!shader.parse(GetDefaultResources(), glslver, fwd_compat,
+                    EShMsgDefault)) {
+    yacsl::debug::panic("shader info log:\n{}", shader.getInfoLog());
+  }
+
+  auto program = glslang::TProgram();
+  program.addShader(&shader);
+
+  if (!program.link(EShMsgDefault)) {
+    yacsl::debug::panic("program info log:\n{}", program.getInfoLog());
+  }
+
+  auto& intermediate = *program.getIntermediate(lang);
+
+  std::vector<yacsl::u32> code;
+
+  glslang::SpvOptions opts = {
+      .disassemble = true,
+      .validate    = true,
+  };
+  spv::SpvBuildLogger logger;
+  glslang::GlslangToSpv(intermediate, code, &logger, &opts);
+
+  if (!logger.getAllMessages().empty()) {
+    yacsl::debug::panic("SPIRV log messages: {}",
+                        logger.getAllMessages().c_str());
+  }
 
   VkShaderModuleCreateInfo info = {
       .sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-      .codeSize = u32_code.len(),
-      .pCode    = u32_code.data(),
+      .codeSize = code.size() * sizeof(yacsl::u32),
+      .pCode    = code.data(),
   };
 
-  VkShaderModule module = VK_NULL_HANDLE;
-  assert_eq(STATE->vk.CreateShaderModule(
-                STATE->device, &info, &STATE->vk_cpu_alloc_callbacks, &module),
-            VK_SUCCESS);
-  log_debug("Created shader module {}", module);
+  VkShaderModule ret = VK_NULL_HANDLE;
+  yacsl::debug::assert_eq(
+      STATE->vk.CreateShaderModule(STATE->device, &info,
+                                   &STATE->vk_cpu_alloc_callbacks, &ret),
+      VK_SUCCESS);
+  yacsl::debug::log_debug("Created shader module {}", ret);
 
-  return module;
+  return ret;
 }
 
 } // namespace vulkan_renderer

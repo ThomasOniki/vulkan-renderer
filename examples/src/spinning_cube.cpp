@@ -1,18 +1,18 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/data_type.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
-#include "vulkan-renderer/shader.hpp"
 #include "vulkan-renderer/state.hpp"
 #include "vulkan-renderer/texture.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
@@ -24,7 +24,7 @@
 #include "yacsl/time/timer.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::Scene, vulkan_renderer::Shader;
+using vulkan_renderer::DataType;
 using yacsl::containers::StackArray;
 
 int main() {
@@ -97,21 +97,6 @@ int main() {
   };
   auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
-  auto vertex_desc = vulkan_renderer::VertexDesc{
-      .attributes =
-          {
-              {
-                  .type   = vulkan_renderer::VertexAttributeType::F32x3,
-                  .offset = offsetof(Vertex, pos),
-              },
-              {
-                  .type   = vulkan_renderer::VertexAttributeType::F32x2,
-                  .offset = offsetof(Vertex, uv),
-              },
-          },
-      .stride = sizeof(Vertex),
-  };
-
   auto texture =
       vulkan_renderer::Texture::open_file(
           VULKAN_RENDERER_EXAMPLE_ASSET_DIR "/colors.qoi", window.format())
@@ -124,29 +109,42 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto vertex_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/vertex/3d.spv").value();
-  auto fragment_shader =
-      Shader::open_file(SHADER_BUILD_DIR "/fragment/texture.spv").value();
-
-  auto material = vulkan_renderer::Material({
-      .vertex_desc     = vertex_desc,
-      .vertex_shader   = &vertex_shader,
-      .fragment_shader = &fragment_shader,
-      .bind_groups     = {&bind_group},
-      .topology        = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-  });
-
-  auto objects = StackArray<Scene::Description::Object, 1, yacsl::usize>({
-      {
-          .material   = &material,
-          .index_type = Scene::Description::IndexType::U16,
-          .vertices   = vertices.bytes(),
-          .indices    = indices.bytes(),
-      },
-  });
-
-  Scene scene = render_ctx.load_scene({.objects = objects.slice()});
+  auto scene =
+      vulkan_renderer::SceneBuilder()
+          .add_object({
+              .material =
+                  {
+                      .vertex_attribute_types = {DataType::F32x3,
+                                                 DataType::F32x2},
+                      .vertex_glsl =
+                          yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert")
+                              .value(),
+                      .fragment_glsl = yacsl::fs::File::read_chars(
+                                           SHADER_DIR "/texture.frag")
+                                           .value(),
+                      .bind_groups   = {&bind_group},
+                      .topology      = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+                  },
+              .vbo =
+                  {
+                      .attributes =
+                          {
+                              {
+                                  .data   = vertices.bytes().data() +
+                                            offsetof(Vertex, pos),
+                                  .stride = sizeof(Vertex),
+                              },
+                              {
+                                  .data   = vertices.bytes().data() +
+                                            offsetof(Vertex, uv),
+                                  .stride = sizeof(Vertex),
+                              },
+                          },
+                      .vertex_count = vertices.len(),
+                  },
+              .ibo = vulkan_renderer::SceneBuilder::packed_ibo(indices.slice()),
+          })
+          .build(render_ctx);
 
   yacsl::time::Timer timer;
 

@@ -8,5 +8,6 @@ Diagnostics:
 ---
 If:
   PathMatch: ["src/.*\\.cpp", "include/.*\\.hpp"]
+  PathExclude: ["src/common.cpp"]
 CompileFlags:
   Add: [-DYACSL_NO_LIBCPP, -nostdinc++]
