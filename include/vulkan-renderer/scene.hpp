@@ -56,21 +56,25 @@ public:
 
 class SceneBuilder {
 public:
-  struct VertexAttribute {
-    yacsl::u8 const* data;
-    yacsl::usize     stride;
+  struct MemoryRegion {
+    yacsl::u8 const* data   = nullptr;
+    yacsl::usize     stride = 0;
+
+    constexpr bool operator==(this MemoryRegion const& self,
+                              MemoryRegion const& other) noexcept = default;
   };
   struct VertexBuffer {
-    yacsl::containers::Vector32<VertexAttribute> attributes;
-    yacsl::usize                                 vertex_count;
+    yacsl::containers::Vector32<MemoryRegion> attributes;
+    yacsl::usize                              vertex_count = 0;
 
     constexpr bool operator==(this VertexBuffer const& self,
                               VertexBuffer const& other) noexcept = default;
   };
 
   struct IndexBuffer {
-    IndexType                             type = IndexType::U32;
-    yacsl::ranges::Slice<yacsl::u8 const> data = {nullptr, 0ZU};
+    IndexType    type = IndexType::U32;
+    MemoryRegion data;
+    yacsl::usize index_count = 0;
 
     constexpr bool operator==(this IndexBuffer const& self,
                               IndexBuffer const&      other) noexcept = default;
@@ -85,6 +89,31 @@ public:
     constexpr bool operator==(this Object const& self,
                               Object const&      other) noexcept = default;
   };
+
+  static IndexBuffer
+  packed_ibo(yacsl::ranges::Slice<yacsl::u16 const> packed) noexcept {
+    return {
+        .type = IndexType::U16,
+        .data =
+            {
+                .data   = packed.bytes().data(),
+                .stride = sizeof(yacsl::u16),
+            },
+        .index_count = packed.len(),
+    };
+  }
+  static IndexBuffer
+  packed_ibo(yacsl::ranges::Slice<yacsl::u32 const> packed) noexcept {
+    return {
+        .type = IndexType::U32,
+        .data =
+            {
+                .data   = packed.bytes().data(),
+                .stride = sizeof(yacsl::u32),
+            },
+        .index_count = packed.len(),
+    };
+  }
 
   template <yacsl::meta::MutableType Self>
   Self&& add_object(this Self&& self, Object&& obj) noexcept {

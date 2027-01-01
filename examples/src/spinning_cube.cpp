@@ -109,45 +109,42 @@ int main() {
                     .visibility = VK_SHADER_STAGE_FRAGMENT_BIT}},
   });
 
-  auto scene = vulkan_renderer::SceneBuilder()
-                   .add_object({
-                       .material =
-                           {
-                               .vertex_attribute_types = {DataType::F32x3,
-                                                          DataType::F32x2},
-                               .vertex_glsl   = yacsl::fs::File::read_chars(
-                                                    SHADER_DIR "/3d.vert")
-                                                    .value(),
-                               .fragment_glsl = yacsl::fs::File::read_chars(
-                                                    SHADER_DIR "/texture.frag")
-                                                    .value(),
-                               .bind_groups   = {&bind_group},
-                               .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-                           },
-                       .vbo =
-                           {
-                               .attributes =
-                                   {
-                                       {
-                                           .data   = vertices.bytes().data() +
-                                                     offsetof(Vertex, pos),
-                                           .stride = sizeof(Vertex),
-                                       },
-                                       {
-                                           .data   = vertices.bytes().data() +
-                                                     offsetof(Vertex, uv),
-                                           .stride = sizeof(Vertex),
-                                       },
-                                   },
-                               .vertex_count = vertices.len(),
-                           },
-                       .ibo =
-                           {
-                               .type = vulkan_renderer::IndexType::U16,
-                               .data = indices.bytes(),
-                           },
-                   })
-                   .build(render_ctx);
+  auto scene =
+      vulkan_renderer::SceneBuilder()
+          .add_object({
+              .material =
+                  {
+                      .vertex_attribute_types = {DataType::F32x3,
+                                                 DataType::F32x2},
+                      .vertex_glsl =
+                          yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert")
+                              .value(),
+                      .fragment_glsl = yacsl::fs::File::read_chars(
+                                           SHADER_DIR "/texture.frag")
+                                           .value(),
+                      .bind_groups   = {&bind_group},
+                      .topology      = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+                  },
+              .vbo =
+                  {
+                      .attributes =
+                          {
+                              {
+                                  .data   = vertices.bytes().data() +
+                                            offsetof(Vertex, pos),
+                                  .stride = sizeof(Vertex),
+                              },
+                              {
+                                  .data   = vertices.bytes().data() +
+                                            offsetof(Vertex, uv),
+                                  .stride = sizeof(Vertex),
+                              },
+                          },
+                      .vertex_count = vertices.len(),
+                  },
+              .ibo = vulkan_renderer::SceneBuilder::packed_ibo(indices.slice()),
+          })
+          .build(render_ctx);
 
   yacsl::time::Timer timer;
 

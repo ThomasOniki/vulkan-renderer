@@ -314,14 +314,14 @@ Scene SceneBuilder::build(this SceneBuilder const& self,
 
       auto index_size = static_cast<u32>(object.ibo.type);
       indirect_commands.push({
-          .indexCount    = static_cast<u32>(object.ibo.data.len() / index_size),
+          .indexCount    = static_cast<u32>(object.ibo.index_count),
           .instanceCount = 1,
           .firstIndex    = static_cast<u32>(indices.len() / index_size),
           .vertexOffset  = static_cast<yacsl::i32>(vertices.len() / stride),
           .firstInstance = 0,
       });
 
-      u8* base_ptr = vertices.grow(stride * object.vbo.vertex_count).data();
+      u8* dst = vertices.grow(stride * object.vbo.vertex_count).data();
 
       for (auto const& attrib_idx : object.vbo.attributes.indices()) {
         usize attrib_size =
@@ -331,12 +331,20 @@ Scene SceneBuilder::build(this SceneBuilder const& self,
         auto attrib = object.vbo.attributes[attrib_idx];
         for (usize i = 0; i < object.vbo.vertex_count; ++i) {
           yacsl::memory::copy({attrib.data + attrib.stride * i, attrib_size},
-                              base_ptr + stride * i);
+                              dst + stride * i);
         }
-        base_ptr += attrib_size;
+        dst += attrib_size;
       }
 
-      indices.push_range(object.ibo.data);
+      dst = indices
+                .grow(static_cast<usize>(object.ibo.type) *
+                      object.ibo.index_count)
+                .data();
+      for (usize i = 0; i < object.ibo.index_count; ++i) {
+        yacsl::memory::copy({object.ibo.data.data + i * object.ibo.data.stride,
+                             static_cast<usize>(object.ibo.type)},
+                            dst + i * static_cast<usize>(object.ibo.type));
+      }
     }
   }
 

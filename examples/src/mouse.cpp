@@ -86,11 +86,7 @@ int main() {
                       }},
                       .vertex_count = vertices.len(),
                   },
-              .ibo =
-                  {
-                      .type = vulkan_renderer::IndexType::U16,
-                      .data = indices.bytes(),
-                  },
+              .ibo = vulkan_renderer::SceneBuilder::packed_ibo(indices.slice()),
           })
           .build(render_ctx);
 
