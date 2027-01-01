@@ -197,8 +197,7 @@ VkShaderModule create_shader_module(yacsl::ranges::StringView glsl,
   std::vector<yacsl::u32> code;
 
   glslang::SpvOptions opts = {
-      .disassemble = true,
-      .validate    = true,
+      .validate = true,
   };
   spv::SpvBuildLogger logger;
   glslang::GlslangToSpv(intermediate, code, &logger, &opts);
