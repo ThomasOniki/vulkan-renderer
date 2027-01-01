@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/camera.hpp"
 #include "vulkan-renderer/data_type.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
@@ -30,7 +31,7 @@ using yacsl::containers::StackArray;
 int main() {
   auto state_init = vulkan_renderer::StateInitializer();
 
-  auto window = vulkan_renderer::Window({800, 800}, "textured spinning cube");
+  auto window = vulkan_renderer::Window({800, 800}, "cube");
 
   struct Vertex {
     yacsl::math::Vec3<yacsl::f32> pos;
@@ -44,32 +45,32 @@ int main() {
   // |4 5|
   // |6 7|
   auto vertices = StackArray<Vertex, 24, yacsl::usize>({
-      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, +0.5, -0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, -0.5}, .uv = {1.0F, 1.0F}},
-      {.pos = {-0.5, -0.5, +0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, +0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
-
-      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, -0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .uv = {0.0F, 1.0F}},
       {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
       {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+
       {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
       {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
       {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
       {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
-
       {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
       {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
-      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+
+      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
   });
   auto vbo      = vulkan_renderer::GPUBuffer(vertices.bytes(),
                                              VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
@@ -93,7 +94,7 @@ int main() {
   auto render_ctx = window.create_render_context();
 
   struct UniformData {
-    alignas(64) yacsl::math::Mat4<yacsl::f32> mpv;
+    alignas(64) yacsl::math::Mat4<yacsl::f32> mvp;
   };
   auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
@@ -146,21 +147,31 @@ int main() {
           })
           .build(render_ctx);
 
-  yacsl::time::Timer timer;
+  vulkan_renderer::Camera camera;
+  camera.input_window = &window;
+  camera.position[2]  = -2;
 
   while (!window.should_close()) {
+    {
+      using enum vulkan_renderer::Window::Key;
+      camera.fly({
+          .left_key     = A,
+          .right_key    = D,
+          .up_key       = Space,
+          .down_key     = LeftShift,
+          .forward_key  = W,
+          .backward_key = S,
+      });
+    }
+
     UniformData ubo_data = {
-        .mpv = yacsl::math::project<yacsl::f32>({
-                   .aspect =
-                       static_cast<yacsl::f32>(window.framebuffer_size()[0]) /
-                       static_cast<yacsl::f32>(window.framebuffer_size()[1]),
-                   .fov   = 3,
-                   .znear = 0.1F,
-                   .zfar  = 500,
-               }) *
-               yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 2}) *
-               yacsl::math::rotate_y(timer.get().to_secs_f32() * 2) *
-               yacsl::math::rotate_x(timer.get().to_secs_f32() * 2),
+        .mvp = camera.matrix({
+            .aspect = static_cast<yacsl::f32>(window.framebuffer_size()[0]) /
+                      static_cast<yacsl::f32>(window.framebuffer_size()[1]),
+            .fov    = 3,
+            .znear  = 0.1F,
+            .zfar   = 500.0F,
+        }),
     };
     render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
 
