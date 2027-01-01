@@ -69,15 +69,20 @@ void Window::create_window(this Window&                  self,
   glfwSetKeyCallback(self._window, [](GLFWwindow* window, int key,
                                       int /*scancode*/, int   action,
                                       int /*mods*/) {
-    if (key > 'Z' || (key < 'A' && key != ' ')) {
+    u32 key_index = 0;
+    if ((key >= GLFW_KEY_A && key <= GLFW_KEY_Z) || key == ' ') {
+      key_index = static_cast<u32>(key);
+    } else if (key >= GLFW_KEY_LEFT_SHIFT && key <= GLFW_KEY_RIGHT_SUPER) {
+      key_index = static_cast<u32>(key - GLFW_KEY_LEFT_SHIFT) + 10;
+    } else {
       log_warning("Received event for unknown glfw key id {}", key);
       return;
     }
     auto& self = *static_cast<Window*>(glfwGetWindowUserPointer(window));
     if (action == GLFW_PRESS) {
-      self._key_pressed[static_cast<u32>(key)] = true;
+      self._key_pressed[key_index] = true;
     } else if (action == GLFW_RELEASE) {
-      self._key_pressed[static_cast<u32>(key)] = false;
+      self._key_pressed[key_index] = false;
     } else {
       log_warning("Received unknown glfw key action {}", action);
     }
