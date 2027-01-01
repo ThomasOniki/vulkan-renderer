@@ -1,11 +1,11 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/data_type.hpp"
 #include "vulkan-renderer/gpu_buffer.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/ref_wrapper.hpp"
 #include "yacsl/containers/result.hpp"
@@ -20,8 +20,8 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::GPUBuffer, vulkan_renderer::Scene;
-using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
+using vulkan_renderer::DataType;
+using vulkan_renderer::GPUBuffer;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
@@ -46,14 +46,6 @@ int main() {
   auto window     = vulkan_renderer::Window({800, 800}, "hello triangle");
   auto render_ctx = window.create_render_context();
 
-  auto vertex_desc = VertexDesc{
-      .attributes = {{
-          .type   = VertexAttributeType::F32x2,
-          .offset = offsetof(Vertex, position),
-      }},
-      .stride     = sizeof(Vertex),
-  };
-
   struct UniformData {
     alignas(8) Vec2<yacsl::f32> mouse_pos = {};
     alignas(4) bool mouse_pressed         = false;
@@ -75,7 +67,7 @@ int main() {
           .add_object({
               .material =
                   {
-                      .vertex_desc = vertex_desc,
+                      .vertex_attribute_types = {DataType::F32x2},
                       .vertex_glsl =
                           yacsl::fs::File::read_chars(SHADER_DIR "/mouse.vert")
                               .value(),
@@ -85,9 +77,20 @@ int main() {
                       .bind_groups = {&bind_group},
                       .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
                   },
-              .index_type = vulkan_renderer::IndexType::U16,
-              .vertices   = vertices.bytes(),
-              .indices    = indices.bytes(),
+              .vbo =
+                  {
+                      .attributes   = {{
+                          .data   = vertices.bytes().data() +
+                                    offsetof(Vertex, position),
+                          .stride = sizeof(Vertex),
+                      }},
+                      .vertex_count = vertices.len(),
+                  },
+              .ibo =
+                  {
+                      .type = vulkan_renderer::IndexType::U16,
+                      .data = indices.bytes(),
+                  },
           })
           .build(render_ctx);
 

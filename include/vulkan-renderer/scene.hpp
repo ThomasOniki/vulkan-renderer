@@ -56,12 +56,31 @@ public:
 
 class SceneBuilder {
 public:
-  struct Object {
-    Material  material;
-    IndexType index_type = IndexType::U32;
+  struct VertexAttribute {
+    yacsl::u8 const* data;
+    yacsl::usize     stride;
+  };
+  struct VertexBuffer {
+    yacsl::containers::Vector32<VertexAttribute> attributes;
+    yacsl::usize                                 vertex_count;
 
-    yacsl::ranges::Slice<yacsl::u8 const> vertices = {nullptr, 0ZU};
-    yacsl::ranges::Slice<yacsl::u8 const> indices  = {nullptr, 0ZU};
+    constexpr bool operator==(this VertexBuffer const& self,
+                              VertexBuffer const& other) noexcept = default;
+  };
+
+  struct IndexBuffer {
+    IndexType                             type = IndexType::U32;
+    yacsl::ranges::Slice<yacsl::u8 const> data = {nullptr, 0ZU};
+
+    constexpr bool operator==(this IndexBuffer const& self,
+                              IndexBuffer const&      other) noexcept = default;
+  };
+
+  struct Object {
+    Material material;
+
+    VertexBuffer vbo;
+    IndexBuffer  ibo;
 
     constexpr bool operator==(this Object const& self,
                               Object const&      other) noexcept = default;

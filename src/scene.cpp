@@ -36,8 +36,7 @@ struct Hash {
   constexpr usize operator()(this Hash const& /*self*/,
                              Key const& key) noexcept {
     return static_cast<u32>(key.index_type) * 123 ^
-           key.material.vertex_desc.stride * 456 ^
-           key.material.vertex_desc.attributes.len() * 789;
+           key.material.vertex_attribute_types.len() * 789;
   }
 };
 } // namespace
@@ -161,72 +160,71 @@ static void update_render_pass(Scene::DrawCall* draw_call,
   }
 }
 
-static VkFormat
-vertex_attribute_type_to_vkformat(VertexAttributeType type) noexcept {
+static VkFormat vertex_attribute_type_to_vkformat(DataType type) noexcept {
   switch (type) {
-  case VertexAttributeType::U8x1:
+  case DataType::U8x1:
     return VK_FORMAT_R8_UINT;
-  case VertexAttributeType::U8x2:
+  case DataType::U8x2:
     return VK_FORMAT_R8G8_UINT;
-  case VertexAttributeType::U8x3:
+  case DataType::U8x3:
     return VK_FORMAT_R8G8B8_UINT;
-  case VertexAttributeType::U8x4:
+  case DataType::U8x4:
     return VK_FORMAT_R8G8B8A8_UINT;
-  case VertexAttributeType::U16x1:
+  case DataType::U16x1:
     return VK_FORMAT_R16_UINT;
-  case VertexAttributeType::U16x2:
+  case DataType::U16x2:
     return VK_FORMAT_R16G16_UINT;
-  case VertexAttributeType::U16x3:
+  case DataType::U16x3:
     return VK_FORMAT_R16G16B16_UINT;
-  case VertexAttributeType::U16x4:
+  case DataType::U16x4:
     return VK_FORMAT_R16G16B16A16_UINT;
-  case VertexAttributeType::U32x1:
+  case DataType::U32x1:
     return VK_FORMAT_R32_UINT;
-  case VertexAttributeType::U32x2:
+  case DataType::U32x2:
     return VK_FORMAT_R32G32_UINT;
-  case VertexAttributeType::U32x3:
+  case DataType::U32x3:
     return VK_FORMAT_R32G32B32_UINT;
-  case VertexAttributeType::U32x4:
+  case DataType::U32x4:
     return VK_FORMAT_R32G32B32A32_UINT;
-  case VertexAttributeType::I8x1:
+  case DataType::I8x1:
     return VK_FORMAT_R8_SINT;
-  case VertexAttributeType::I8x2:
+  case DataType::I8x2:
     return VK_FORMAT_R8G8_SINT;
-  case VertexAttributeType::I8x3:
+  case DataType::I8x3:
     return VK_FORMAT_R8G8B8_SINT;
-  case VertexAttributeType::I8x4:
+  case DataType::I8x4:
     return VK_FORMAT_R8G8B8A8_SINT;
-  case VertexAttributeType::I16x1:
+  case DataType::I16x1:
     return VK_FORMAT_R16_SINT;
-  case VertexAttributeType::I16x2:
+  case DataType::I16x2:
     return VK_FORMAT_R16G16_SINT;
-  case VertexAttributeType::I16x3:
+  case DataType::I16x3:
     return VK_FORMAT_R16G16B16_SINT;
-  case VertexAttributeType::I16x4:
+  case DataType::I16x4:
     return VK_FORMAT_R16G16B16A16_SINT;
-  case VertexAttributeType::I32x1:
+  case DataType::I32x1:
     return VK_FORMAT_R32_SINT;
-  case VertexAttributeType::I32x2:
+  case DataType::I32x2:
     return VK_FORMAT_R32G32_SINT;
-  case VertexAttributeType::I32x3:
+  case DataType::I32x3:
     return VK_FORMAT_R32G32B32_SINT;
-  case VertexAttributeType::I32x4:
+  case DataType::I32x4:
     return VK_FORMAT_R32G32B32A32_SINT;
-  case VertexAttributeType::F16x1:
+  case DataType::F16x1:
     return VK_FORMAT_R16_SFLOAT;
-  case VertexAttributeType::F16x2:
+  case DataType::F16x2:
     return VK_FORMAT_R16G16_SFLOAT;
-  case VertexAttributeType::F16x3:
+  case DataType::F16x3:
     return VK_FORMAT_R16G16B16_SFLOAT;
-  case VertexAttributeType::F16x4:
+  case DataType::F16x4:
     return VK_FORMAT_R16G16B16A16_SFLOAT;
-  case VertexAttributeType::F32x1:
+  case DataType::F32x1:
     return VK_FORMAT_R32_SFLOAT;
-  case VertexAttributeType::F32x2:
+  case DataType::F32x2:
     return VK_FORMAT_R32G32_SFLOAT;
-  case VertexAttributeType::F32x3:
+  case DataType::F32x3:
     return VK_FORMAT_R32G32B32_SFLOAT;
-  case VertexAttributeType::F32x4:
+  case DataType::F32x4:
     return VK_FORMAT_R32G32B32A32_SFLOAT;
   [[unlikely]]
   default:
@@ -249,7 +247,7 @@ Scene SceneBuilder::build(this SceneBuilder const& self,
     auto inserted = index_map.try_insert(
         Key{
             .material   = self._objects[obj_index].material,
-            .index_type = self._objects[obj_index].index_type,
+            .index_type = self._objects[obj_index].ibo.type,
         },
         1ZU, obj_index);
     if (inserted.is_error()) {
@@ -261,8 +259,8 @@ Scene SceneBuilder::build(this SceneBuilder const& self,
     Scene::DrawCall draw_call = {
         .vertex_attributes =
             Vector32<VkVertexInputAttributeDescription>{
-                key.material.vertex_desc.attributes.len()},
-        .vertex_stride        = key.material.vertex_desc.stride,
+                key.material.vertex_attribute_types.len()},
+        .vertex_stride        = 0,
         .topology             = key.material.topology,
         .vertex_shader_module = create_shader_module(
             key.material.vertex_glsl.view(), VK_SHADER_STAGE_VERTEX_BIT),
@@ -279,14 +277,17 @@ Scene SceneBuilder::build(this SceneBuilder const& self,
             },
     };
 
-    for (auto const index : key.material.vertex_desc.attributes.indices()) {
+    for (auto const index : key.material.vertex_attribute_types.indices()) {
       draw_call.vertex_attributes[index] = {
           .location = index,
           .binding  = 0,
           .format   = vertex_attribute_type_to_vkformat(
-              key.material.vertex_desc.attributes[index].type),
-          .offset = key.material.vertex_desc.attributes[index].offset,
+              key.material.vertex_attribute_types[index]),
+          .offset = draw_call.vertex_stride,
       };
+      draw_call.vertex_stride +=
+          static_cast<yacsl::u32>(key.material.vertex_attribute_types[index]) &
+          0B11111;
     }
 
     yacsl::containers::Vector32<VkDescriptorSetLayout> set_layouts;
@@ -306,22 +307,36 @@ Scene SceneBuilder::build(this SceneBuilder const& self,
 
     draw_calls.push(draw_call);
     for (auto const index : mapped_indices) {
-      u32 stride = self._objects[index].material.vertex_desc.stride;
+      u32         stride = draw_call.vertex_stride;
+      auto const& object = self._objects[index];
       vertices.resize((vertices.len() + stride - 1) -
                       (vertices.len() + stride - 1) % stride);
 
-      auto index_size = static_cast<u32>(self._objects[index].index_type);
+      auto index_size = static_cast<u32>(object.ibo.type);
       indirect_commands.push({
-          .indexCount =
-              static_cast<u32>(self._objects[index].indices.len() / index_size),
+          .indexCount    = static_cast<u32>(object.ibo.data.len() / index_size),
           .instanceCount = 1,
           .firstIndex    = static_cast<u32>(indices.len() / index_size),
           .vertexOffset  = static_cast<yacsl::i32>(vertices.len() / stride),
           .firstInstance = 0,
       });
 
-      vertices.push_range(self._objects[index].vertices);
-      indices.push_range(self._objects[index].indices);
+      u8* base_ptr = vertices.grow(stride * object.vbo.vertex_count).data();
+
+      for (auto const& attrib_idx : object.vbo.attributes.indices()) {
+        usize attrib_size =
+            static_cast<u32>(
+                object.material.vertex_attribute_types[attrib_idx]) &
+            0B11111;
+        auto attrib = object.vbo.attributes[attrib_idx];
+        for (usize i = 0; i < object.vbo.vertex_count; ++i) {
+          yacsl::memory::copy({attrib.data + attrib.stride * i, attrib_size},
+                              base_ptr + stride * i);
+        }
+        base_ptr += attrib_size;
+      }
+
+      indices.push_range(object.ibo.data);
     }
   }
 

@@ -1,10 +1,10 @@
 #include <stddef.h>
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan-renderer/data_type.hpp"
 #include "vulkan-renderer/material.hpp"
 #include "vulkan-renderer/scene.hpp"
 #include "vulkan-renderer/state.hpp"
-#include "vulkan-renderer/vertex_desc.hpp"
 #include "vulkan-renderer/window.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
@@ -17,7 +17,7 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-using vulkan_renderer::VertexDesc, vulkan_renderer::VertexAttributeType;
+using vulkan_renderer::DataType;
 using yacsl::containers::StackArray, yacsl::usize, yacsl::u16;
 using yacsl::math::Vec2, yacsl::f32;
 
@@ -35,14 +35,6 @@ int main() {
   });
   constexpr auto indices  = StackArray<u16, 3, usize>{0, 1, 2};
 
-  auto vertex_desc = VertexDesc{
-      .attributes = {{
-          .type   = VertexAttributeType::F32x2,
-          .offset = offsetof(Vertex, position),
-      }},
-      .stride     = sizeof(Vertex),
-  };
-
   auto window     = vulkan_renderer::Window({800, 800}, "hello triangle");
   auto render_ctx = window.create_render_context();
 
@@ -51,19 +43,30 @@ int main() {
           .add_object({
               .material =
                   {
-                      .vertex_desc = vertex_desc,
-                      .vertex_glsl = yacsl::fs::File::read_chars(
-                                         SHADER_DIR "/hello_triangle.vert")
-                                         .value(),
+                      .vertex_attribute_types = {DataType::F32x2},
+                      .vertex_glsl            = yacsl::fs::File::read_chars(
+                                                    SHADER_DIR "/hello_triangle.vert")
+                                                    .value(),
                       .fragment_glsl =
                           yacsl::fs::File::read_chars(SHADER_DIR "/red.frag")
                               .value(),
                       .bind_groups = {},
                       .topology    = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
                   },
-              .index_type = vulkan_renderer::IndexType::U16,
-              .vertices   = vertices.bytes(),
-              .indices    = indices.bytes(),
+              .vbo =
+                  {
+                      .attributes   = {{
+                          .data   = vertices.bytes().data() +
+                                    offsetof(Vertex, position),
+                          .stride = sizeof(Vertex),
+                      }},
+                      .vertex_count = vertices.len(),
+                  },
+              .ibo =
+                  {
+                      .type = vulkan_renderer::IndexType::U16,
+                      .data = indices.bytes(),
+                  },
           })
           .build(render_ctx);
 
