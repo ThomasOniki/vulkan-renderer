@@ -83,7 +83,7 @@ void Window::create_window(this Window&                  self,
       self._key_pressed[key_index] = true;
     } else if (action == GLFW_RELEASE) {
       self._key_pressed[key_index] = false;
-    } else {
+    } else if (action != GLFW_REPEAT) {
       log_warning("Received unknown glfw key action {}", action);
     }
   });
