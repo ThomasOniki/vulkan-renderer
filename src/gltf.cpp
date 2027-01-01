@@ -170,7 +170,7 @@ parse_header(State* state, yacsl::ranges::StringView read) noexcept {
   }
 
   chunk_length = get_u32();
-  if (!read.remove_prefix("BIN\0")) {
+  if (!read.remove_prefix({"BIN\0", 4})) {
     log_error("The second chunk must be of type BIN, not {?}", read.first_n(4));
   }
 
@@ -385,12 +385,6 @@ static Result<Nil, Error> store_indices(State* state, Primitive* primitive,
       .index_count = indices_accessor.count,
   };
 
-  log_trace1("type: {}, data: {}, offset: {}, stride: {}, count: {}",
-             primitive->ibo.type,
-             static_cast<void const*>(primitive->ibo.data.data),
-             indices_accessor.offset, primitive->ibo.data.stride,
-             primitive->ibo.index_count);
-
   return NIL;
 }
 
@@ -468,6 +462,17 @@ static Result<Nil, Error> create_mesh(State* state, f64 mesh_index) noexcept {
 }
 
 static void create_draw_call(State* state, Primitive const& primitive) {
+  yacsl::debug::log_info(
+      "MPV: {}",
+      (yacsl::math::project<yacsl::f32>({
+           .aspect = 1,
+           .fov    = 3,
+           .znear  = 0.1F,
+           .zfar   = 500,
+       }) *
+       yacsl::math::translate(yacsl::math::Vec3<yacsl::f32>{0, 0, 4}))
+          .flat_slice());
+
   state->scene_builder.add_object({
       .material =
           {
@@ -478,9 +483,14 @@ layout(location = 1) in vec3 normal;
 layout(location = 2) in vec2 uv;
 
 void main() {
-  gl_Position = vec4(pos, 1);
-	gl_Position.z += 10;
-	gl_Position.xy /= 10;
+  mat4 mpv = mat4(
+    vec4(1.41, 0.00, 0.00,  0.00),
+    vec4(0.00, 1.41, 0.00,  0.00),
+    vec4(0.00, 0.00, 1.00,  3.90),
+    vec4(0.00, 0.00, 1.00,  4.00)
+  );
+  gl_Position = vec4(pos, 1) * mpv;
+	gl_Position.y = -gl_Position.y;
 }
 )",
               .fragment_glsl          = R"(
