@@ -94,7 +94,8 @@ int main() {
   auto render_ctx = window.create_render_context();
 
   struct UniformData {
-    alignas(64) yacsl::math::Mat4<yacsl::f32> mvp;
+    alignas(64) yacsl::math::Mat4<yacsl::f32> view;
+    alignas(64) yacsl::math::Mat4<yacsl::f32> projection;
   };
   auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
@@ -165,10 +166,11 @@ int main() {
     }
 
     UniformData ubo_data = {
-        .mvp = camera.matrix({
+        .view       = camera.view(),
+        .projection = yacsl::math::project<yacsl::f32>({
             .aspect = static_cast<yacsl::f32>(window.framebuffer_size()[0]) /
                       static_cast<yacsl::f32>(window.framebuffer_size()[1]),
-            .fov    = 3,
+            .fov    = 3.0F,
             .znear  = 0.1F,
             .zfar   = 500.0F,
         }),

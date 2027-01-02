@@ -51,9 +51,8 @@ public:
   }
 
   [[nodiscard]] constexpr yacsl::math::Mat4<yacsl::f32>
-  matrix(this Camera                             self,
-         yacsl::math::ProjectionOpts<yacsl::f32> opts) noexcept {
-    return yacsl::math::project(opts) * yacsl::math::rotate_x(self.x_dir) *
+  view(this Camera self) noexcept {
+    return yacsl::math::rotate_x(self.x_dir) *
            yacsl::math::rotate_y(self.y_dir) *
            // vulkan has -Y up for some reason
            yacsl::math::scale(
