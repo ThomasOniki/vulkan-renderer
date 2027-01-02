@@ -35,6 +35,7 @@ int main() {
 
   struct Vertex {
     yacsl::math::Vec3<yacsl::f32> pos;
+    yacsl::math::Vec3<yacsl::f32> normal;
     yacsl::math::Vec2<yacsl::f32> uv;
   };
 
@@ -45,32 +46,32 @@ int main() {
   // |4 5|
   // |6 7|
   auto vertices = StackArray<Vertex, 24, yacsl::usize>({
-      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, -0.5, -0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, -0.5}, .uv = {1.0F, 1.0F}},
-      {.pos = {-0.5, +0.5, +0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, +0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .normal = {0, 0, -1}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .normal = {0, 0, -1}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, -0.5}, .normal = {0, 0, -1}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .normal = {0, 0, -1}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .normal = {0, 0, +1}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .normal = {0, 0, +1}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .normal = {0, 0, +1}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .normal = {0, 0, +1}, .uv = {1.0F, 1.0F}},
 
-      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 1.0F}},
-      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .normal = {0, +1, 0}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .normal = {0, +1, 0}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .normal = {0, +1, 0}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .normal = {0, +1, 0}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, -0.5}, .normal = {0, -1, 0}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .normal = {0, -1, 0}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .normal = {0, -1, 0}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .normal = {0, -1, 0}, .uv = {1.0F, 1.0F}},
 
-      {.pos = {-0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {-0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {-0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {-0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
-      {.pos = {+0.5, +0.5, -0.5}, .uv = {0.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, -0.5}, .uv = {0.0F, 1.0F}},
-      {.pos = {+0.5, +0.5, +0.5}, .uv = {1.0F, 0.0F}},
-      {.pos = {+0.5, -0.5, +0.5}, .uv = {1.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, -0.5}, .normal = {-1, 0, 0}, .uv = {0.0F, 0.0F}},
+      {.pos = {-0.5, -0.5, -0.5}, .normal = {-1, 0, 0}, .uv = {0.0F, 1.0F}},
+      {.pos = {-0.5, +0.5, +0.5}, .normal = {-1, 0, 0}, .uv = {1.0F, 0.0F}},
+      {.pos = {-0.5, -0.5, +0.5}, .normal = {-1, 0, 0}, .uv = {1.0F, 1.0F}},
+      {.pos = {+0.5, +0.5, -0.5}, .normal = {+1, 0, 0}, .uv = {0.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, -0.5}, .normal = {+1, 0, 0}, .uv = {0.0F, 1.0F}},
+      {.pos = {+0.5, +0.5, +0.5}, .normal = {+1, 0, 0}, .uv = {1.0F, 0.0F}},
+      {.pos = {+0.5, -0.5, +0.5}, .normal = {+1, 0, 0}, .uv = {1.0F, 1.0F}},
   });
   auto vbo      = vulkan_renderer::GPUBuffer(vertices.bytes(),
                                              VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
@@ -96,6 +97,7 @@ int main() {
   struct UniformData {
     alignas(64) yacsl::math::Mat4<yacsl::f32> view;
     alignas(64) yacsl::math::Mat4<yacsl::f32> projection;
+    alignas(64) yacsl::math::Vec3<yacsl::f32> cam_pos;
   };
   auto ubo = render_ctx.create_ubo(sizeof(UniformData));
 
@@ -117,6 +119,7 @@ int main() {
               .material =
                   {
                       .vertex_attribute_types = {DataType::F32x3,
+                                                 DataType::F32x3,
                                                  DataType::F32x2},
                       .vertex_glsl =
                           yacsl::fs::File::read_chars(SHADER_DIR "/3d.vert")
@@ -134,6 +137,11 @@ int main() {
                               {
                                   .data   = vertices.bytes().data() +
                                             offsetof(Vertex, pos),
+                                  .stride = sizeof(Vertex),
+                              },
+                              {
+                                  .data   = vertices.bytes().data() +
+                                            offsetof(Vertex, normal),
                                   .stride = sizeof(Vertex),
                               },
                               {
@@ -174,6 +182,7 @@ int main() {
             .znear  = 0.1F,
             .zfar   = 500.0F,
         }),
+        .cam_pos    = camera.position,
     };
     render_ctx.write_to(ubo, yacsl::memory::bytes_of(ubo_data));
 
